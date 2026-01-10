@@ -1,0 +1,7 @@
+.venv
+.pytest_cache
+**/__pycache__
+**/*.pyc
+uv.lock
+.env
+.DS_Store
