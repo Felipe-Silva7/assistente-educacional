@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Brain, BookOpen, Sparkles, GraduationCap, Clock, BarChart3, FileText, Users, CheckCircle, ArrowRight, Menu, X } from 'lucide-react';
+import { BookOpen, Sparkles, GraduationCap, Clock, BarChart3, FileText, Users, CheckCircle, ArrowRight, Menu, X } from 'lucide-react';
+import Logo from "../../assets/images/3.png";
 
 interface HomePageProps {
   onLoginClick: () => void;
@@ -15,11 +16,11 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#1967d2' }}>
-                <Brain className="w-6 h-6 text-white" />
+              <div>
+                <img src={Logo} alt="Logo" className="w-10 h-10 "/>
               </div>
               <span className="text-xl font-semibold" style={{ color: '#3c4043' }}>
-                EduAI Professor
+                SIGA - Sistema Inteligente de Geração de Aulas
               </span>
             </div>
             
@@ -77,14 +78,14 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
             </div>
             
             <h1 className="text-5xl md:text-6xl font-bold mb-6 leading-tight" style={{ color: '#202124' }}>
-              Transforme sua forma de{' '}
+              SIGA o seu Assistente{' '}
               <span style={{ color: '#1967d2' }}>
-                ensinar
+                Educacional
               </span>
             </h1>
             
             <p className="text-xl mb-8 leading-relaxed" style={{ color: '#5f6368' }}>
-              EduAI Professor é a plataforma completa que utiliza inteligência artificial para 
+              SIGA é a plataforma completa que utiliza inteligência artificial para 
               ajudar professores a criar aulas incríveis, economizar tempo e potencializar 
               o aprendizado dos alunos.
             </p>
@@ -261,7 +262,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
               <h2 className="text-4xl font-bold mb-6" style={{ color: '#202124' }}>
-                Por que escolher o EduAI Professor?
+                Por que escolher o SIGA?
               </h2>
               <p className="text-xl mb-8" style={{ color: '#5f6368' }}>
                 Mais de 10.000 professores já estão transformando suas aulas com nossa plataforma
@@ -269,7 +270,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
 
               <div className="space-y-6">
                 <div className="flex gap-4">
-                  <CheckCircle className="w-6 h-6 flex-shrink-0 mt-1" style={{ color: '#188038' }} />
+                  <CheckCircle className="w-6 h-6 shrink-0 mt-1" style={{ color: '#188038' }} />
                   <div>
                     <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Baseado em Pedagogia</h4>
                     <p style={{ color: '#5f6368' }}>Nossa IA foi treinada com metodologias pedagógicas comprovadas</p>
@@ -277,7 +278,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                 </div>
 
                 <div className="flex gap-4">
-                  <CheckCircle className="w-6 h-6 flex-shrink-0 mt-1" style={{ color: '#188038' }} />
+                  <CheckCircle className="w-6 h-6 shrink-0 mt-1" style={{ color: '#188038' }} />
                   <div>
                     <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Alinhado à BNCC</h4>
                     <p style={{ color: '#5f6368' }}>Conteúdos e atividades seguem a Base Nacional Comum Curricular</p>
@@ -285,7 +286,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                 </div>
 
                 <div className="flex gap-4">
-                  <CheckCircle className="w-6 h-6 flex-shrink-0 mt-1" style={{ color: '#188038' }} />
+                  <CheckCircle className="w-6 h-6 shrink-0 mt-1" style={{ color: '#188038' }} />
                   <div>
                     <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Segurança de Dados</h4>
                     <p style={{ color: '#5f6368' }}>Seus dados e dos alunos estão protegidos com criptografia de ponta</p>
@@ -293,7 +294,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                 </div>
 
                 <div className="flex gap-4">
-                  <CheckCircle className="w-6 h-6 flex-shrink-0 mt-1" style={{ color: '#188038' }} />
+                  <CheckCircle className="w-6 h-6 shrink-0 mt-1" style={{ color: '#188038' }} />
                   <div>
                     <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Suporte Especializado</h4>
                     <p style={{ color: '#5f6368' }}>Equipe dedicada para ajudar você em todas as etapas</p>
@@ -334,10 +335,10 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
           <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div>
               <div className="flex items-center gap-2 mb-4">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#1967d2' }}>
-                  <Brain className="w-5 h-5 text-white" />
+                <div>
+                  <img src={Logo} alt="Logo" className="w-8 h-8 "/>
                 </div>
-                <span className="text-lg font-semibold">EduAI Professor</span>
+                <span className="text-lg font-semibold">SIGA</span>
               </div>
               <p className="text-sm" style={{ color: '#9aa0a6' }}>
                 Educação impulsionada por inteligência artificial
@@ -373,7 +374,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
           </div>
 
           <div className="border-t pt-8 text-center text-sm" style={{ borderColor: '#3c4043', color: '#9aa0a6' }}>
-            <p>© 2024 EduAI Professor. Todos os direitos reservados.</p>
+            <p>© {new Date().getFullYear()} SIGA. Todos os direitos reservados.</p>
           </div>
         </div>
       </footer>
