@@ -1,1 +1,33 @@
-#...
+# Envs e segredos
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+
+# Virtual envs
+.venv/
+venv/
+ENV/
+
+# Testes / Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Build / distribuição
+build/
+dist/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
