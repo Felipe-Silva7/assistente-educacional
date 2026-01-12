@@ -25,6 +25,8 @@ import {
 import ProfileMenu from '../../components/layout/ProfileMenu';
 import CreateLessonAI from './components/CreateLessonAI';
 import CreateSlidesAI from './components/CreateSlidesAI'; 
+import CorrectActivitiesAI from './components/CorrectActivitiesAI';
+import ViewReportsAI from './components/ViewReportsAI';
 
 interface DashboardProps {
   onLogout?: () => void;
@@ -32,7 +34,9 @@ interface DashboardProps {
   onSettingsClick?: () => void;
 }
 
-export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }: DashboardProps) {
+export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }: DashboardProps) {  
+  const [showViewReports, setShowViewReports] = useState(false);
+  const [showCorrectActivities, setShowCorrectActivities] = useState(false);  
   const [showCreateSlides, setShowCreateSlides] = useState(false);
   const [showCreateLesson, setShowCreateLesson] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'files'>('overview');
@@ -437,21 +441,29 @@ export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }:
                 <p className="text-sm" style={{ color: '#5f6368' }}>Use IA para gerar planos personalizados</p>
               </button>
 
-              <button className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left" style={{ borderColor: '#dadce0' }}>
-                <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-3" style={{ backgroundColor: '#e6f4ea' }}>
-                  <FileText className="w-6 h-6" style={{ color: '#188038' }} />
-                </div>
-                <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Corrigir Atividades</h4>
-                <p className="text-sm" style={{ color: '#5f6368' }}>Correção automática com feedback</p>
-              </button>
+              <button 
+  onClick={() => setShowCorrectActivities(true)}
+  className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
+  style={{ borderColor: '#dadce0' }}
+>
+  <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-3" style={{ backgroundColor: '#e6f4ea' }}>
+    <FileText className="w-6 h-6" style={{ color: '#188038' }} />
+  </div>
+  <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Corrigir Atividades</h4>
+  <p className="text-sm" style={{ color: '#5f6368' }}>Correção automática com feedback</p>
+</button>
 
-              <button className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left" style={{ borderColor: '#dadce0' }}>
-                <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-3" style={{ backgroundColor: '#fef7e0' }}>
-                  <BarChart3 className="w-6 h-6" style={{ color: '#f9ab00' }} />
-                </div>
-                <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Ver Relatórios</h4>
-                <p className="text-sm" style={{ color: '#5f6368' }}>Análise detalhada de desempenho</p>
-              </button>
+              <button 
+  onClick={() => setShowViewReports(true)}
+  className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
+  style={{ borderColor: '#dadce0' }}
+>
+  <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-3" style={{ backgroundColor: '#fef7e0' }}>
+    <BarChart3 className="w-6 h-6" style={{ color: '#f9ab00' }} />
+  </div>
+  <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Ver Relatórios</h4>
+  <p className="text-sm" style={{ color: '#5f6368' }}>Análise detalhada de desempenho</p>
+</button>
             </div>
           </>
         )}
@@ -624,6 +636,22 @@ export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }:
           </div>
         )}
       </main>
+
+      {showViewReports && (
+  <ViewReportsAI onClose={() => setShowViewReports(false)} />
+)}
+
+{showCorrectActivities && (
+  <CorrectActivitiesAI
+    onClose={() => setShowCorrectActivities(false)}
+    onSave={(correction) => {
+      console.log('Correção salva:', correction);
+      setShowCorrectActivities(false);
+    }}
+  />
+)}
+
+
 
 {showCreateSlides && (
   <CreateSlidesAI
