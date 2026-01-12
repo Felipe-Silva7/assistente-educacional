@@ -2,8 +2,13 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-route
 import "../styles/index.css";
 import LoginPage from "../features/auth/Login";
 import RegisterPage from "../features/auth/Register";
+import ForgotPasswordPage from "../features/auth/ForgotPassword";
 import HomePage from "../features/home/HomePage";
 import Dashboard from "../features/Dashboard/Dashboard";
+import ProfilePage from "../features/profile/ProfilePage";
+import SettingsPage from "../features/settings/SettingsPage";
+import ProtectedRoute from "../app/ProtectedRoute";
+import { AuthProvider } from "../app/AuthContext";
 
 // Wrappers para componentes com navegação
 function HomePageWrapper() {
@@ -18,6 +23,7 @@ function LoginPageWrapper() {
       onBackClick={() => navigate('/')}
       onLoginSuccess={() => navigate('/dashboard')}
       onRegisterClick={() => navigate('/register')}
+      onForgotPasswordClick={() => navigate('/forgot-password')}
     />
   );
 }
@@ -33,23 +39,80 @@ function RegisterPageWrapper() {
   );
 }
 
+function ForgotPasswordPageWrapper() {
+  const navigate = useNavigate();
+  return (
+    <ForgotPasswordPage 
+      onBackClick={() => navigate('/')}
+      onLoginClick={() => navigate('/login')}
+    />
+  );
+}
+
 function DashboardWrapper() {
   const navigate = useNavigate();
-  return <Dashboard onLogout={() => navigate('/')} />;
+  return (
+    <Dashboard 
+      onLogout={() => navigate('/')} 
+      onProfileClick={() => navigate('/profile')}
+      onSettingsClick={() => navigate('/settings')}
+    />
+  );
+}
+
+function ProfilePageWrapper() {
+  const navigate = useNavigate();
+  return <ProfilePage onBackClick={() => navigate('/dashboard')} />;
+}
+
+function SettingsPageWrapper() {
+  const navigate = useNavigate();
+  return <SettingsPage onBackClick={() => navigate('/dashboard')} />;
 }
 
 export function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePageWrapper />} />
-        <Route path="/login" element={<LoginPageWrapper />} />
-        <Route path="/register" element={<RegisterPageWrapper />} />
-        <Route path="/dashboard" element={<DashboardWrapper />} />
-        {/* Redireciona qualquer rota não encontrada para home */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<HomePageWrapper />} />
+          <Route path="/login" element={<LoginPageWrapper />} />
+          <Route path="/register" element={<RegisterPageWrapper />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPageWrapper />} />
+          
+          {/* Rotas Protegidas - só acessa se estiver autenticado */}
+          <Route 
+            path="/dashboard" 
+            element={
+              <ProtectedRoute>
+                <DashboardWrapper />
+              </ProtectedRoute>
+            } 
+          />
+
+          <Route 
+            path="/profile" 
+            element={
+              <ProtectedRoute>
+                <ProfilePageWrapper />
+              </ProtectedRoute>
+            } 
+          />
+
+          <Route 
+            path="/settings" 
+            element={
+              <ProtectedRoute>
+                <SettingsPageWrapper />
+              </ProtectedRoute>
+            } 
+          />
+          
+          {/* Redireciona qualquer rota não encontrada para home */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 
