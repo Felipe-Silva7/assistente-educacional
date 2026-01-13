@@ -31,9 +31,6 @@ from app.domain.schemas import (
     UnitMaterialCreate,
     UnitMaterialUpdate,
     UnitUpdate,
-    UserCreateDB,
-    UserInDB,
-    UserUpdate,
 )
 
 T = TypeVar("T")
@@ -186,22 +183,15 @@ class SupabaseReportRepository(SupabaseRepository[Report, ReportCreate, ReportUp
         super().__init__(client=client, table_name="reports", model=Report)
 
 
-class SupabaseUserRepository(SupabaseRepository[UserInDB, UserCreateDB, UserUpdate]):
-    def __init__(self, client: Client) -> None:
-        super().__init__(client=client, table_name="users", model=UserInDB)
-
-    async def get_by_email(self, email: str) -> Optional[UserInDB]:
-        def _run():
-            return (
-                self.client.table(self.table_name)
-                .select("*")
-                .eq("email", email)
-                .limit(1)
-                .execute()
-            )
-
-        resp = await to_thread.run_sync(_run)
-        rows = resp.data or []
-        if not rows:
-            return None
-        return self.model.model_validate(rows[0])
+__all__ = [
+    "BaseRepository",
+    "SupabaseRepository",
+    "SupabaseDisciplineRepository",
+    "SupabaseUnitRepository",
+    "SupabaseUnitMaterialRepository",
+    "SupabaseMaterialRepository",
+    "SupabaseClassRepository",
+    "SupabaseStudentRepository",
+    "SupabaseEnrollmentRepository",
+    "SupabaseReportRepository",
+]

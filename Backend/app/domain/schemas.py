@@ -220,23 +220,19 @@ class Report(ReportBase):
 class UserBase(BaseModel):
     email: EmailStr
     is_active: bool = True
-    is_superuser: bool = False
     full_name: Optional[str] = None
+    institution: Optional[str] = Field(None, min_length=2, max_length=200)
 
 
 class UserCreate(UserBase):
     password: str
 
 
-class UserCreateDB(UserBase):
-    hashed_password: str
-
-
 class UserUpdate(BaseModel):
     email: Optional[EmailStr] = None
     is_active: Optional[bool] = None
-    is_superuser: Optional[bool] = None
     full_name: Optional[str] = None
+    institution: Optional[str] = Field(None, min_length=2, max_length=200)
 
 
 class UserPublic(UserBase):
@@ -247,14 +243,6 @@ class UserPublic(UserBase):
     model_config = ConfigDict(from_attributes=True)
 
 
-class UserInDB(UserPublic):
-    hashed_password: str
-
-
 class Token(BaseModel):
     access_token: str
     token_type: str
-
-
-class TokenPayload(BaseModel):
-    sub: Optional[str] = None

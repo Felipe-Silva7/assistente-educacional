@@ -38,4 +38,14 @@ def test_register_user_fails_if_already_exists(client: TestClient):
             "full_name": "Teacher 2",
         },
     )
+    assert response.status_code == 201
+
+    response = client.post(
+        "/api/v1/users/",
+        json={
+            "email": "teacher2@example.com",
+            "password": "secret-password",
+            "full_name": "Teacher 2",
+        },
+    )
     assert response.status_code == 400
