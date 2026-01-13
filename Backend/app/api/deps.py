@@ -8,17 +8,18 @@ from app.db.repositories import (
     SupabaseStudentRepository,
     SupabaseUnitMaterialRepository,
     SupabaseUnitRepository,
-    SupabaseUserRepository,
 )
-from app.db.session import get_supabase_client
-from app.domain.schemas import TokenPayload, UserPublic
+from app.db.session import (
+    get_supabase_client,
+    get_supabase_service_client,
+    get_supabase_user_client,
+)
+from app.domain.schemas import UserPublic
 from app.services.crud_service import CrudService
 from app.services.materials_service import MaterialsService
-from app.services.users_service import UsersService
+from anyio import to_thread
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
-from pydantic import ValidationError
 from supabase import Client
 from uuid import UUID
 
@@ -27,66 +28,68 @@ reusable_oauth2 = OAuth2PasswordBearer(
 )
 
 
-_supabase_client: Client | None = None
+def get_supabase_anon() -> Client:
+    return get_supabase_client()
 
 
-def get_supabase() -> Client:
-    global _supabase_client
-    if _supabase_client is None:
-        _supabase_client = get_supabase_client()
-    return _supabase_client
+def get_supabase_service() -> Client:
+    return get_supabase_service_client()
 
 
-def get_user_repository(
-    client: Client = Depends(get_supabase),
-) -> SupabaseUserRepository:
-    return SupabaseUserRepository(client)
-
-
-def get_user_service(
-    repo: SupabaseUserRepository = Depends(get_user_repository),
-) -> UsersService:
-    return UsersService(repo)
+def get_supabase_user(token: str = Depends(reusable_oauth2)) -> Client:
+    return get_supabase_user_client(token)
 
 
 async def get_current_user(
     token: str = Depends(reusable_oauth2),
-    repo: SupabaseUserRepository = Depends(get_user_repository),
+    anon_client: Client = Depends(get_supabase_anon),
 ) -> UserPublic:
-    try:
-        payload = jwt.decode(
-            token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
-        )
-        token_data = TokenPayload(**payload)
-    except (JWTError, ValidationError):
+    def _get_user():
+        return anon_client.auth.get_user(jwt=token)
+
+    user_resp = await to_thread.run_sync(_get_user)
+    if not user_resp or not getattr(user_resp, "user", None):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Could not validate credentials",
         )
-    if not token_data.sub:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Could not validate credentials",
-        )
+
+    supa_user = user_resp.user
     try:
-        user_id = UUID(token_data.sub)
+        user_id = UUID(str(supa_user.id))
     except Exception:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Could not validate credentials",
         )
 
-    user = await repo.get(user_id)
-    if not user:
+    user_client = get_supabase_user_client(token)
+
+    def _get_profile():
+        return (
+            user_client.table("users")
+            .select("*")
+            .eq("id", str(user_id))
+            .limit(1)
+            .execute()
+        )
+
+    profile_resp = await to_thread.run_sync(_get_profile)
+    rows = getattr(profile_resp, "data", None) or []
+    if rows:
+        return UserPublic.model_validate(rows[0])
+
+    email = getattr(supa_user, "email", None)
+    if not email:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Could not validate credentials",
         )
-    return UserPublic.model_validate(user.model_dump(exclude={"hashed_password"}))
+    return UserPublic(id=user_id, email=email)
 
 
 def get_material_repository(
-    client: Client = Depends(get_supabase),
+    client: Client = Depends(get_supabase_user),
 ) -> SupabaseMaterialRepository:
     return SupabaseMaterialRepository(client)
 
@@ -98,7 +101,7 @@ def get_material_service(
 
 
 def get_discipline_repository(
-    client: Client = Depends(get_supabase),
+    client: Client = Depends(get_supabase_user),
 ) -> SupabaseDisciplineRepository:
     return SupabaseDisciplineRepository(client)
 
@@ -110,7 +113,7 @@ def get_discipline_service(
 
 
 def get_unit_repository(
-    client: Client = Depends(get_supabase),
+    client: Client = Depends(get_supabase_user),
 ) -> SupabaseUnitRepository:
     return SupabaseUnitRepository(client)
 
@@ -122,7 +125,7 @@ def get_unit_service(
 
 
 def get_unit_material_repository(
-    client: Client = Depends(get_supabase),
+    client: Client = Depends(get_supabase_user),
 ) -> SupabaseUnitMaterialRepository:
     return SupabaseUnitMaterialRepository(client)
 
@@ -134,7 +137,7 @@ def get_unit_material_service(
 
 
 def get_class_repository(
-    client: Client = Depends(get_supabase),
+    client: Client = Depends(get_supabase_user),
 ) -> SupabaseClassRepository:
     return SupabaseClassRepository(client)
 
@@ -146,7 +149,7 @@ def get_class_service(
 
 
 def get_student_repository(
-    client: Client = Depends(get_supabase),
+    client: Client = Depends(get_supabase_user),
 ) -> SupabaseStudentRepository:
     return SupabaseStudentRepository(client)
 
@@ -158,7 +161,7 @@ def get_student_service(
 
 
 def get_enrollment_repository(
-    client: Client = Depends(get_supabase),
+    client: Client = Depends(get_supabase_user),
 ) -> SupabaseEnrollmentRepository:
     return SupabaseEnrollmentRepository(client)
 
@@ -170,7 +173,7 @@ def get_enrollment_service(
 
 
 def get_report_repository(
-    client: Client = Depends(get_supabase),
+    client: Client = Depends(get_supabase_user),
 ) -> SupabaseReportRepository:
     return SupabaseReportRepository(client)
 
