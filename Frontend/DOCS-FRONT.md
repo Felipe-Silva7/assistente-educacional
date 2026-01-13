@@ -45,20 +45,33 @@ Este projeto utiliza **Bun como runtime**, **React para UI** e **Tailwind CSS pa
 │   │
 │   ├── 📁 features/
 │   │   ├── 📁 auth/
-│   │   │   ├── 📄 Forgot.ts
-│   │   │   └── 📄 types.ts
+│   │   │   ├── 📄 ForgotPassword.tsx
+│   │   │   ├── 📄 Login.tsx
+│   │   │   └── 📄 Register.tsx
 │   │   │
-│   │   └── 📁 home/
-│   │       ├── 📁 pages/
-│   │       ├── 📁 components/
-│   │       └── 📄 services.ts
+│   │   ├── 📁 Dashboard/
+│   │   │   ├── 📁 components
+│   │   │   │   ├── 📄 CorrectActivitiesAI.tsx
+│   │   │   │   ├── 📄 CreateLessonAI.tsx
+│   │   │   │   ├── 📄 CreateSlidesAI.tsx
+│   │   │   │   └── 📄 ViewReportsAI.tsx
+│   │   │   │
+│   │   │   └── 📄 Dashboard.tsx
+│   │   │
+│   │   ├── 📁 home/
+│   │   │   └── 📄 HomePage.tsx
+│   │   │
+│   │   ├── 📁 profile/
+│   │   │   └── 📄 ProfilePage.tsx
+│   │   │
+│   │   └── 📁 settings/
+│   │       └── 📄 SettingsPage.tsx
 │   │
 │   ├── 📁 hooks/
 │   │   └── 📄 useAuth.ts
 │   │
 │   ├── 📁 lib/
-│   │   ├── 📄 api.ts
-│   │   └── 📄 utils.ts
+│   │   └── 📄 api.ts
 │   │
 │   ├── 📁 styles/
 │   │   └── 📄 index.css
