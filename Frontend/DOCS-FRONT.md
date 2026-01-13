@@ -23,57 +23,74 @@ Este projeto utiliza **Bun como runtime**, **React para UI** e **Tailwind CSS pa
 ## 📁 Estrutura do Frontend — Bun + React + Tailwind
 
 ```txt
-public/
-├──favicon.svg
-src/
-├── app/
-│   ├── App.tsx
-│   ├── routes.tsx
-│   └── providers.tsx
+📁 FRONTEND/
 │
-├── frontend.tsx
+├── 📁 public/
+│   └── 📄 favicon.svg
 │
-├── assets/
-│   └── images/
+├── 📁 src/
+│   │
+│   ├── 📁 app/
+│   │   ├── 📄 App.tsx
+│   │   ├── 📄 AuthContext.tsx
+│   │   └── 📄 ProtectedRoute.tsx
+│   │
+│   ├── 📁 assets/
+│   │   └── 📁 images/
+│   │
+│   ├── 📁 components/
+│   │   ├── 📁 ui/
+│   │   └── 📁 layout/
+│   │       └── 📄 ProfileMenu.tsx
+│   │
+│   ├── 📁 features/
+│   │   ├── 📁 auth/
+│   │   │   ├── 📄 ForgotPassword.tsx
+│   │   │   ├── 📄 Login.tsx
+│   │   │   └── 📄 Register.tsx
+│   │   │
+│   │   ├── 📁 Dashboard/
+│   │   │   ├── 📁 components
+│   │   │   │   ├── 📄 CorrectActivitiesAI.tsx
+│   │   │   │   ├── 📄 CreateLessonAI.tsx
+│   │   │   │   ├── 📄 CreateSlidesAI.tsx
+│   │   │   │   └── 📄 ViewReportsAI.tsx
+│   │   │   │
+│   │   │   └── 📄 Dashboard.tsx
+│   │   │
+│   │   ├── 📁 home/
+│   │   │   └── 📄 HomePage.tsx
+│   │   │
+│   │   ├── 📁 profile/
+│   │   │   └── 📄 ProfilePage.tsx
+│   │   │
+│   │   └── 📁 settings/
+│   │       └── 📄 SettingsPage.tsx
+│   │
+│   ├── 📁 hooks/
+│   │   └── 📄 useAuth.ts
+│   │
+│   ├── 📁 lib/
+│   │   └── 📄 api.ts
+│   │
+│   ├── 📁 styles/
+│   │   └── 📄 index.css
+│   │
+│   ├── 📁 types/
+│   │   └── 📄 index.ts
+│   │
+│   └── 📄 frontend.tsx
 │
-├── components/
-│   ├── ui/           # Componentes genéricos (Button, Modal)
-│   └── layout/       # Header, Footer, Sidebar
-│
-├── features/
-│   ├── auth/
-│   │   ├── pages/
-│   │   ├── components/
-│   │   ├── services.ts
-│   │   └── types.ts
-│   └── home/
-│       ├── pages/
-│       ├── components/
-│       └── services.ts
-│
-├── hooks/
-│   └── useAuth.ts
-│
-├── lib/
-│   ├── api.ts
-│   └── utils.ts
-│
-├── styles/
-│   └── index.css
-│
-├── types/
-│   └── index.ts
-│
-├── .gitignore
-├── build.ts
-├── bun-env.d.ts
-├── bun.lock
-├── bunfig.toml
-├── index.html
-├── index.ts
-├── package.json
-├── README.md
-├── tsconfig.json
+├── 📄 .gitignore
+├── 📄 build.ts
+├── 📄 bun-env.d.ts
+├── 📄 bun.lock
+├── 📄 bunfig.toml
+├── 📄 DOCS-FRONT.md
+├── 📄 index.html
+├── 📄 index.ts
+├── 📄 package.json
+└── 📄 tsconfig.json
 ```
 
 ---
