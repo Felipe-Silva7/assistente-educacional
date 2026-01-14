@@ -27,6 +27,7 @@ import CreateLessonAI from './components/CreateLessonAI';
 import CreateSlidesAI from './components/CreateSlidesAI'; 
 import CorrectActivitiesAI from './components/CorrectActivitiesAI';
 import ViewReportsAI from './components/ViewReportsAI';
+import { useAuth } from '../../app/AuthContext';
 
 interface DashboardProps {
   onLogout?: () => void;
@@ -35,6 +36,7 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }: DashboardProps) {  
+  const { user } = useAuth();
   const [showViewReports, setShowViewReports] = useState(false);
   const [showCorrectActivities, setShowCorrectActivities] = useState(false);  
   const [showCreateSlides, setShowCreateSlides] = useState(false);
@@ -258,7 +260,7 @@ export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }:
         {/* Welcome Section */}
         <div className="mb-8">
           <h2 className="text-3xl font-bold mb-2" style={{ color: '#202124' }}>
-            Olá, Professor! 👋
+            Olá, {user?.name || "Professor"}! 👋
           </h2>
           <p className="text-lg" style={{ color: '#5f6368' }}>
             Aqui está um resumo das suas atividades hoje

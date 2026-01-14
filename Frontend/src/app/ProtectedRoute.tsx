@@ -8,8 +8,8 @@ interface ProtectedRouteProps {
  * Componente que protege rotas, permitindo acesso apenas a usuários autenticados
  */
 export default function ProtectedRoute({ children }: ProtectedRouteProps) {
-  // Verifica se o usuário está autenticado
-  const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+  const isAuthenticated =
+    localStorage.getItem("isAuthenticated") === "true" || Boolean(localStorage.getItem("accessToken"));
   
   // Se não estiver autenticado, redireciona para login
   if (!isAuthenticated) {

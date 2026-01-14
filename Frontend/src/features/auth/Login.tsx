@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Eye, EyeOff, Lock, Mail, ArrowLeft, Brain } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
+import { ApiError } from "../../lib/api";
 
 interface FormErrors {
   email?: string;
@@ -64,7 +65,13 @@ export default function LoginPage({
         }
       } catch (error) {
         console.error("Erro no login:", error);
-        setErrors({ password: "Credenciais inválidas" });
+        if (error instanceof ApiError) {
+          setErrors({ password: error.message });
+        } else if (error instanceof Error) {
+          setErrors({ password: error.message });
+        } else {
+          setErrors({ password: "Não foi possível realizar o login" });
+        }
       } finally {
         setIsLoading(false);
       }
