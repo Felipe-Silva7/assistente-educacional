@@ -8,6 +8,8 @@ import {
   User,
   Building,
 } from "lucide-react";
+import { useAuth } from "../../app/AuthContext";
+import { ApiError } from "../../lib/api";
 
 interface FormErrors {
   name?: string;
@@ -28,6 +30,8 @@ export default function RegisterPage({
   onRegisterSuccess,
   onLoginClick,
 }: RegisterPageProps) {
+  const { register } = useAuth();
+
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [school, setSchool] = useState<string>("");
@@ -38,6 +42,7 @@ export default function RegisterPage({
     useState<boolean>(false);
   const [acceptTerms, setAcceptTerms] = useState<boolean>(false);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {};
@@ -75,7 +80,7 @@ export default function RegisterPage({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
 
     if (!acceptTerms) {
@@ -84,12 +89,26 @@ export default function RegisterPage({
     }
 
     if (validateForm()) {
-      console.log("Cadastro:", { name, email, school, password });
-
-      if (onRegisterSuccess) {
-        onRegisterSuccess();
-      } else {
-        alert("Cadastro realizado com sucesso!");
+      setIsLoading(true);
+      try {
+        const loggedIn = await register(name, email, school, password);
+        if (loggedIn) {
+          if (onRegisterSuccess) onRegisterSuccess();
+          return;
+        }
+        alert("Conta criada com sucesso! Agora faça login para continuar.");
+        if (onLoginClick) onLoginClick();
+      } catch (error) {
+        console.error("Erro no cadastro:", error);
+        if (error instanceof ApiError) {
+          setErrors({ email: error.message });
+        } else if (error instanceof Error) {
+          setErrors({ email: error.message });
+        } else {
+          setErrors({ email: "Não foi possível criar a conta" });
+        }
+      } finally {
+        setIsLoading(false);
       }
     }
   };
@@ -381,10 +400,11 @@ export default function RegisterPage({
             {/* Submit Button */}
             <button
               onClick={handleSubmit}
+              disabled={isLoading}
               className="w-full text-white py-3 px-4 rounded-lg font-semibold hover:shadow-lg focus:outline-none focus:ring-2 transition-all shadow-md"
               style={{ backgroundColor: "#1967d2" }}
             >
-              Criar Conta
+              {isLoading ? "Criando..." : "Criar Conta"}
             </button>
           </div>
 
