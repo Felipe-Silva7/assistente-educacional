@@ -1,0 +1,207 @@
+import { useState, useRef } from "react";
+import { X, Upload, File, CheckCircle2, AlertCircle } from "lucide-react";
+
+interface UploadFileModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onUpload: (fileData: any) => void;
+}
+
+export default function UploadFileModal({
+  isOpen,
+  onClose,
+  onUpload,
+}: UploadFileModalProps) {
+  const [dragActive, setDragActive] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // New state for form fields
+  const [className, setClassName] = useState("");
+
+  if (!isOpen) return null;
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      setSelectedFile(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+    }
+  };
+
+  const onButtonClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleUpload = () => {
+    if (!selectedFile) return;
+
+    setUploading(true);
+
+    // Simulate upload delay
+    setTimeout(() => {
+      const newFile = {
+        name: selectedFile.name,
+        type: getFileType(selectedFile.name),
+        size: formatBytes(selectedFile.size),
+        date: new Date().toLocaleDateString("pt-BR"),
+        class: className || "Geral", // Use entered class or default to Geral
+        color: "#1967d2", // Default color
+      };
+
+      onUpload(newFile);
+      setUploading(false);
+      setSelectedFile(null);
+      setClassName("");
+      onClose();
+    }, 1500);
+  };
+
+  const getFileType = (fileName: string) => {
+    const ext = fileName.split(".").pop()?.toLowerCase();
+    if (["pdf"].includes(ext!)) return "pdf";
+    if (["doc", "docx"].includes(ext!)) return "document";
+    if (["ppt", "pptx"].includes(ext!)) return "presentation";
+    if (["xls", "xlsx"].includes(ext!)) return "spreadsheet";
+    if (["jpg", "jpeg", "png", "gif"].includes(ext!)) return "image";
+    if (["mp4", "mov", "avi"].includes(ext!)) return "video";
+    return "file";
+  };
+
+  const formatBytes = (bytes: number, decimals = 2) => {
+    if (bytes === 0) return "0 Bytes";
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div
+          className="px-6 py-4 border-b flex justify-between items-center"
+          style={{ borderColor: "#e0e0e0" }}
+        >
+          <h3 className="text-lg font-semibold text-gray-800">Novo Arquivo</h3>
+          <button
+            onClick={onClose}
+            className="text-gray-500 hover:text-gray-700 transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-6">
+          <div
+            className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
+              dragActive
+                ? "border-blue-500 bg-blue-50"
+                : "border-gray-300 hover:bg-gray-50"
+            }`}
+            onDragEnter={handleDrag}
+            onDragLeave={handleDrag}
+            onDragOver={handleDrag}
+            onDrop={handleDrop}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              className="hidden"
+              onChange={handleChange}
+            />
+
+            {selectedFile ? (
+              <div className="flex flex-col items-center">
+                <File className="w-12 h-12 text-blue-500 mb-3" />
+                <p className="font-medium text-gray-900 mb-1">
+                  {selectedFile.name}
+                </p>
+                <p className="text-sm text-gray-500">
+                  {formatBytes(selectedFile.size)}
+                </p>
+                <button
+                  onClick={() => setSelectedFile(null)}
+                  className="mt-4 text-sm text-red-500 hover:text-red-700 font-medium"
+                >
+                  Remover arquivo
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center">
+                <Upload className="w-12 h-12 text-gray-400 mb-3" />
+                <p className="font-medium text-gray-900 mb-1">
+                  Arraste e solte seu arquivo aqui
+                </p>
+                <p className="text-sm text-gray-500 mb-4">ou</p>
+                <button
+                  onClick={onButtonClick}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium text-sm"
+                >
+                  Selecionar Arquivo
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Turma (Opcional)
+            </label>
+            <input
+              type="text"
+              placeholder="Ex: 9º Ano A"
+              value={className}
+              onChange={(e) => setClassName(e.target.value)}
+              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+              style={{ borderColor: "#dadce0" }}
+            />
+          </div>
+
+          {uploading && (
+            <div className="mt-4 flex items-center justify-center gap-2 text-blue-600">
+              <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+              <span className="text-sm font-medium">Enviando arquivo...</span>
+            </div>
+          )}
+        </div>
+
+        <div className="px-6 py-4 bg-gray-50 flex justify-end gap-3">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 text-gray-700 font-medium hover:bg-gray-200 rounded-lg transition"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={handleUpload}
+            disabled={!selectedFile || uploading}
+            className="px-4 py-2 text-white font-medium rounded-lg transition hover:bg-blue-700 bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Upload
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
