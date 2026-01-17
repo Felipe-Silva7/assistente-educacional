@@ -2,7 +2,7 @@ import { serve } from "bun";
 import index from "./index.html";
 
 const server = serve({
-  hostname: "0.0.0.0",
+  hostname: "127.0.0.1",
   port : 3000,
   routes: {
     "/*": index, 

@@ -12,12 +12,10 @@ import {
   Save,
   CheckCircle,
   FileText,
-  Video,
-  Image,
-  Link,
   Brain,
   Lightbulb,
-  Wand2
+  Wand2,
+  AlertCircle
 } from 'lucide-react';
 
 interface CreateLessonAIProps {
@@ -30,9 +28,10 @@ type Difficulty = 'basic' | 'intermediate' | 'advanced';
 type Duration = '45' | '60' | '90' | '120';
 
 export default function CreateLessonAI({ onClose, onSave }: CreateLessonAIProps) {
-  const [step, setStep] = useState<'form' | 'loading' | 'result'>('form');
+  const [step, setStep] = useState<'form' | 'loading' | 'result' | 'error'>('form');
   const [generatedLesson, setGeneratedLesson] = useState<any>(null);
-  const [customizing, setCustomizing] = useState(false);
+  const [error, setError] = useState<string>('');
+  const [loadingMessage, setLoadingMessage] = useState('Preparando requisição...');
 
   const [formData, setFormData] = useState({
     title: '',
@@ -69,144 +68,317 @@ export default function CreateLessonAI({ onClose, onSave }: CreateLessonAIProps)
 
   const handleGenerateLesson = async () => {
     setStep('loading');
+    setError('');
+    setLoadingMessage('Enviando dados para a IA...');
     
-    // Simulação de requisição à API de IA
-    setTimeout(() => {
-      const mockLesson = {
-        id: Date.now().toString(),
-        title: formData.title || `Aula sobre ${formData.topic || 'Matemática'}`,
-        subject: formData.subject || 'Matemática',
+    try {
+      // Preparar payload para a API FastAPI
+      const payload = {
+        title: formData.title || `Aula sobre ${formData.topic}`,
+        subject: formData.subject,
         grade: formData.grade,
         topic: formData.topic,
-        objectives: formData.objectives ? formData.objectives.split('\n') : [
-          'Compreender os conceitos fundamentais',
-          'Aplicar o conhecimento em situações práticas',
-          'Desenvolver pensamento crítico sobre o tema'
-        ],
-        duration: parseInt(formData.duration),
-        difficulty: formData.difficulty,
+        objectives: formData.objectives || undefined,
         lessonType: formData.lessonType,
-        
-        // Plano de aula gerado pela IA
-        lessonPlan: {
-          introduction: {
-            title: 'Introdução (10 minutos)',
-            description: 'Apresentação do tema e ativação do conhecimento prévio dos alunos através de questionamentos e exemplos do cotidiano.',
-            activities: [
-              'Apresentação do objetivo da aula',
-              'Discussão inicial sobre o tema',
-              'Levantamento de conhecimentos prévios'
-            ]
-          },
-          development: {
-            title: 'Desenvolvimento (35 minutos)',
-            description: 'Exposição dos conceitos principais com exemplos práticos e interação com os alunos.',
-            activities: [
-              'Explicação teórica dos conceitos',
-              'Exemplos práticos resolvidos',
-              'Discussão em pequenos grupos',
-              'Resolução de exercícios guiados'
-            ]
-          },
-          practice: {
-            title: 'Prática (10 minutos)',
-            description: 'Aplicação dos conceitos aprendidos em atividades práticas.',
-            activities: [
-              'Exercícios individuais',
-              'Trabalho em duplas',
-              'Desafios práticos'
-            ]
-          },
-          conclusion: {
-            title: 'Conclusão (5 minutos)',
-            description: 'Síntese dos pontos principais e verificação da aprendizagem.',
-            activities: [
-              'Revisão dos conceitos',
-              'Aplicação em situação real',
-              'Preparação para próxima aula'
-            ]
-          }
-        },
-        
-        // Atividades sugeridas
-        activities: [
-          {
-            title: 'Quiz Interativo',
-            description: 'Quiz com perguntas sobre o conteúdo da aula',
-            duration: 15,
-            type: 'assessment'
-          },
-          {
-            title: 'Trabalho em Grupo',
-            description: 'Resolução de problema em pequenos grupos',
-            duration: 20,
-            type: 'collaborative'
-          },
-          {
-            title: 'Exercícios Práticos',
-            description: 'Lista de exercícios para fixação',
-            duration: 25,
-            type: 'practice'
-          }
-        ],
-        
-        // Materiais necessários
-        materials: [
-          'Projetor e computador',
-          'Quadro branco e marcadores',
-          'Folhas de exercícios',
-          'Calculadoras (se necessário)',
-          'Material didático complementar'
-        ],
-        
-        // Avaliação
-        assessment: {
-          formative: [
-            'Observação durante as atividades',
-            'Participação nas discussões',
-            'Resolução dos exercícios em sala'
-          ],
-          summative: [
-            'Quiz ao final da aula',
-            'Tarefa para casa',
-            'Projeto prático'
-          ]
-        },
-        
-        // Diferenciação
-        differentiation: {
-          forStruggling: [
-            'Explicação adicional com exemplos mais simples',
-            'Tempo extra para atividades',
-            'Grupos de apoio'
-          ],
-          forAdvanced: [
-            'Problemas desafiadores adicionais',
-            'Pesquisa complementar',
-            'Liderança em grupos'
-          ]
-        },
-        
-        // Recursos tecnológicos
-        techResources: [
-          'Apresentação em PowerPoint/Google Slides',
-          'Vídeos educativos (3-5 minutos)',
-          'Plataforma de quiz online',
-          'Ferramentas de colaboração online'
-        ],
-        
-        // Palavras-chave
-        keywords: [formData.subject, formData.topic, 'ensino fundamental', 'atividade prática'].filter(Boolean),
-        
-        // Metadados
-        createdAt: new Date().toISOString(),
-        aiGenerated: true,
-        estimatedPreparationTime: '45-60 minutos'
+        duration: formData.duration,
+        difficulty: formData.difficulty,
+        studentsCount: formData.studentsCount,
+        includeActivities: formData.includeActivities,
+        includeMaterials: formData.includeMaterials,
+        includeAssessment: formData.includeAssessment,
+        customInstructions: formData.customInstructions || undefined,
       };
+
+      console.log('📤 Enviando requisição:', payload);
+
+      // Chamar API FastAPI
+      const response = await fetch('http://localhost:8000/generate-lesson', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      console.log('📨 Status da resposta:', response.status);
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ detail: 'Erro desconhecido' }));
+        throw new Error(errorData.detail || `Erro HTTP ${response.status}`);
+      }
+
+      setLoadingMessage('Processando resposta da IA...');
+      const result = await response.json();
+
+      console.log('✅ Resposta recebida:', result);
+
+      if (!result.success) {
+        throw new Error(result.error || 'Erro ao gerar plano de aula');
+      }
+
+      // Transformar dados do N8N para o formato esperado pelo componente
+      const lessonData = transformN8NResponse(result.data, formData);
       
-      setGeneratedLesson(mockLesson);
+      setGeneratedLesson(lessonData);
       setStep('result');
-    }, 2500);
+      
+    } catch (err: any) {
+      console.error('❌ Erro ao gerar aula:', err);
+      
+      let errorMessage = 'Erro desconhecido ao gerar aula';
+      
+      if (err.message.includes('Failed to fetch')) {
+        errorMessage = 'Não foi possível conectar ao servidor. Verifique se a API está rodando na porta 8000.';
+      } else if (err.message.includes('Timeout')) {
+        errorMessage = 'A requisição demorou muito. Tente novamente.';
+      } else {
+        errorMessage = err.message;
+      }
+      
+      setError(errorMessage);
+      setStep('error');
+    }
+  };
+
+  const transformN8NResponse = (n8nData: any, formData: any) => {
+    console.log('📊 Dados recebidos da API:', n8nData);
+    
+    // Acessar o objeto plano_aula
+    const planoAula = n8nData.plano_aula || {};
+    const identificacao = planoAula.identificacao || {};
+    
+    // Extrair informações da identificação
+    const disciplina = identificacao.disciplina || formData.subject;
+    const serie = identificacao.serie || formData.grade;
+    const tema = identificacao.tema || formData.topic;
+    
+    // Processar objetivos
+    let objectives: string[] = [];
+    
+    // Tentar obter objetivos específicos primeiro
+    if (planoAula.objetivos_especificos && Array.isArray(planoAula.objetivos_especificos)) {
+      objectives = planoAula.objetivos_especificos
+        .map((obj: string) => obj.replace(/^- /, ''))
+        .slice(0, 4);
+    }
+    
+    // Se não tiver objetivos específicos, usar o objetivo geral
+    if (objectives.length === 0 && planoAula.objetivo_geral) {
+      objectives = [planoAula.objetivo_geral];
+    }
+    
+    // Se ainda não tiver objetivos, usar os do formulário
+    if (objectives.length === 0 && formData.objectives) {
+      objectives = formData.objectives.split('\n').filter((o: string) => o.trim());
+    }
+    
+    // Garantir que temos pelo menos alguns objetivos
+    if (objectives.length === 0) {
+      objectives = [
+        'Identificar e compreender os conceitos apresentados',
+        'Aplicar o conhecimento em situações práticas',
+        'Desenvolver habilidades de análise e síntese'
+      ];
+    }
+    
+    // Montar lessonPlan baseado no desenvolvimento_aula
+    const lessonPlan: any = {};
+    
+    // Introdução
+    if (planoAula.desenvolvimento_aula?.aula_1?.[0]) {
+      const intro = planoAula.desenvolvimento_aula.aula_1[0];
+      lessonPlan.introduction = {
+        title: `Introdução (10-15 minutos)`,
+        description: intro.descricao || intro.momento || 'Apresentação do tema e ativação de conhecimentos prévios.',
+        activities: [
+          intro.momento || 'Introdução ao tema',
+          'Apresentação dos objetivos da aula',
+          'Discussão inicial sobre o tema'
+        ]
+      };
+    } else {
+      lessonPlan.introduction = {
+        title: 'Introdução (10-15 minutos)',
+        description: 'Apresentação do tema e ativação de conhecimentos prévios.',
+        activities: ['Levantamento de conhecimento prévio', 'Contextualização do tema', 'Apresentação dos objetivos']
+      };
+    }
+    
+    // Desenvolvimento
+    const desenvolvimentoAtividades = [];
+    if (planoAula.desenvolvimento_aula?.aula_1?.[1]) {
+      desenvolvimentoAtividades.push(planoAula.desenvolvimento_aula.aula_1[1].descricao || planoAula.desenvolvimento_aula.aula_1[1].momento);
+    }
+    
+    // Adicionar conteúdos programáticos como atividades
+    if (planoAula.conteudos_programaticos && Array.isArray(planoAula.conteudos_programaticos)) {
+      const conteudos = planoAula.conteudos_programaticos.slice(0, 2);
+      conteudos.forEach((conteudo: string) => {
+        desenvolvimentoAtividades.push(conteudo.replace(/^- /, ''));
+      });
+    }
+    
+    lessonPlan.development = {
+      title: `Desenvolvimento (${formData.duration === '60' ? '25' : '35'} minutos)`,
+      description: 'Exposição dos conceitos principais com exemplos práticos e atividades interativas.',
+      activities: desenvolvimentoAtividades.length > 0 
+        ? desenvolvimentoAtividades 
+        : ['Explicação teórica dos conceitos', 'Exemplos práticos', 'Análise de casos', 'Discussão em grupo']
+    };
+    
+    // Prática
+    const praticaAtividades = [];
+    if (planoAula.desenvolvimento_aula?.aula_2?.[1]) {
+      praticaAtividades.push(planoAula.desenvolvimento_aula.aula_2[1].descricao || planoAula.desenvolvimento_aula.aula_2[1].momento);
+    }
+    
+    // Adicionar atividade proposta se existir
+    if (planoAula.atividade_proposta) {
+      praticaAtividades.push(planoAula.atividade_proposta);
+    }
+    
+    lessonPlan.practice = {
+      title: `Prática (15-20 minutos)`,
+      description: 'Aplicação dos conceitos aprendidos em atividades práticas e exercícios.',
+      activities: praticaAtividades.length > 0 
+        ? praticaAtividades 
+        : ['Exercícios individuais', 'Trabalho em duplas', 'Resolução de problemas', 'Aplicação em contexto real']
+    };
+    
+    // Conclusão
+    lessonPlan.conclusion = {
+      title: `Conclusão (5-10 minutos)`,
+      description: 'Síntese dos pontos principais, verificação da aprendizagem e feedback.',
+      activities: [
+        'Revisão dos conceitos aprendidos',
+        'Avaliação formativa rápida',
+        'Próximos passos e tarefa para casa'
+      ]
+    };
+    
+    // Montar atividades detalhadas
+    const activities = [];
+    
+    // Adicionar atividades do desenvolvimento_aula
+    if (planoAula.desenvolvimento_aula?.aula_1) {
+      planoAula.desenvolvimento_aula.aula_1.forEach((item: any, index: number) => {
+        activities.push({
+          title: item.momento || `Atividade ${index + 1}`,
+          description: item.descricao || 'Descrição da atividade',
+          duration: 15,
+          type: 'conceptual'
+        });
+      });
+    }
+    
+    if (planoAula.desenvolvimento_aula?.aula_2) {
+      planoAula.desenvolvimento_aula.aula_2.forEach((item: any, index: number) => {
+        activities.push({
+          title: item.momento || `Atividade ${index + 3}`,
+          description: item.descricao || 'Descrição da atividade',
+          duration: 20,
+          type: 'practice'
+        });
+      });
+    }
+    
+    // Se não tiver atividades, adicionar algumas padrão
+    if (activities.length === 0) {
+      activities.push(
+        { title: 'Análise de Textos', description: 'Identificação de conceitos em exemplos', duration: 15, type: 'analysis' },
+        { title: 'Exercícios Práticos', description: 'Aplicação dos conceitos aprendidos', duration: 20, type: 'practice' },
+        { title: 'Discussão em Grupo', description: 'Debate e reflexão sobre o tema', duration: 25, type: 'collaborative' }
+      );
+    }
+    
+    // Materiais
+    const materials = [];
+    if (planoAula.recursos_didaticos && Array.isArray(planoAula.recursos_didaticos)) {
+      planoAula.recursos_didaticos.forEach((recurso: string) => {
+        if (typeof recurso === 'string') {
+          materials.push(recurso.replace(/^- /, ''));
+        }
+      });
+    }
+    
+    if (materials.length === 0) {
+      materials.push(
+        'Projetor e computador',
+        'Material didático impresso',
+        'Quadro branco e marcadores',
+        'Recursos multimídia relacionados ao tema'
+      );
+    }
+    
+    // Avaliação
+    const assessment = {
+      formative: ['Observação da participação', 'Feedback durante as atividades'],
+      summative: ['Tarefa prática', 'Questionário de verificação']
+    };
+    
+    if (planoAula.avaliacao) {
+      if (planoAula.avaliacao.formativa && Array.isArray(planoAula.avaliacao.formativa)) {
+        assessment.formative = planoAula.avaliacao.formativa
+          .map((item: string) => item.replace(/^- /, ''))
+          .slice(0, 3);
+      }
+      
+      if (planoAula.avaliacao.somativa && Array.isArray(planoAula.avaliacao.somativa)) {
+        assessment.summative = planoAula.avaliacao.somativa
+          .map((item: string) => item.replace(/^- /, ''))
+          .slice(0, 2);
+      }
+    }
+    
+    // Habilidades BNCC
+    const bnccInfo = {
+      competencias: [],
+      habilidades: [],
+      objetosConhecimento: []
+    };
+    
+    if (planoAula.habilidades_bncc && Array.isArray(planoAula.habilidades_bncc)) {
+      planoAula.habilidades_bncc.forEach((habilidade: any) => {
+        if (habilidade.descricao) {
+          bnccInfo.habilidades.push(habilidade.descricao);
+        }
+      });
+    }
+    
+    // Recursos tecnológicos
+    const techResources = [
+      'Apresentação em PowerPoint/Google Slides',
+      'Vídeos educativos relevantes',
+      'Ferramentas de quiz online (Kahoot, Quizizz)'
+    ];
+    
+    // Retornar objeto formatado
+    return {
+      id: Date.now().toString(),
+      title: formData.title || tema || `Aula sobre ${formData.topic}`,
+      subject: disciplina || formData.subject,
+      grade: serie || formData.grade,
+      topic: tema || formData.topic,
+      objectives,
+      duration: parseInt(formData.duration),
+      difficulty: formData.difficulty,
+      lessonType: formData.lessonType,
+      lessonPlan,
+      activities,
+      materials,
+      assessment,
+      differentiation: {
+        forStruggling: ['Explicação adicional', 'Exemplos mais simples', 'Acompanhamento individual'],
+        forAdvanced: ['Problemas desafiadores', 'Pesquisa complementar', 'Aprofundamento teórico']
+      },
+      techResources,
+      keywords: [disciplina, tema, formData.grade].filter(Boolean),
+      createdAt: new Date().toISOString(),
+      aiGenerated: true,
+      estimatedPreparationTime: '30-45 minutos',
+      bnccInfo,
+      rawN8NData: n8nData // Manter dados originais para debug
+    };
   };
 
   const handleSaveLesson = () => {
@@ -238,7 +410,12 @@ ${generatedLesson.activities.map((act: any) => `• ${act.title}: ${act.descript
 
 MATERIAIS:
 ${generatedLesson.materials.map((mat: string) => `• ${mat}`).join('\n')}
-    `;
+
+${generatedLesson.bnccInfo && generatedLesson.bnccInfo.habilidades.length > 0 ? `
+HABILIDADES BNCC:
+${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join('\n')}
+` : ''}
+    `.trim();
     
     navigator.clipboard.writeText(lessonText);
     alert('Conteúdo da aula copiado para a área de transferência!');
@@ -248,14 +425,15 @@ ${generatedLesson.materials.map((mat: string) => `• ${mat}`).join('\n')}
     const lessonData = {
       ...generatedLesson,
       exportDate: new Date().toISOString(),
-      format: 'EduAI Lesson Plan'
+      format: 'EduAI Lesson Plan',
+      version: '2.1'
     };
     
     const blob = new Blob([JSON.stringify(lessonData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `aula-${generatedLesson.topic || 'gerada'}.json`;
+    a.download = `aula-${generatedLesson.topic?.replace(/\s+/g, '-') || 'gerada'}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -263,10 +441,11 @@ ${generatedLesson.materials.map((mat: string) => `• ${mat}`).join('\n')}
   const handleRegenerate = () => {
     setStep('form');
     setGeneratedLesson(null);
+    setError('');
   };
 
-  const handleCustomize = () => {
-    setCustomizing(true);
+  const handleRetry = () => {
+    handleGenerateLesson();
   };
 
   return (
@@ -362,7 +541,7 @@ ${generatedLesson.materials.map((mat: string) => `• ${mat}`).join('\n')}
                   </select>
                 </div>
 
-                {/* Tópico e Dificuldade */}
+                {/* Tópico */}
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium mb-2" style={{ color: '#202124' }}>
                     Tópico Principal *
@@ -377,7 +556,7 @@ ${generatedLesson.materials.map((mat: string) => `• ${mat}`).join('\n')}
                   />
                 </div>
 
-                {/* Objetivos de Aprendizado */}
+                {/* Objetivos */}
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium mb-2" style={{ color: '#202124' }}>
                     Objetivos de Aprendizado
@@ -506,7 +685,7 @@ ${generatedLesson.materials.map((mat: string) => `• ${mat}`).join('\n')}
               </div>
               <h3 className="text-xl font-bold mb-3" style={{ color: '#202124' }}>Gerando sua aula...</h3>
               <p className="text-sm mb-6" style={{ color: '#5f6368' }}>
-                Nossa IA está criando um plano de aula personalizado para você
+                {loadingMessage}
               </p>
               <div className="w-64 h-2 bg-gray-200 rounded-full overflow-hidden mx-auto">
                 <div 
@@ -527,6 +706,39 @@ ${generatedLesson.materials.map((mat: string) => `• ${mat}`).join('\n')}
                   }
                 `}
               </style>
+              <p className="text-xs mt-4" style={{ color: '#9aa0a6' }}>
+                Isso pode levar de 10 a 60 segundos...
+              </p>
+            </div>
+          )}
+
+          {step === 'error' && (
+            <div className="p-12 text-center">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full mb-6" style={{ backgroundColor: '#fce8e6' }}>
+                <AlertCircle className="w-8 h-8" style={{ color: '#d93025' }} />
+              </div>
+              <h3 className="text-xl font-bold mb-3" style={{ color: '#202124' }}>Erro ao Gerar Aula</h3>
+              <p className="text-sm mb-6 max-w-md mx-auto" style={{ color: '#5f6368' }}>
+                {error}
+              </p>
+              <div className="flex gap-3 justify-center">
+                <button
+                  onClick={handleRetry}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition hover:shadow-md"
+                  style={{ backgroundColor: '#e8f0fe', color: '#1967d2' }}
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Tentar Novamente
+                </button>
+                
+                <button
+                  onClick={handleRegenerate}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition hover:shadow-md"
+                  style={{ backgroundColor: '#f1f3f4', color: '#5f6368' }}
+                >
+                  Voltar ao Formulário
+                </button>
+              </div>
             </div>
           )}
 
@@ -557,6 +769,22 @@ ${generatedLesson.materials.map((mat: string) => `• ${mat}`).join('\n')}
                     </div>
                   </div>
                 </div>
+
+                {/* BNCC Info */}
+                {generatedLesson.bnccInfo && generatedLesson.bnccInfo.habilidades.length > 0 && (
+                  <div className="mb-6 p-4 rounded-xl border" style={{ borderColor: '#e0e0e0', backgroundColor: '#f8f9fa' }}>
+                    <h4 className="font-bold mb-3 text-sm" style={{ color: '#1967d2' }}>
+                      📚 Habilidades BNCC
+                    </h4>
+                    <ul className="space-y-2">
+                      {generatedLesson.bnccInfo.habilidades.slice(0, 3).map((hab: string, index: number) => (
+                        <li key={index} className="text-sm" style={{ color: '#202124' }}>
+                          • {hab}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {/* Objetivos */}
                 <div className="mb-6">

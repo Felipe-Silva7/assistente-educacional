@@ -9,7 +9,6 @@ import {
   Sparkles,
   Plus,
   Search,
-  Bell,
   Settings,
   BookMarked,
   PenTool,
@@ -22,6 +21,8 @@ import {
   FileImage,
   FileVideo,
 } from "lucide-react";
+
+import LogoCleanRebg from "../../assets/images/logo-clean-removebg.png";
 import ProfileMenu from "../../components/layout/ProfileMenu";
 import CreateLessonAI from "./components/CreateLessonAI";
 import CreateSlidesAI from "./components/CreateSlidesAI";
@@ -306,50 +307,26 @@ export default function Dashboard({
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
             <div className="flex items-center gap-3">
-              <div
-                className="w-10 h-10 rounded-lg flex items-center justify-center"
-                style={{ backgroundColor: "#1967d2" }}
-              >
-                <Brain className="w-6 h-6 text-white" />
-              </div>
+             
+                <img src={LogoCleanRebg} alt="Logo" className="h-15 sm:h-20 w-auto object-contain" />
+            
               <div>
                 <h1
-                  className="text-lg font-semibold"
-                  style={{ color: "#202124" }}
+                  className="text-base sm:text-xl font-semibold" 
+                  style={{ color: "#3c4043" }}
                 >
-                  EduAI Professor
+                  SIGA - Sistema Inteligente de Geração de Aulas
                 </h1>
+
                 <p className="text-xs" style={{ color: "#5f6368" }}>
                   Dashboard
                 </p>
               </div>
             </div>
 
-            {/* Search Bar */}
-            <div className="hidden md:flex flex-1 max-w-xl mx-8">
-              <div className="relative w-full">
-                <Search
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5"
-                  style={{ color: "#5f6368" }}
-                />
-                <input
-                  type="text"
-                  placeholder="Buscar turmas, alunos ou atividades..."
-                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition"
-                  style={{ borderColor: "#dadce0", color: "#202124" }}
-                />
-              </div>
-            </div>
-
             {/* Right Section */}
             <div className="flex items-center gap-4">
-              <button className="p-2 hover:bg-gray-100 rounded-lg transition relative">
-                <Bell className="w-5 h-5" style={{ color: "#5f6368" }} />
-                <span
-                  className="absolute top-1 right-1 w-2 h-2 rounded-full"
-                  style={{ backgroundColor: "#d93025" }}
-                ></span>
-              </button>
+              
 
               <button
                 className="p-2 hover:bg-gray-100 rounded-lg transition"
@@ -379,10 +356,10 @@ export default function Dashboard({
         {/* Welcome Section */}
         <div className="mb-8">
           <h2 className="text-3xl font-bold mb-2" style={{ color: "#202124" }}>
-            Olá, {user?.name || "Professor"}! 👋
+            Olá, {user?.name || "Professor"}! 
           </h2>
           <p className="text-lg" style={{ color: "#5f6368" }}>
-            Aqui está um resumo das suas atividades hoje
+            Aqui está um resumo das suas atividades.
           </p>
         </div>
 
