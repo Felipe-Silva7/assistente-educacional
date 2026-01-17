@@ -3,12 +3,9 @@ import {
   ArrowLeft, 
   Bell,
   Lock,
-  Globe,
   Moon,
   Sun,
   Monitor,
-  Shield,
-  Eye,
   Mail,
   Smartphone,
   Trash2,
@@ -32,12 +29,6 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
     weeklyReport: false,
   });
 
-  const [privacy, setPrivacy] = useState({
-    profileVisible: true,
-    showEmail: false,
-    allowMessages: true,
-  });
-
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('light');
   const [language, setLanguage] = useState('pt-BR');
 
@@ -46,11 +37,6 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
   const handleSaveNotifications = () => {
     console.log('Salvando configurações de notificações:', notifications);
     alert('Configurações de notificações salvas!');
-  };
-
-  const handleSavePrivacy = () => {
-    console.log('Salvando configurações de privacidade:', privacy);
-    alert('Configurações de privacidade salvas!');
   };
 
   const handleChangePassword = () => {
@@ -123,7 +109,7 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
                     onChange={(e) => setNotifications({ ...notifications, email: e.target.checked })}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                 </label>
               </div>
 
@@ -142,7 +128,7 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
                     onChange={(e) => setNotifications({ ...notifications, push: e.target.checked })}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                 </label>
               </div>
 
@@ -158,7 +144,7 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
                     onChange={(e) => setNotifications({ ...notifications, newActivity: e.target.checked })}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                 </label>
               </div>
 
@@ -174,7 +160,7 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
                     onChange={(e) => setNotifications({ ...notifications, studentSubmission: e.target.checked })}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                 </label>
               </div>
 
@@ -190,7 +176,7 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
                     onChange={(e) => setNotifications({ ...notifications, weeklyReport: e.target.checked })}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                 </label>
               </div>
             </div>
@@ -281,89 +267,6 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
                   <option value="es-ES">Español</option>
                 </select>
               </div>
-            </div>
-          </div>
-
-          {/* Privacidade */}
-          <div className="bg-white rounded-xl shadow-sm border p-6" style={{ borderColor: '#e0e0e0' }}>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#e6f4ea' }}>
-                <Shield className="w-5 h-5" style={{ color: '#188038' }} />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold" style={{ color: '#202124' }}>
-                  Privacidade
-                </h3>
-                <p className="text-sm" style={{ color: '#5f6368' }}>
-                  Controle suas informações e privacidade
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between py-3 border-b" style={{ borderColor: '#e0e0e0' }}>
-                <div className="flex items-center gap-3">
-                  <Eye className="w-5 h-5" style={{ color: '#5f6368' }} />
-                  <div>
-                    <p className="font-medium" style={{ color: '#202124' }}>Perfil Visível</p>
-                    <p className="text-sm" style={{ color: '#5f6368' }}>Outros professores podem ver seu perfil</p>
-                  </div>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={privacy.profileVisible}
-                    onChange={(e) => setPrivacy({ ...privacy, profileVisible: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between py-3 border-b" style={{ borderColor: '#e0e0e0' }}>
-                <div className="flex items-center gap-3">
-                  <Mail className="w-5 h-5" style={{ color: '#5f6368' }} />
-                  <div>
-                    <p className="font-medium" style={{ color: '#202124' }}>Mostrar Email</p>
-                    <p className="text-sm" style={{ color: '#5f6368' }}>Seu email será visível no perfil</p>
-                  </div>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={privacy.showEmail}
-                    onChange={(e) => setPrivacy({ ...privacy, showEmail: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between py-3">
-                <div>
-                  <p className="font-medium" style={{ color: '#202124' }}>Permitir Mensagens</p>
-                  <p className="text-sm" style={{ color: '#5f6368' }}>Outros professores podem te enviar mensagens</p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={privacy.allowMessages}
-                    onChange={(e) => setPrivacy({ ...privacy, allowMessages: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                </label>
-              </div>
-            </div>
-
-            <div className="mt-6">
-              <button
-                onClick={handleSavePrivacy}
-                className="px-6 py-2.5 rounded-lg font-medium text-white transition shadow-sm hover:shadow-md"
-                style={{ backgroundColor: '#1967d2' }}
-              >
-                Salvar Privacidade
-              </button>
             </div>
           </div>
 
