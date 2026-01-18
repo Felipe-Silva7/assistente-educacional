@@ -1,6 +1,3 @@
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
-GlobalRegistrator.register();
-
 import { describe, test, expect, jest, beforeEach, afterEach } from "bun:test";
 import { render, fireEvent, cleanup, within } from "@testing-library/react";
 import * as matchers from "@testing-library/jest-dom/matchers";
@@ -68,10 +65,8 @@ describe("Dashboard Component", () => {
 
   test("renders welcome message correctly", () => {
     const { getByText } = render(<Dashboard {...defaultProps} />);
-    expect(getByText(`Olá, ${mockUser.name}! 👋`)).toBeInTheDocument();
-    expect(
-      getByText("Aqui está um resumo das suas atividades hoje")
-    ).toBeInTheDocument();
+    expect(getByText(`Olá, ${mockUser.name}!`)).toBeInTheDocument();
+    expect(getByText("Aqui está um resumo das suas atividades.")).toBeInTheDocument();
   });
 
   test("renders all tab options", () => {

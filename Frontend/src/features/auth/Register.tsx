@@ -8,6 +8,7 @@ import {
   User,
   Building,
 } from "lucide-react";
+import { useAuth } from "../../app/AuthContext";
 
 interface FormErrors {
   name?: string;
@@ -38,6 +39,7 @@ export default function RegisterPage({
   const [acceptTerms, setAcceptTerms] = useState<boolean>(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const { register } = useAuth();
 
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {};
@@ -85,15 +87,27 @@ export default function RegisterPage({
     if (validateForm()) {
       setIsLoading(true);
       try {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        alert("Conta criada com sucesso!");
-        if (onRegisterSuccess) onRegisterSuccess();
+        const success = await register(name, email, school, password);
+
+        if (success) {
+          alert("Conta criada com sucesso!");
+          if (onRegisterSuccess) onRegisterSuccess();
+        } else {
+          alert("Conta criada, mas houve um erro no login automático. Tente fazer login manualmente.");
+          if (onLoginClick) onLoginClick();
+        }
       } catch (error) {
-        console.error("Erro no cadastro:", error);
-        setErrors({ email: "Não foi possível criar a conta" });
+        let errorMessage = "Não foi possível criar a conta. Verifique seus dados.";
+        if (error instanceof Error) {
+            errorMessage += ` Detalhe: ${error.message}`;
+        }
+        setErrors({ email: errorMessage });
+        alert(errorMessage);
       } finally {
         setIsLoading(false);
       }
+    } else {
+      setErrors(errors);
     }
   };
 

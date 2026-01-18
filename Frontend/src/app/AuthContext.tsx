@@ -129,8 +129,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const register = async (name: string, email: string, school: string, password: string): Promise<boolean> => {
-    await createUser({ name, email, school, password });
     try {
+      await createUser({ name, email, school, password });
       return await login(email, password);
     } catch (error) {
       if (error instanceof ApiError) {
