@@ -3,6 +3,8 @@ from pydantic import BaseModel, Field
 from typing import Optional
 import httpx
 from datetime import datetime
+import asyncio  # NEW: schedule background task without blocking response
+import uuid     # NEW: unique requestId to correlate background processing
 
 router = APIRouter()
 
@@ -23,10 +25,13 @@ class LessonRequest(BaseModel):
 
 
 @router.post("/generate-lesson")
-async def generate_lesson(lesson_request: LessonRequest):
+async def generate_lesson(lesson_request: LessonRequest, fast: bool = False):
     """Gera um plano de aula via N8N"""
     
     n8n_webhook_url = "http://localhost:5678/webhook-test/11d239d1-88ab-47d7-af7c-316f4e863405"
+    
+    # NEW: generate a requestId to return immediately in fast mode
+    request_id = str(uuid.uuid4())
     
     payload = {
         "titulo": lesson_request.title,
@@ -39,13 +44,24 @@ async def generate_lesson(lesson_request: LessonRequest):
         "nivel_dificuldade": lesson_request.difficulty,
         "quantidade_alunos": lesson_request.studentsCount,
         "incluir_atividades": lesson_request.includeActivities,
-        "incluir_materiais": lesson_request.includeMateriais,
+        "incluir_materiais": lesson_request.includeMaterials,  # fixed attribute name
         "incluir_avaliacao": lesson_request.includeAssessment,
         "instrucoes_personalizadas": lesson_request.customInstructions or "",
         "data_solicitacao": datetime.now().isoformat(),
         "origem": "fastapi",
-        "timestamp": int(datetime.now().timestamp() * 1000)
+        "timestamp": int(datetime.now().timestamp() * 1000),
+        "request_id": request_id  # NEW: useful to correlate async processing
     }
+    
+    # NEW: return immediately and process N8N in background (no long UI progress needed)
+    if fast:
+        asyncio.create_task(_post_to_n8n(payload, n8n_webhook_url))
+        return {
+            "success": True,
+            "accepted": True,
+            "requestId": request_id,
+            "metadata": {"timestamp": datetime.now().isoformat()}
+        }
     
     try:
         async with httpx.AsyncClient(timeout=120.0) as client:
@@ -62,3 +78,8 @@ async def generate_lesson(lesson_request: LessonRequest):
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+async def _post_to_n8n(payload: dict, url: str):  # NEW: helper to post in background
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        await client.post(url, json=payload)

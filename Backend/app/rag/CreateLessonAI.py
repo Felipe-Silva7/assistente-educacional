@@ -114,7 +114,7 @@ class CreateLessonAI:
             ValueError: Se a resposta for inválida
         """
         payload = self.create_payload(lesson_data)
-        
+
         print(f"\n🚀 INICIANDO GERAÇÃO DE AULA")
         print("=" * 50)
         print(f"📚 Disciplina: {lesson_data.subject}")
@@ -124,19 +124,19 @@ class CreateLessonAI:
         print(f"📊 Dificuldade: {lesson_data.difficulty}")
         print(f"👥 Alunos: {lesson_data.students_count}")
         print("=" * 50)
-        
+
         try:
             # Mostrar mensagem inicial
             print(f"\n📤 Conectando com a IA...")
             print(f"🔗 Endpoint: {self.webhook_url}")
-            
+
             # Mostrar barra de progresso simulada (a IA realmente demora)
-            self.show_progress("Gerando plano de aula com IA...", 60)
-            
+            # self.show_progress("Gerando plano de aula com IA...", 60)  # REMOVIDO: evita atraso simulado
+
             # Enviar requisição com timeout muito maior
             print(f"\n📡 Enviando dados para a IA...")
-            print("⏳ Este processo pode levar vários minutos...")
-            
+            # print("⏳ Este processo pode levar vários minutos...")  # REMOVIDO: mensagem redundante
+
             response = requests.post(
                 self.webhook_url,
                 json=payload,
@@ -147,33 +147,30 @@ class CreateLessonAI:
                 },
                 timeout=self.timeout
             )
-            
+
             print(f"📨 Status recebido: {response.status_code}")
             
             if response.status_code != 200:
                 error_msg = f"Erro HTTP {response.status_code}: {response.text}"
                 print(f"❌ {error_msg}")
                 raise ValueError(error_msg)
-            
-            # Verificar se a resposta é JSON válido
+
             try:
                 result = response.json()
             except json.JSONDecodeError as e:
-                # Tentar extrair mais informações
                 print(f"⚠️  Resposta bruta: {response.text[:500]}")
                 raise ValueError(f"Resposta não é JSON válido: {str(e)}")
-            
-            # Verificar se houve sucesso
+
             if isinstance(result, dict) and result.get("success") is False:
                 error_detail = result.get("error", "Erro desconhecido")
                 print(f"❌ Erro na geração: {error_detail}")
                 raise ValueError(error_detail)
-            
+
             print(f"\n✅ AULA GERADA COM SUCESSO!")
             print(f"📅 Data: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}")
             
             return result
-            
+
         except requests.Timeout:
             error_msg = f"⏱️  Timeout após {self.timeout}s. A IA está demorando muito para responder."
             print(f"\n❌ {error_msg}")
@@ -575,4 +572,4 @@ if __name__ == "__main__":
         sys.exit(main())
     except KeyboardInterrupt:
         print("\n\n❌ Processo interrompido pelo usuário (Ctrl+C)")
-        sys.exit(130) 
+        sys.exit(130)
