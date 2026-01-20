@@ -9,16 +9,15 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-interface CreateActivityProps {
+interface AIActivityCreatorProps {
   onClose: () => void;
   onSave?: (activity: any) => void;
 }
 
-export default function CreateActivity({
+export default function AIActivityCreator({
   onClose,
   onSave,
-}: CreateActivityProps) {
-  const [step, setStep] = useState(1);
+}: AIActivityCreatorProps) {
   const [loading, setLoading] = useState(false);
   const [generated, setGenerated] = useState(false);
 
@@ -39,14 +38,16 @@ export default function CreateActivity({
   ];
 
   const handleGenerateAI = () => {
+    if (!formData.class) return;
+
     setLoading(true);
     // Simulating AI generation
     setTimeout(() => {
       setFormData((prev) => ({
         ...prev,
-        title: "Revisão de Geometria Plana",
+        title: `Atividade de IA - ${formData.class}`,
         description:
-          "Lista de exercícios cobrindo áreas e perímetros de figuras básicas.\n\n1. Calcule a área do triângulo...\n2. Um quadrado tem lado 4cm...\n3. O raio de um círculo é...",
+          "Conteúdo gerado automaticamente pela IA baseado no currículo da turma.\n\nQuestão 1: ...\nQuestão 2: ...\nQuestão 3: ...",
       }));
       setLoading(false);
       setGenerated(true);
@@ -66,11 +67,11 @@ export default function CreateActivity({
         {/* Header */}
         <div className="px-6 py-4 border-b-2 border-gray-200/70 flex justify-between items-center bg-gray-50 shrink-0">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
-              <FileText className="w-5 h-5 text-blue-600" />
+            <div className="w-8 h-8 rounded-lg bg-pink-100 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-pink-600" />
             </div>
             <h2 className="text-lg font-semibold text-gray-800">
-              Nova Atividade
+              Criar Atividade com IA
             </h2>
           </div>
           <button
@@ -93,7 +94,7 @@ export default function CreateActivity({
                 onChange={(e) =>
                   setFormData({ ...formData, class: e.target.value })
                 }
-                className="w-full rounded-lg border-gray-300 border p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                className="w-full rounded-lg border-gray-300 border p-2.5 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none"
               >
                 <option value="">Selecione uma turma...</option>
                 {classes.map((c) => (
@@ -116,73 +117,52 @@ export default function CreateActivity({
                   onChange={(e) =>
                     setFormData({ ...formData, dueDate: e.target.value })
                   }
-                  className="w-full rounded-lg border-gray-300 border p-2.5 pl-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  className="w-full rounded-lg border-gray-300 border p-2.5 pl-10 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none"
                 />
               </div>
             </div>
 
             <div className="col-span-full">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Tipo de Atividade
-              </label>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {types.map((type) => (
-                  <button
-                    key={type.id}
-                    onClick={() => setFormData({ ...formData, type: type.id })}
-                    className={`p-3 rounded-lg border-2 flex flex-col items-center gap-2 transition-all ${
-                      formData.type === type.id
-                        ? "border-blue-500 bg-blue-50 text-blue-700"
-                        : "border-gray-200 hover:border-blue-200 hover:bg-gray-50"
-                    }`}
-                  >
-                    <type.icon
-                      className={`w-5 h-5 ${
-                        formData.type === type.id
-                          ? "text-blue-600"
-                          : "text-gray-500"
-                      }`}
-                    />
-                    <span className="text-sm font-medium">{type.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="col-span-full">
-              <div className="flex justify-between items-center mb-2">
-                <label className="text-sm font-medium text-gray-700">
-                  Conteúdo da Atividade
-                </label>
+              <div className="flex justify-between items-center mb-4 p-4 bg-pink-50 rounded-xl border border-pink-100">
+                <div>
+                  <h3 className="font-semibold text-pink-900">
+                    Assistente de IA
+                  </h3>
+                  <p className="text-sm text-pink-700">
+                    Explique o tema e deixe a IA criar os exercícios para você.
+                  </p>
+                </div>
                 <button
                   onClick={handleGenerateAI}
                   disabled={loading || !formData.class}
-                  className="text-sm text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-4 py-2 bg-pink-600 text-white rounded-lg font-medium hover:bg-pink-700 transition flex items-center gap-2 disabled:opacity-50 shadow-sm"
                 >
                   <Sparkles className="w-4 h-4" />
                   {loading ? "Gerando..." : "Gerar com IA"}
                 </button>
               </div>
+            </div>
 
+            <div className="col-span-full">
               <div className="space-y-3">
                 <input
                   type="text"
-                  placeholder="Título da Atividade"
+                  placeholder="Título da Atividade (ou tema para IA)"
                   value={formData.title}
                   onChange={(e) =>
                     setFormData({ ...formData, title: e.target.value })
                   }
-                  className="w-full rounded-lg border-gray-300 border p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-medium"
+                  className="w-full rounded-lg border-gray-300 border p-2.5 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none font-medium"
                 />
 
                 <textarea
-                  rows={6}
-                  placeholder="Descreva a atividade ou use a IA para gerar questões..."
+                  rows={8}
+                  placeholder="Descreva o que você quer que a IA gere..."
                   value={formData.description}
                   onChange={(e) =>
                     setFormData({ ...formData, description: e.target.value })
                   }
-                  className="w-full rounded-lg border-gray-300 border p-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none text-sm leading-relaxed"
+                  className="w-full rounded-lg border-gray-300 border p-3 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none resize-none text-sm leading-relaxed"
                 />
               </div>
             </div>
@@ -200,10 +180,10 @@ export default function CreateActivity({
           <button
             onClick={handleSave}
             disabled={!formData.title || !formData.class || !formData.dueDate}
-            className="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-6 py-2 bg-pink-600 text-white font-medium rounded-lg hover:bg-pink-700 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             <CheckCircle2 className="w-4 h-4" />
-            Criar Atividade
+            Salvar Atividade
           </button>
         </div>
       </div>

@@ -240,7 +240,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
           </div>
 
           {/* Dynamic Feature Demo Section */}
-          <div className="bg-white rounded-3xl border border-gray-100 shadow-xl overflow-hidden hover:shadow-2xl transition-all duration-500">
+          <div className="overflow-hidden">
             <div className="flex flex-col lg:flex-row min-h-125">
               {/* Left Side: Content & Navigation */}
               <div className="w-full lg:w-2/5 p-8 lg:p-12 flex flex-col justify-between bg-gray-50/50">
@@ -307,7 +307,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
 
               {/* Right Side: Video/Demo Area */}
               <div className="w-full lg:w-3/5 relative bg-white flex items-center justify-center p-4 lg:p-8">
-                <div className="relative w-full aspect-video rounded-2xl overflow-hidden shadow-2xl bg-gray-900 group">
+                <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-gray-900 group">
                   {features[activeStep] && (
                     <>
                       <iframe
@@ -315,7 +315,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                         src={features[activeStep].image}
                         title={features[activeStep].title}
                         className="w-full h-full"
-                        frameBorder="0"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
                       />

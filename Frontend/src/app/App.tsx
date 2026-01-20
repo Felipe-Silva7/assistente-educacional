@@ -4,6 +4,7 @@ import {
   Route,
   Navigate,
   useNavigate,
+  useLocation,
 } from "react-router-dom";
 import "../styles/index.css";
 import LoginPage from "../features/auth/Login";
@@ -16,16 +17,28 @@ import SettingsPage from "../features/settings/SettingsPage";
 import TurmasPage from "../features/turmas/TurmasPage";
 import ActivitiesPage from "../features/activities/ActivitiesPage";
 import ProtectedRoute from "../app/ProtectedRoute";
-import { AuthProvider } from "../app/AuthContext";
+import { AuthProvider, useAuth } from "../app/AuthContext";
 
 // Wrappers para componentes com navegação
 function HomePageWrapper() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return <HomePage onLoginClick={() => navigate("/login")} />;
 }
 
 function LoginPageWrapper() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return (
     <LoginPage
       onBackClick={() => navigate("/")}
@@ -38,6 +51,12 @@ function LoginPageWrapper() {
 
 function RegisterPageWrapper() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return (
     <RegisterPage
       onBackClick={() => navigate("/")}
@@ -49,6 +68,12 @@ function RegisterPageWrapper() {
 
 function ForgotPasswordPageWrapper() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return (
     <ForgotPasswordPage
       onBackClick={() => navigate("/")}

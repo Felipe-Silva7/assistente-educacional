@@ -657,7 +657,7 @@ export default function CreateSlidesAI({ onClose, onSave }: CreateSlidesAIProps)
                     <div className="space-y-2">
                       {generatedSlides.presentationTips.map((tip: string, index: number) => (
                         <div key={index} className="flex items-center gap-3 p-3 rounded-lg border" style={{ borderColor: '#e0e0e0', backgroundColor: '#f8f9fa' }}>
-                          <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: getSlideBgColor() }}>
+                          <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: getSlideBgColor() }}>
                             <span className="text-xs font-medium" style={{ color: getSlideColor() }}>{index + 1}</span>
                           </div>
                           <span style={{ color: '#202124' }}>{tip}</span>

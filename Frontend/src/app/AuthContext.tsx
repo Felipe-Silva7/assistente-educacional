@@ -1,6 +1,12 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { ApiError, createUser, getMe, loginAccessToken, type UserPublic } from "../lib/api";
+import {
+  ApiError,
+  createUser,
+  getMe,
+  loginAccessToken,
+  type UserPublic,
+} from "../lib/api";
 
 interface User {
   id?: string;
@@ -12,8 +18,17 @@ interface User {
 interface AuthContextType {
   isAuthenticated: boolean;
   user: User | null;
-  login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, school: string, password: string) => Promise<boolean>;
+  login: (
+    email: string,
+    password: string,
+    rememberMe?: boolean,
+  ) => Promise<boolean>;
+  register: (
+    name: string,
+    email: string,
+    school: string,
+    password: string,
+  ) => Promise<boolean>;
   logout: () => void;
 }
 
@@ -30,7 +45,9 @@ const STORAGE_KEYS = {
 } as const;
 
 function readStoredUser(): User | null {
-  const raw = localStorage.getItem(STORAGE_KEYS.userData);
+  const raw =
+    localStorage.getItem(STORAGE_KEYS.userData) ||
+    sessionStorage.getItem(STORAGE_KEYS.userData);
   if (!raw) return null;
   try {
     return JSON.parse(raw) as User;
@@ -39,25 +56,31 @@ function readStoredUser(): User | null {
   }
 }
 
-function writeStoredUser(user: User | null) {
+function writeStoredUser(user: User | null, persist: boolean = true) {
+  const storage = persist ? localStorage : sessionStorage;
   if (!user) {
     localStorage.removeItem(STORAGE_KEYS.userData);
+    sessionStorage.removeItem(STORAGE_KEYS.userData);
     return;
   }
-  localStorage.setItem(STORAGE_KEYS.userData, JSON.stringify(user));
+  storage.setItem(STORAGE_KEYS.userData, JSON.stringify(user));
 }
 
 function readStoredToken(): string | null {
-  const token = localStorage.getItem(STORAGE_KEYS.accessToken);
+  const token =
+    localStorage.getItem(STORAGE_KEYS.accessToken) ||
+    sessionStorage.getItem(STORAGE_KEYS.accessToken);
   return token && token.trim() ? token : null;
 }
 
-function writeStoredToken(token: string | null) {
+function writeStoredToken(token: string | null, persist: boolean = true) {
+  const storage = persist ? localStorage : sessionStorage;
   if (!token) {
     localStorage.removeItem(STORAGE_KEYS.accessToken);
+    sessionStorage.removeItem(STORAGE_KEYS.accessToken);
     return;
   }
-  localStorage.setItem(STORAGE_KEYS.accessToken, token);
+  storage.setItem(STORAGE_KEYS.accessToken, token);
 }
 
 function mapUserPublic(user: UserPublic): User {
@@ -88,14 +111,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const me = await getMe(token);
         if (cancelled) return;
         const mapped = mapUserPublic(me);
-        writeStoredUser(mapped);
-        localStorage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+        const isPersistent = !!localStorage.getItem(
+          STORAGE_KEYS.isAuthenticated,
+        );
+        writeStoredUser(mapped, isPersistent);
+
+        if (isPersistent) {
+          localStorage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+        } else {
+          sessionStorage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+        }
+
         setUser(mapped);
       } catch {
         if (cancelled) return;
         writeStoredToken(null);
         writeStoredUser(null);
         localStorage.removeItem(STORAGE_KEYS.isAuthenticated);
+        sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
         setIsAuthenticated(false);
         setUser(null);
       }
@@ -110,25 +143,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
     writeStoredToken(null);
     writeStoredUser(null);
     localStorage.removeItem(STORAGE_KEYS.isAuthenticated);
+    sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
     setIsAuthenticated(false);
     setUser(null);
   };
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (
+    email: string,
+    password: string,
+    rememberMe: boolean = false,
+  ): Promise<boolean> => {
     const token = await loginAccessToken(email, password);
-    writeStoredToken(token.access_token);
-    localStorage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+    const storage = rememberMe ? localStorage : sessionStorage;
+
+    writeStoredToken(token.access_token, rememberMe);
+    storage.setItem(STORAGE_KEYS.isAuthenticated, "true");
 
     const me = await getMe(token.access_token);
     const mapped = mapUserPublic(me);
-    writeStoredUser(mapped);
+    writeStoredUser(mapped, rememberMe);
 
     setIsAuthenticated(true);
     setUser(mapped);
     return true;
   };
 
-  const register = async (name: string, email: string, school: string, password: string): Promise<boolean> => {
+  const register = async (
+    name: string,
+    email: string,
+    school: string,
+    password: string,
+  ): Promise<boolean> => {
     try {
       await createUser({ name, email, school, password });
       return await login(email, password);
@@ -140,7 +185,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  return <AuthContext.Provider value={{ isAuthenticated, user, login, register, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{ isAuthenticated, user, login, register, logout }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
