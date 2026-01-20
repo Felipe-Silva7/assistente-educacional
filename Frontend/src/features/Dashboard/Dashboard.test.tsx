@@ -1,5 +1,5 @@
 import { describe, test, expect, jest, beforeEach, afterEach } from "bun:test";
-import { render, fireEvent, cleanup, within } from "@testing-library/react";
+import { render, fireEvent, cleanup } from "@testing-library/react";
 import * as matchers from "@testing-library/jest-dom/matchers";
 import Dashboard from "./Dashboard";
 
@@ -37,10 +37,18 @@ jest.mock("../activities/components/ActivitiesManager", () => ({
   ),
 }));
 
-jest.mock("./components/CreateActivity", () => ({
+jest.mock("./components/EvaluationActivityCreator", () => ({
   default: ({ onClose }: any) => (
-    <div data-testid="create-activity-modal">
-      Create Activity Modal <button onClick={onClose}>Close</button>
+    <div data-testid="evaluation-activity-modal">
+      Evaluation Activity Modal <button onClick={onClose}>Close</button>
+    </div>
+  ),
+}));
+
+jest.mock("./components/AIActivityCreator", () => ({
+  default: ({ onClose }: any) => (
+    <div data-testid="ai-activity-modal">
+      AI Activity Modal <button onClick={onClose}>Close</button>
     </div>
   ),
 }));
@@ -66,7 +74,9 @@ describe("Dashboard Component", () => {
   test("renders welcome message correctly", () => {
     const { getByText } = render(<Dashboard {...defaultProps} />);
     expect(getByText(`Olá, ${mockUser.name}!`)).toBeInTheDocument();
-    expect(getByText("Aqui está um resumo das suas atividades.")).toBeInTheDocument();
+    expect(
+      getByText("Aqui está um resumo das suas atividades."),
+    ).toBeInTheDocument();
   });
 
   test("renders all tab options", () => {
@@ -83,7 +93,7 @@ describe("Dashboard Component", () => {
     fireEvent.click(filesTab);
 
     expect(
-      getByText("Gerencie todos os seus arquivos em um só lugar")
+      getByText("Gerencie todos os seus arquivos em um só lugar"),
     ).toBeInTheDocument();
     expect(getByText("Novo Arquivo")).toBeInTheDocument();
   });
@@ -121,11 +131,19 @@ describe("Dashboard Component", () => {
     expect(getByTestId("classes-manager")).toBeInTheDocument();
   });
 
-  test("opens Create Activity modal when 'Nova Atividade' is clicked", () => {
+  test("opens Evaluation Activity modal when 'Nova Atividade' is clicked", () => {
     const { getByText, getByTestId } = render(<Dashboard {...defaultProps} />);
     const newActivityButton = getByText("Nova Atividade");
     fireEvent.click(newActivityButton);
 
-    expect(getByTestId("create-activity-modal")).toBeInTheDocument();
+    expect(getByTestId("evaluation-activity-modal")).toBeInTheDocument();
+  });
+
+  test("opens AI Activity modal when 'Criar Atividades com IA' is clicked", () => {
+    const { getByText, getByTestId } = render(<Dashboard {...defaultProps} />);
+    const aiActivityButton = getByText("Criar Atividades com IA");
+    fireEvent.click(aiActivityButton);
+
+    expect(getByTestId("ai-activity-modal")).toBeInTheDocument();
   });
 });

@@ -11,7 +11,6 @@ interface ForgotPasswordPageProps {
 }
 
 export default function ForgotPasswordPage({
-  onBackClick,
   onLoginClick,
 }: ForgotPasswordPageProps) {
   const [email, setEmail] = useState<string>("");
@@ -152,9 +151,9 @@ export default function ForgotPasswordPage({
         <div className="bg-white rounded-2xl shadow-lg border lg:flex lg:overflow-hidden" style={{ borderColor: "#e0e0e0" }}>
           {/* Logo Section - Desktop */}
           <div className="hidden lg:flex lg:w-5/12 lg:flex-col lg:items-center lg:justify-center lg:p-12" style={{ backgroundColor: "#f8f9fa" }}>
-            <div className="inline-flex items-center justify-center w-24 h-24 rounded-full mb-6" style={{ backgroundColor: "#e8f0fe" }}>
-              <div className="w-20 h-20 rounded-lg flex items-center justify-center" style={{ backgroundColor: "#1967d2" }}>
-                <Lock className="w-14 h-14 text-white" />
+            <div className="inline-flex items-center justify-center w-24 h-24 rounded-full mb-6" style={{ backgroundColor: "#1967d2" }}>
+              <div className="w-20 h-20 rounded-lg flex items-center justify-center">
+                <Lock className="w-14 h-14 text-white"/>
               </div>
             </div>
             <h2 className="text-2xl font-bold mb-2" style={{ color: "#202124" }}>Recupere sua senha</h2>
@@ -218,9 +217,6 @@ export default function ForgotPasswordPage({
                 {isLoading ? "Enviando..." : "Enviar Link de Recuperação"}
               </button>
             </div>
-
-
-
 
             {/* Info Box */}
             <div className="mt-6 p-4 rounded-lg border" style={{ borderColor: "#e0e0e0", backgroundColor: "#f8f9fa" }}>

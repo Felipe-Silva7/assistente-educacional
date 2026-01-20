@@ -25,7 +25,6 @@ interface RegisterPageProps {
 }
 
 export default function RegisterPage({
-  onBackClick,
   onRegisterSuccess,
   onLoginClick,
 }: RegisterPageProps) {
@@ -131,13 +130,13 @@ export default function RegisterPage({
         <div className="bg-white rounded-2xl shadow-lg border lg:flex lg:overflow-hidden" style={{ borderColor: "#e0e0e0" }}>
           {/* Logo Section - Desktop */}
           <div className="hidden lg:flex lg:w-5/12 lg:flex-col lg:items-center lg:justify-center lg:p-8" style={{ backgroundColor: "#f8f9fa" }}>
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full mb-4" style={{ backgroundColor: "#e8f0fe" }}>
-              <div className="w-16 h-16 rounded-lg flex items-center justify-center" style={{ backgroundColor: "#1967d2" }}>
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full mb-4" style={{ backgroundColor: "#1967d2" }}>
+              <div className="w-16 h-16 rounded-lg flex items-center justify-center" >
                 <User className="w-12 h-12 text-white" />
               </div>
             </div>
             <h2 className="text-xl font-bold mb-2" style={{ color: "#202124" }}>Junte-se a nós</h2>
-            <p className="text-center text-sm" style={{ color: "#5f6368" }}>Crie sua conta e comece a usar nossa plataforma</p>
+            <p className="text-center text-sm" style={{ color: "#5f668" }}>Crie sua conta e comece a usar nossa plataforma</p>
           </div>
 
           {/* Form Section */}

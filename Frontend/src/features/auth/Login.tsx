@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Eye, EyeOff, Lock, Mail, ArrowLeft } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 import { ApiError } from "../../lib/api";
-import Logo from "../../assets/images/logo-removebg.png"
+import Logo from "../../assets/images/logo-removebg.png";
 
 interface FormErrors {
   email?: string;
@@ -59,7 +59,7 @@ export default function LoginPage({
 
       try {
         // Usa a função login do contexto
-        const success = await login(email, password);
+        const success = await login(email, password, rememberMe);
 
         if (success && onLoginSuccess) {
           onLoginSuccess();
@@ -110,8 +110,11 @@ export default function LoginPage({
           style={{ borderColor: "#e0e0e0" }}
         >
           {/* Logo Section - Apenas em telas grandes */}
-          <div className="hidden lg:flex lg:w-5/12 lg:flex-col lg:items-center lg:justify-center lg:p-12" style={{ backgroundColor: "#f8f9fa" }}>
-            <img src={Logo} alt="Logo" className="w-56 h-56 rounded-full"/> 
+          <div
+            className="hidden lg:flex lg:w-5/12 lg:flex-col lg:items-center lg:justify-center lg:p-12"
+            style={{ backgroundColor: "#f8f9fa" }}
+          >
+            <img src={Logo} alt="Logo" className="w-56 h-56 rounded-full" />
             <p className="text-center text-base" style={{ color: "#5f6368" }}>
               Acesse sua conta de forma segura
             </p>
@@ -122,7 +125,7 @@ export default function LoginPage({
             {/* Header - Mobile */}
             <div className="text-center mb-8 lg:text-left">
               <div className="lg:hidden inline-flex items-center justify-center">
-                  <img src={Logo} alt="Logo" className="w-25 h-25 rounded-full"/> 
+                <img src={Logo} alt="Logo" className="w-25 h-25 rounded-full" />
               </div>
               <h1
                 className="text-3xl font-bold mb-2"
@@ -260,7 +263,10 @@ export default function LoginPage({
             </div>
 
             {/* Sign Up Link */}
-            <p className="mt-6 text-center lg:text-left text-sm" style={{ color: "#5f6368" }}>
+            <p
+              className="mt-6 text-center lg:text-left text-sm"
+              style={{ color: "#5f6368" }}
+            >
               Não tem uma conta?{" "}
               <button
                 onClick={onRegisterClick}

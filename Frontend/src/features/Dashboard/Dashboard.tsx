@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Brain,
   BookOpen,
   Users,
   FileText,
@@ -20,15 +19,16 @@ import {
   Edit,
   FileImage,
   FileVideo,
+  GraduationCap,
 } from "lucide-react";
 
 import LogoCleanRebg from "../../assets/images/logo-clean-removebg.png";
 import ProfileMenu from "../../components/layout/ProfileMenu";
-import CreateLessonAI from "./components/CreateLessonAI";
+import CreateLessonAI from "./components/CreateLessonPlanAI";
 import CreateSlidesAI from "./components/CreateSlidesAI";
-import CorrectActivitiesAI from "./components/CorrectActivitiesAI";
-import ViewReportsAI from "./components/ViewReportsAI";
-import CreateActivity from "./components/CreateActivity";
+import EvaluationActivityCreator from "./components/EvaluationActivityCreator";
+import AIActivityCreator from "./components/AIActivityCreator";
+import ReportsManager from "./components/ReportsManager";
 import ClassesManager from "../turmas/components/ClassesManager";
 import ActivitiesManager from "../activities/components/ActivitiesManager";
 import UploadFileModal from "./components/files/UploadFileModal";
@@ -50,13 +50,12 @@ export default function Dashboard({
   onActivitiesClick,
 }: DashboardProps) {
   const { user } = useAuth();
-  const [showViewReports, setShowViewReports] = useState(false);
-  const [showCorrectActivities, setShowCorrectActivities] = useState(false);
   const [showCreateSlides, setShowCreateSlides] = useState(false);
   const [showCreateLesson, setShowCreateLesson] = useState(false);
-  const [showCreateActivity, setShowCreateActivity] = useState(false);
+  const [showEvaluationCreator, setShowEvaluationCreator] = useState(false);
+  const [showAICreator, setShowAICreator] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "overview" | "files" | "classes" | "activities"
+    "overview" | "files" | "classes" | "activities" | "reports"
   >("overview");
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -256,7 +255,7 @@ export default function Dashboard({
   const handleDeleteFiles = () => {
     if (selectedFiles.length === 0) return;
     const confirm = window.confirm(
-      `Deseja deletar ${selectedFiles.length} arquivo(s)?`
+      `Deseja deletar ${selectedFiles.length} arquivo(s)?`,
     );
     if (confirm) {
       console.log("Deletando arquivos:", selectedFiles);
@@ -293,7 +292,7 @@ export default function Dashboard({
   const filteredFiles = files.filter(
     (file) =>
       file.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      file.class.toLowerCase().includes(searchTerm.toLowerCase())
+      file.class.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
@@ -307,12 +306,15 @@ export default function Dashboard({
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
             <div className="flex items-center gap-3">
-             
-                <img src={LogoCleanRebg} alt="Logo" className="h-15 sm:h-20 w-auto object-contain" />
-            
+              <img
+                src={LogoCleanRebg}
+                alt="Logo"
+                className="h-15 sm:h-20 w-auto object-contain"
+              />
+
               <div>
                 <h1
-                  className="text-base sm:text-xl font-semibold" 
+                  className="text-base sm:text-xl font-semibold"
                   style={{ color: "#3c4043" }}
                 >
                   SIGA - Sistema Inteligente de Geração de Aulas
@@ -326,8 +328,6 @@ export default function Dashboard({
 
             {/* Right Section */}
             <div className="flex items-center gap-4">
-              
-
               <button
                 className="p-2 hover:bg-gray-100 rounded-lg transition"
                 onClick={onSettingsClick}
@@ -356,7 +356,7 @@ export default function Dashboard({
         {/* Welcome Section */}
         <div className="mb-8">
           <h2 className="text-3xl font-bold mb-2" style={{ color: "#202124" }}>
-            Olá, {user?.name || "Professor"}! 
+            Olá, {user?.name || "Professor"}!
           </h2>
           <p className="text-lg" style={{ color: "#5f6368" }}>
             Aqui está um resumo das suas atividades.
@@ -423,6 +423,20 @@ export default function Dashboard({
             >
               <FileText className="w-4 h-4" />
               Gerenciar Atividades
+            </button>
+            <button
+              onClick={() => setActiveTab("reports")}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "reports" ? "border-b-2" : "hover:text-gray-900"
+              }`}
+              style={{
+                borderColor:
+                  activeTab === "reports" ? "#1967d2" : "transparent",
+                color: activeTab === "reports" ? "#1967d2" : "#5f6368",
+              }}
+            >
+              <BarChart3 className="w-4 h-4" />
+              Ver Relatórios
             </button>
           </div>
         </div>
@@ -530,7 +544,7 @@ export default function Dashboard({
                       Atividades Recentes
                     </h3>
                     <button
-                      onClick={() => setShowCreateActivity(true)}
+                      onClick={() => setShowEvaluationCreator(true)}
                       className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition hover:shadow-md"
                       style={{ backgroundColor: "#1967d2" }}
                     >
@@ -700,40 +714,43 @@ export default function Dashboard({
               </button>
 
               <button
-                onClick={() => setShowCorrectActivities(true)}
+                onClick={() => setShowEvaluationCreator(true)}
                 className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
                 style={{ borderColor: "#dadce0" }}
               >
                 <div
                   className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
-                  style={{ backgroundColor: "#e6f4ea" }}
+                  style={{ backgroundColor: "#eef2ff" }}
                 >
-                  <FileText className="w-6 h-6" style={{ color: "#188038" }} />
+                  <GraduationCap
+                    className="w-6 h-6"
+                    style={{ color: "#4f46e5" }}
+                  />
                 </div>
                 <h4 className="font-semibold mb-1" style={{ color: "#202124" }}>
-                  Corrigir Atividades
+                  Criar Atividades Avaliativas
                 </h4>
                 <p className="text-sm" style={{ color: "#5f6368" }}>
-                  Correção automática com feedback
+                  Gerar provas e avaliações completas
                 </p>
               </button>
 
               <button
-                onClick={() => setShowViewReports(true)}
+                onClick={() => setShowAICreator(true)}
                 className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
                 style={{ borderColor: "#dadce0" }}
               >
                 <div
                   className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
-                  style={{ backgroundColor: "#fef7e0" }}
+                  style={{ backgroundColor: "#fdf2f8" }}
                 >
-                  <BarChart3 className="w-6 h-6" style={{ color: "#f9ab00" }} />
+                  <Sparkles className="w-6 h-6" style={{ color: "#db2777" }} />
                 </div>
                 <h4 className="font-semibold mb-1" style={{ color: "#202124" }}>
-                  Ver Relatórios
+                  Criar Atividades com IA
                 </h4>
                 <p className="text-sm" style={{ color: "#5f6368" }}>
-                  Análise detalhada de desempenho
+                  Gere exercícios e tarefas personalizadas
                 </p>
               </button>
             </div>
@@ -745,6 +762,9 @@ export default function Dashboard({
 
         {/* Activities Tab Content */}
         {activeTab === "activities" && <ActivitiesManager />}
+
+        {/* Reports Tab Content */}
+        {activeTab === "reports" && <ReportsManager mode="tab" />}
 
         {/* Files Tab Content */}
         {activeTab === "files" && (
@@ -983,26 +1003,22 @@ export default function Dashboard({
         )}
       </main>
 
-      {showViewReports && (
-        <ViewReportsAI onClose={() => setShowViewReports(false)} />
-      )}
-
-      {showCreateActivity && (
-        <CreateActivity
-          onClose={() => setShowCreateActivity(false)}
-          onSave={(activity) => {
-            console.log("Nova atividade criada:", activity);
-            setShowCreateActivity(false);
+      {showEvaluationCreator && (
+        <EvaluationActivityCreator
+          onClose={() => setShowEvaluationCreator(false)}
+          onSave={(activity: any) => {
+            console.log("Nova atividade avaliativa criada:", activity);
+            setShowEvaluationCreator(false);
           }}
         />
       )}
 
-      {showCorrectActivities && (
-        <CorrectActivitiesAI
-          onClose={() => setShowCorrectActivities(false)}
-          onSave={(correction) => {
-            console.log("Correção salva:", correction);
-            setShowCorrectActivities(false);
+      {showAICreator && (
+        <AIActivityCreator
+          onClose={() => setShowAICreator(false)}
+          onSave={(activity: any) => {
+            console.log("Atividade com IA criada:", activity);
+            setShowAICreator(false);
           }}
         />
       )}
