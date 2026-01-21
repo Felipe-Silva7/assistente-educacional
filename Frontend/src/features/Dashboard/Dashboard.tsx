@@ -7,18 +7,12 @@ import {
   TrendingUp,
   Sparkles,
   Plus,
-  Search,
   Settings,
   BookMarked,
   PenTool,
   Target,
   Presentation,
   Folder,
-  Download,
-  Trash2,
-  Edit,
-  FileImage,
-  FileVideo,
   GraduationCap,
 } from "lucide-react";
 
@@ -31,7 +25,7 @@ import AIActivityCreator from "./components/AIActivityCreator";
 import ReportsManager from "./components/ReportsManager";
 import ClassesManager from "../turmas/components/ClassesManager";
 import ActivitiesManager from "../activities/components/ActivitiesManager";
-import UploadFileModal from "./components/files/UploadFileModal";
+import FilesManager from "./components/FilesManager";
 import { useAuth } from "../../app/AuthContext";
 import { useTheme } from "../../app/ThemeContext";
 
@@ -59,73 +53,6 @@ export default function Dashboard({
   const [activeTab, setActiveTab] = useState<
     "overview" | "files" | "classes" | "activities" | "reports"
   >("overview");
-  const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [showUploadModal, setShowUploadModal] = useState(false);
-
-  // Dados mockados
-  const [files, setFiles] = useState([
-    {
-      id: "1",
-      name: "Prova de Matemática - 9º Ano.pdf",
-      type: "pdf",
-      size: "2.4 MB",
-      date: "15/01/2025",
-      class: "9º Ano A",
-      icon: BarChart3,
-      color: "#d93025",
-    },
-    {
-      id: "2",
-      name: "Exercícios de Geometria.docx",
-      type: "document",
-      size: "1.2 MB",
-      date: "14/01/2025",
-      class: "9º Ano B",
-      icon: FileText,
-      color: "#1967d2",
-    },
-    {
-      id: "3",
-      name: "Apresentação Frações.pptx",
-      type: "presentation",
-      size: "5.8 MB",
-      date: "13/01/2025",
-      class: "8º Ano A",
-      icon: Presentation,
-      color: "#f9ab00",
-    },
-    {
-      id: "4",
-      name: "Video Aula - Equações.mp4",
-      type: "video",
-      size: "45.2 MB",
-      date: "12/01/2025",
-      class: "9º Ano A",
-      icon: FileVideo,
-      color: "#9334e6",
-    },
-    {
-      id: "5",
-      name: "Diagrama Teorema de Pitágoras.png",
-      type: "image",
-      size: "856 KB",
-      date: "11/01/2025",
-      class: "8º Ano B",
-      icon: FileImage,
-      color: "#188038",
-    },
-    {
-      id: "6",
-      name: "Lista de Exercícios - Álgebra.pdf",
-      type: "pdf",
-      size: "1.8 MB",
-      date: "10/01/2025",
-      class: "9º Ano A",
-      icon: BarChart3,
-      color: "#d93025",
-    },
-  ]);
 
   // Dados mockados
   const stats = [
@@ -216,87 +143,6 @@ export default function Dashboard({
     },
   ];
 
-  // Funções de manipulação de arquivos
-  // Removed duplicate files declaration
-
-  // Funções de manipulação de arquivos
-  const handleUploadFile = (fileData: any) => {
-    const newFile = {
-      id: Date.now().toString(),
-      ...fileData,
-      icon: getIconForType(fileData.type),
-    };
-    setFiles([newFile, ...files]);
-  };
-
-  const getIconForType = (type: string) => {
-    switch (type) {
-      case "pdf":
-        return BarChart3;
-      case "document":
-        return FileText;
-      case "presentation":
-        return Presentation;
-      case "video":
-        return FileVideo;
-      case "image":
-        return FileImage;
-      default:
-        return FileText;
-    }
-  };
-
-  const handleFileSelect = (fileId: string) => {
-    if (selectedFiles.includes(fileId)) {
-      setSelectedFiles(selectedFiles.filter((id) => id !== fileId));
-    } else {
-      setSelectedFiles([...selectedFiles, fileId]);
-    }
-  };
-
-  const handleDeleteFiles = () => {
-    if (selectedFiles.length === 0) return;
-    const confirm = window.confirm(
-      `Deseja deletar ${selectedFiles.length} arquivo(s)?`,
-    );
-    if (confirm) {
-      console.log("Deletando arquivos:", selectedFiles);
-      setSelectedFiles([]);
-    }
-  };
-
-  const handleDownloadFile = (fileName: string) => {
-    console.log("Baixando arquivo:", fileName);
-    alert(`Download iniciado: ${fileName}`);
-  };
-
-  const handleEditFile = (fileName: string) => {
-    console.log("Editando arquivo:", fileName);
-    alert(`Editar: ${fileName}`);
-  };
-
-  const handleDeleteFile = (fileName: string) => {
-    const confirm = window.confirm(`Deseja deletar "${fileName}"?`);
-    if (confirm) {
-      console.log("Deletando arquivo:", fileName);
-    }
-  };
-
-  const handleSelectAllFiles = () => {
-    if (selectedFiles.length === files.length) {
-      setSelectedFiles([]);
-    } else {
-      setSelectedFiles(files.map((file) => file.id));
-    }
-  };
-
-  // Filtrar arquivos baseado na busca
-  const filteredFiles = files.filter(
-    (file) =>
-      file.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      file.class.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
-
   return (
     <div className="min-h-screen bg-(--bg-secondary)">
       {/* Header */}
@@ -380,7 +226,9 @@ export default function Dashboard({
             <button
               onClick={() => setActiveTab("files")}
               className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "files" ? "border-b-2" : "hover:text-gray-900"
+                activeTab === "files"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
               }`}
               style={{
                 borderColor:
@@ -399,7 +247,9 @@ export default function Dashboard({
             <button
               onClick={() => setActiveTab("classes")}
               className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "classes" ? "border-b-2" : "hover:text-gray-900"
+                activeTab === "classes"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
               }`}
               style={{
                 borderColor:
@@ -420,7 +270,7 @@ export default function Dashboard({
               className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
                 activeTab === "activities"
                   ? "border-b-2"
-                  : "hover:text-gray-900"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
               }`}
               style={{
                 borderColor:
@@ -750,237 +600,8 @@ export default function Dashboard({
         {activeTab === "reports" && <ReportsManager mode="tab" />}
 
         {/* Files Tab Content */}
-        {activeTab === "files" && (
-          <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color)">
-            {/* Files Header */}
-            <div className="p-6 border-b border-(--border-color)">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-lg font-semibold text-(--text-primary)">
-                    Meus Arquivos
-                  </h3>
-                  <p className="text-sm text-(--text-tertiary)">
-                    Gerencie todos os seus arquivos em um só lugar
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  {selectedFiles.length > 0 && (
-                    <button
-                      onClick={handleDeleteFiles}
-                      className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition hover:shadow-md"
-                      style={{ backgroundColor: "#fce8e6", color: "#d93025" }}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Deletar ({selectedFiles.length})
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setShowUploadModal(true)}
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition hover:shadow-md"
-                    style={{ backgroundColor: "var(--primary-color)" }}
-                  >
-                    <Plus className="w-4 h-4" />
-                    Novo Arquivo
-                  </button>
-                </div>
-              </div>
-
-              {/* Search Bar */}
-              <div className="relative">
-                <Search
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5"
-                  style={{ color: "var(--text-tertiary)" }}
-                />
-                <input
-                  type="text"
-                  placeholder="Buscar arquivos..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg)"
-                  style={{
-                    borderColor: "var(--border-color)",
-                    color: "var(--text-primary)",
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Files List */}
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr
-                    className="text-left text-sm"
-                    style={{ backgroundColor: "#f8f9fa", color: "#5f6368" }}
-                  >
-                    <th className="py-3 px-6 font-medium">
-                      <input
-                        type="checkbox"
-                        checked={
-                          selectedFiles.length === filteredFiles.length &&
-                          filteredFiles.length > 0
-                        }
-                        onChange={handleSelectAllFiles}
-                        className="w-4 h-4 rounded"
-                      />
-                    </th>
-                    <th className="py-3 px-6 font-medium">Nome</th>
-                    <th className="py-3 px-6 font-medium">Turma</th>
-                    <th className="py-3 px-6 font-medium">Tamanho</th>
-                    <th className="py-3 px-6 font-medium">Data</th>
-                    <th className="py-3 px-6 font-medium text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredFiles.map((file) => (
-                    <tr
-                      key={file.id}
-                      className="border-b hover:bg-gray-50 transition"
-                      style={{ borderColor: "#f0f0f0" }}
-                    >
-                      <td className="py-3 px-6">
-                        <input
-                          type="checkbox"
-                          checked={selectedFiles.includes(file.id)}
-                          onChange={() => handleFileSelect(file.id)}
-                          className="w-4 h-4 rounded"
-                        />
-                      </td>
-                      <td className="py-3 px-6">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: `${file.color}20` }}
-                          >
-                            <file.icon
-                              className="w-5 h-5"
-                              style={{ color: file.color }}
-                            />
-                          </div>
-                          <div>
-                            <p
-                              className="font-medium"
-                              style={{ color: "#202124" }}
-                            >
-                              {file.name}
-                            </p>
-                            <p className="text-xs" style={{ color: "#5f6368" }}>
-                              Arquivo .{file.type}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-6">
-                        <span
-                          className="px-3 py-1 rounded-full text-xs font-medium bg-gray-100"
-                          style={{ color: "#5f6368" }}
-                        >
-                          {file.class}
-                        </span>
-                      </td>
-                      <td className="py-3 px-6" style={{ color: "#5f6368" }}>
-                        {file.size}
-                      </td>
-                      <td className="py-3 px-6" style={{ color: "#5f6368" }}>
-                        {file.date}
-                      </td>
-                      <td className="py-3 px-6">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => handleDownloadFile(file.name)}
-                            className="p-2 hover:bg-gray-100 rounded-lg transition"
-                            title="Download"
-                          >
-                            <Download
-                              className="w-4 h-4"
-                              style={{ color: "#5f6368" }}
-                            />
-                          </button>
-                          <button
-                            onClick={() => handleEditFile(file.name)}
-                            className="p-2 hover:bg-gray-100 rounded-lg transition"
-                            title="Editar"
-                          >
-                            <Edit
-                              className="w-4 h-4"
-                              style={{ color: "#5f6368" }}
-                            />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteFile(file.name)}
-                            className="p-2 hover:bg-gray-100 rounded-lg transition"
-                            title="Deletar"
-                          >
-                            <Trash2
-                              className="w-4 h-4"
-                              style={{ color: "#5f6368" }}
-                            />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              {/* Empty State */}
-              {filteredFiles.length === 0 && (
-                <div className="text-center py-12">
-                  <Folder
-                    className="w-16 h-16 mx-auto mb-4"
-                    style={{ color: "#dadce0" }}
-                  />
-                  <h4
-                    className="text-lg font-medium mb-2"
-                    style={{ color: "#202124" }}
-                  >
-                    {searchTerm
-                      ? "Nenhum arquivo encontrado"
-                      : "Nenhum arquivo encontrado"}
-                  </h4>
-                  <p className="text-sm mb-6" style={{ color: "#5f6368" }}>
-                    {searchTerm
-                      ? "Tente uma busca diferente"
-                      : "Comece adicionando seu primeiro arquivo"}
-                  </p>
-                  <button
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white mx-auto"
-                    style={{ backgroundColor: "#1967d2" }}
-                  >
-                    <Plus className="w-4 h-4" />
-                    Adicionar Arquivo
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Files Summary */}
-            <div
-              className="p-4 border-t flex items-center justify-between text-sm"
-              style={{ borderColor: "#e0e0e0", color: "#5f6368" }}
-            >
-              <div>
-                {selectedFiles.length > 0 ? (
-                  <span>
-                    {selectedFiles.length} de {files.length} arquivos
-                    selecionados
-                  </span>
-                ) : (
-                  <span>{files.length} arquivos encontrados</span>
-                )}
-              </div>
-              <div className="flex items-center gap-4">
-                <button
-                  className="flex items-center gap-1 hover:text-gray-900 transition"
-                  onClick={() => window.print()}
-                >
-                  <FileText className="w-4 h-4" />
-                  Exportar Lista
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Files Tab Content */}
+        {activeTab === "files" && <FilesManager />}
       </main>
 
       {showEvaluationCreator && (
@@ -1023,11 +644,6 @@ export default function Dashboard({
           }}
         />
       )}
-      <UploadFileModal
-        isOpen={showUploadModal}
-        onClose={() => setShowUploadModal(false)}
-        onUpload={handleUploadFile}
-      />
     </div>
   );
 }
