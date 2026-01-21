@@ -4,43 +4,51 @@ html {
   scroll-behavior: smooth;
 }
 
-@keyframes progress {
-  from {
-    width: 0%;
-  }
-  to {
-    width: 100%;
-  }
+@theme {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f9fa;
+  --bg-accent: #f1f3f4;
+  --text-primary: #202124;
+  --text-secondary: #3c4043;
+  --text-tertiary: #5f6368;
+  --border-color: #e0e0e0;
+  --card-bg: #ffffff;
+  --header-bg: #ffffff;
+  --input-bg: #ffffff;
+  --primary-color: #1967d2;
+  --primary-hover: #174ea6;
+  --danger-color: #d93025;
+  --success-color: #188038;
+  --warning-color: #f9ab00;
+  --purple-color: #9334e6;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
+@layer base {
+  .dark {
+    --bg-primary: #202124;
+    --bg-secondary: #292a2d;
+    --bg-accent: #3c4043;
+    --text-primary: #e8eaed;
+    --text-secondary: #bdc1c6;
+    --text-tertiary: #9aa0a6;
+    --border-color: #3c4043;
+    --card-bg: #2d2e31;
+    --header-bg: #202124;
+    --input-bg: #303134;
+    --primary-color: #8ab4f8;
+    --primary-hover: #aecbfa;
+    --danger-color: #f28b82;
+    --success-color: #81c995;
+    --warning-color: #fdd663;
+    --purple-color: #d7aefb;
   }
-  to {
-    opacity: 1;
-  }
-}
 
-@keyframes slideInFromTop {
-  from {
-    transform: translateY(-10px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@keyframes zoomIn {
-  from {
-    transform: scale(0.95);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition:
+      background-color 0.2s,
+      color 0.2s;
   }
 }
 
