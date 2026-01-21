@@ -55,7 +55,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveStep((prev) => (prev + 1) % features.length);
-    }, 10000); // Change every 10 seconds (simulating video duration)
+    }, 10000);
     return () => clearInterval(timer);
   }, [features.length]);
 
@@ -87,15 +87,13 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               </a>
               <a
                 href="#como-funciona"
-                className="font-medium hover:opacity-75 transition"
-                style={{ color: "var(--text-tertiary)" }}
+                className="font-medium hover:opacity-75 transition text-(--text-tertiary)"
               >
                 Como Funciona
               </a>
               <a
                 href="#beneficios"
-                className="font-medium hover:opacity-75 transition"
-                style={{ color: "var(--text-tertiary)" }}
+                className="font-medium hover:opacity-75 transition text-(--text-tertiary)"
               >
                 Benefícios
               </a>
@@ -128,22 +126,19 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
             <div className="px-4 py-4 space-y-3">
               <a
                 href="#recursos"
-                className="block py-2 font-medium"
-                style={{ color: "var(--text-tertiary)" }}
+                className="block py-2 font-medium text-(--text-tertiary)"
               >
                 Recursos
               </a>
               <a
                 href="#como-funciona"
-                className="block py-2 font-medium"
-                style={{ color: "var(--text-tertiary)" }}
+                className="block py-2 font-medium text-(--text-tertiary)"
               >
                 Como Funciona
               </a>
               <a
                 href="#beneficios"
-                className="block py-2 font-medium"
-                style={{ color: "var(--text-tertiary)" }}
+                className="block py-2 font-medium text-(--text-tertiary)"
               >
                 Benefícios
               </a>
@@ -165,10 +160,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
           <div className="text-center max-w-4xl mx-auto">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-6 border bg-(--card-bg) border-(--border-color)">
               <Sparkles className="w-4 h-4" style={{ color: "#1967d2" }} />
-              <span
-                className="text-sm font-medium"
-                style={{ color: "#5f6368" }}
-              >
+              <span className="text-sm font-medium text-(--text-secondary)">
                 Educação impulsionada por IA
               </span>
             </div>
@@ -178,7 +170,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               <span className="text-(--primary-color)">Educacional</span>
             </h1>
 
-            <p className="text-xl mb-8 leading-relaxed text-(--text-tertiary)">
+            <p className="text-xl mb-8 leading-relaxed text-(--text-secondary)">
               Plataforma inovadora que utiliza inteligência artificial de ponta
               para transformar a forma como professores criam aulas, avaliam
               atividades e acompanham o progresso dos alunos.
@@ -199,7 +191,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
       </section>
 
       {/* Features Section with Video Demonstrations */}
-      <section id="recursos" className="py-20 px-4 bg-white">
+      <section id="recursos" className="py-20 px-4 bg-(--bg-primary)">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold mb-4 text-(--text-primary)">
@@ -227,7 +219,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                         onClick={() => setActiveStep(index)}
                         className={`w-full text-left p-6 rounded-2xl transition-all duration-300 border-2 ${
                           activeStep === index
-                            ? "bg-white border-blue-500 shadow-md transform scale-[1.02]"
+                            ? "bg-(--card-bg) border-blue-500 shadow-md transform scale-[1.02]"
                             : "border-transparent opacity-60 hover:opacity-100"
                         }`}
                       >
@@ -238,8 +230,11 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                               backgroundColor:
                                 activeStep === index
                                   ? feature.color
-                                  : "#f1f3f4",
-                              color: activeStep === index ? "white" : "#5f6368",
+                                  : "var(--bg-secondary)",
+                              color:
+                                activeStep === index
+                                  ? "white"
+                                  : "var(--text-secondary)",
                             }}
                           >
                             {feature.icon}
@@ -249,13 +244,15 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                               className="text-xl font-bold mb-1"
                               style={{
                                 color:
-                                  activeStep === index ? "#202124" : "#5f6368",
+                                  activeStep === index
+                                    ? "var(--text-primary)"
+                                    : "var(--text-secondary)",
                               }}
                             >
                               {feature.title}
                             </h3>
                             {activeStep === index && (
-                              <p className="mt-3 leading-relaxed text-gray-600 animate-in fade-in slide-in-from-top-2 duration-500">
+                              <p className="mt-3 leading-relaxed text-(--text-secondary) animate-in fade-in slide-in-from-top-2 duration-500">
                                 {feature.description}
                               </p>
                             )}
@@ -303,7 +300,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                         </div>
                       </div>
 
-                      {/* Floating badge */}
                       <div className="absolute bottom-6 left-6 right-6 p-4 bg-white/90 backdrop-blur-md rounded-xl shadow-lg border border-white/20 flex items-center justify-between lg:hidden">
                         <span className="font-semibold text-gray-900">
                           {features[activeStep].title}
@@ -333,7 +329,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                 >
                   Economize até 70% do seu tempo
                 </h3>
-                <p className="text-lg text-(--text-tertiary)">
+                <p className="text-lg text-(--text-secondary)">
                   Automatize tarefas repetitivas e foque no que realmente
                   importa: ensinar e inspirar seus alunos.
                 </p>
@@ -344,19 +340,14 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
       </section>
 
       {/* How It Works Section */}
-      <section
-        id="como-funciona"
-        className="py-20 px-4"
-        style={{ backgroundColor: "#f8f9fa" }}
-      >
+      <section id="como-funciona" className="py-20 px-4 bg-(--bg-secondary)">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold mb-4 text-(--text-primary)">
               Como funciona
             </h2>
             <p
-              className="text-xl max-w-2xl mx-auto"
-              style={{ color: "#5f6368" }}
+              className="text-xl max-w-2xl mx-auto text-(--text-secondary)"
             >
               Em apenas 3 passos simples, você estará pronto para revolucionar
               suas aulas
@@ -374,7 +365,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               <h3 className="text-xl font-semibold mb-3 text-(--text-primary)">
                 Cadastre-se
               </h3>
-              <p style={{ color: "#5f6368" }}>
+              <p className="text-(--text-secondary)">
                 Crie sua conta gratuitamente e configure seu perfil de professor
                 em minutos
               </p>
@@ -390,7 +381,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               <h3 className="text-xl font-semibold mb-3 text-(--text-primary)">
                 Configure suas Turmas
               </h3>
-              <p style={{ color: "#5f6368" }}>
+              <p className="text-(--text-secondary)">
                 Adicione suas turmas, disciplinas e defina os objetivos de
                 aprendizagem
               </p>
@@ -406,7 +397,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               <h3 className="text-xl font-semibold mb-3 text-(--text-primary)">
                 Comece a Usar
               </h3>
-              <p className="text-(--text-tertiary)">
+              <p className="text-(--text-secondary)">
                 Explore todos os recursos e veja sua produtividade aumentar
                 imediatamente
               </p>
@@ -416,17 +407,14 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
       </section>
 
       {/* Benefits Section */}
-      <section id="beneficios" className="py-20 px-4 bg-white">
+      <section id="beneficios" className="py-20 px-4 bg-(--bg-primary)">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
-              <h2
-                className="text-4xl font-bold mb-6"
-                style={{ color: "#202124" }}
-              >
+              <h2 className="text-4xl font-bold mb-6 text-(--text-primary)">
                 Por que escolher o SIGA?
               </h2>
-              <p className="text-xl mb-8" style={{ color: "#5f6368" }}>
+              <p className="text-xl mb-8 text-(--text-secondary)">
                 Uma plataforma inovadora desenvolvida com tecnologia de ponta
                 para revolucionar a educação brasileira
               </p>
@@ -438,13 +426,10 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                     style={{ color: "#188038" }}
                   />
                   <div>
-                    <h4
-                      className="font-semibold mb-1"
-                      style={{ color: "#202124" }}
-                    >
+                    <h4 className="font-semibold mb-1 text-(--text-primary)">
                       Baseado em Pedagogia
                     </h4>
-                    <p className="text-(--text-tertiary)">
+                    <p className="text-(--text-secondary)">
                       Nossa IA foi treinada com metodologias pedagógicas
                       comprovadas
                     </p>
@@ -457,13 +442,10 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                     style={{ color: "#188038" }}
                   />
                   <div>
-                    <h4
-                      className="font-semibold mb-1"
-                      style={{ color: "#202124" }}
-                    >
+                    <h4 className="font-semibold mb-1 text-(--text-primary)">
                       Alinhado à BNCC
                     </h4>
-                    <p style={{ color: "#5f6368" }}>
+                    <p className="text-(--text-secondary)">
                       Conteúdos e atividades seguem a Base Nacional Comum
                       Curricular
                     </p>
@@ -476,13 +458,10 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                     style={{ color: "#188038" }}
                   />
                   <div>
-                    <h4
-                      className="font-semibold mb-1"
-                      style={{ color: "#202124" }}
-                    >
+                    <h4 className="font-semibold mb-1 text-(--text-primary)">
                       Segurança de Dados
                     </h4>
-                    <p style={{ color: "#5f6368" }}>
+                    <p className="text-(--text-secondary)">
                       Seus dados e dos alunos estão protegidos
                     </p>
                   </div>
@@ -494,13 +473,10 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                     style={{ color: "#188038" }}
                   />
                   <div>
-                    <h4
-                      className="font-semibold mb-1"
-                      style={{ color: "#202124" }}
-                    >
+                    <h4 className="font-semibold mb-1 text-(--text-primary)">
                       Suporte Especializado
                     </h4>
-                    <p style={{ color: "#5f6368" }}>
+                    <p className="text-(--text-secondary)">
                       Projeto bem Documentado e suporte ao usuário
                     </p>
                   </div>
@@ -508,10 +484,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               </div>
             </div>
 
-            <div
-              className="p-12 rounded-2xl border"
-              style={{ backgroundColor: "#e8f0fe", borderColor: "#d2e3fc" }}
-            >
+            <div className="p-12 rounded-2xl border bg-(--bg-accent) border-(--border-color)">
               <div className="text-center">
                 <div
                   className="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6"
@@ -523,13 +496,10 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                     className="w-22 h-22 rounded-full"
                   />
                 </div>
-                <h3
-                  className="text-3xl font-bold mb-4"
-                  style={{ color: "#202124" }}
-                >
+                <h3 className="text-3xl font-bold mb-4 text-(--text-primary)">
                   Pronto para começar?
                 </h3>
-                <p className="text-lg mb-8" style={{ color: "#5f6368" }}>
+                <p className="text-lg mb-8 text-(--text-secondary)">
                   Faça parte da próxima geração de educadores que utilizam IA
                   para transformar o ensino
                 </p>
@@ -615,10 +585,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
             </div>
           </div>
 
-          <div
-            className="border-t pt-8 text-center text-sm"
-            style={{ borderColor: "#3c4043", color: "#9aa0a6" }}
-          >
+          <div className="border-t pt-8 text-center text-sm border-(--border-color)">
             <p>
               © {new Date().getFullYear()} SIGA. Todos os direitos reservados.
             </p>

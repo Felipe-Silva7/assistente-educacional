@@ -56,7 +56,7 @@ export default function ActivitiesManager() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<ActivityData | null>(
-    null
+    null,
   );
 
   // Form State
@@ -80,7 +80,7 @@ export default function ActivitiesManager() {
     (a) =>
       a.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       a.class.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      a.school.toLowerCase().includes(searchTerm.toLowerCase())
+      a.school.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const handleOpenModal = (activity?: ActivityData) => {
@@ -114,8 +114,8 @@ export default function ActivitiesManager() {
         activities.map((a) =>
           a.id === editingActivity.id
             ? { ...a, ...formData, status: a.status }
-            : a
-        )
+            : a,
+        ),
       );
     } else {
       const newActivity: ActivityData = {
@@ -166,22 +166,25 @@ export default function ActivitiesManager() {
 
   return (
     <div
-      className="bg-white rounded-xl shadow-sm border"
-      style={{ borderColor: "#e0e0e0" }}
+      className="bg-(--card-bg) rounded-xl shadow-sm border"
+      style={{ borderColor: "var(--border-color)" }}
     >
-      <div className="p-6 border-b" style={{ borderColor: "#e0e0e0" }}>
+      <div
+        className="p-6 border-b"
+        style={{ borderColor: "var(--border-color)" }}
+      >
         {/* Actions Bar */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="relative w-full md:w-96">
             <Search
               className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5"
-              style={{ color: "#5f6368" }}
+              style={{ color: "var(--text-tertiary)" }}
             />
             <input
               type="text"
               placeholder="Buscar atividade, turma ou escola..."
-              className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition"
-              style={{ borderColor: "#dadce0" }}
+              className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg) text-(--text-primary)"
+              style={{ borderColor: "var(--border-color)" }}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -202,14 +205,14 @@ export default function ActivitiesManager() {
           {filteredActivities.map((activity) => (
             <div
               key={activity.id}
-              className="bg-white rounded-xl shadow-sm border overflow-hidden hover:shadow-md transition group"
-              style={{ borderColor: "#e0e0e0" }}
+              className="bg-(--card-bg) rounded-xl shadow-sm border overflow-hidden hover:shadow-md transition group"
+              style={{ borderColor: "var(--border-color)" }}
             >
               <div className="p-6">
                 <div className="flex justify-between items-start mb-4">
                   <span
                     className={`px-3 py-1 rounded-full text-xs font-semibold ${getTypeColor(
-                      activity.type
+                      activity.type,
                     )}`}
                   >
                     {getTypeLabel(activity.type)}
@@ -217,9 +220,9 @@ export default function ActivitiesManager() {
                   <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
                     <button
                       onClick={() => handleOpenModal(activity)}
-                      className="p-2 hover:bg-gray-100 rounded-full transition"
+                      className="p-2 hover:bg-(--bg-accent) rounded-full transition"
                     >
-                      <Edit className="w-4 h-4 text-gray-600" />
+                      <Edit className="w-4 h-4 text-(--text-tertiary)" />
                     </button>
                     <button
                       onClick={() => handleDelete(activity.id)}
@@ -232,26 +235,28 @@ export default function ActivitiesManager() {
 
                 <h3
                   className="text-lg font-bold mb-1"
-                  style={{ color: "#202124" }}
+                  style={{ color: "var(--text-primary)" }}
                 >
                   {activity.title}
                 </h3>
-                <p className="text-sm text-gray-500 mb-4">{activity.subject}</p>
+                <p className="text-sm text-(--text-tertiary) mb-4">
+                  {activity.subject}
+                </p>
 
-                <div className="space-y-3 text-sm text-gray-600 border-t pt-4">
+                <div className="space-y-3 text-sm text-(--text-tertiary) border-t pt-4">
                   <div className="flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-gray-400" />
-                    <span className="font-medium text-gray-900">
+                    <BookOpen className="w-4 h-4 text-(--text-tertiary)" />
+                    <span className="font-medium text-(--text-primary)">
                       {activity.school}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 pl-6">
-                    <span className="bg-gray-100 px-2 py-0.5 rounded text-xs">
+                    <span className="bg-(--bg-accent) px-2 py-0.5 rounded text-xs text-(--text-secondary)">
                       {activity.class}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-gray-400" />
+                    <Calendar className="w-4 h-4 text-(--text-tertiary)" />
                     <span>Entrega: {activity.dueDate}</span>
                   </div>
                 </div>
@@ -268,13 +273,13 @@ export default function ActivitiesManager() {
 
         {filteredActivities.length === 0 && (
           <div className="text-center py-20">
-            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <FileText className="w-10 h-10 text-gray-400" />
+            <div className="w-20 h-20 bg-(--bg-accent) rounded-full flex items-center justify-center mx-auto mb-4">
+              <FileText className="w-10 h-10 text-(--text-tertiary)" />
             </div>
-            <h3 className="text-xl font-medium text-gray-900 mb-2">
+            <h3 className="text-xl font-medium text-(--text-primary) mb-2">
               Nenhuma atividade encontrada
             </h3>
-            <p className="text-gray-500">
+            <p className="text-(--text-tertiary)">
               Tente buscar por outro termo ou crie uma nova atividade.
             </p>
           </div>
@@ -284,17 +289,17 @@ export default function ActivitiesManager() {
       {/* Modal - Create/Edit Activity */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
+          <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
             <div
               className="px-6 py-4 border-b flex justify-between items-center shrink-0"
-              style={{ borderColor: "#e0e0e0" }}
+              style={{ borderColor: "var(--border-color)" }}
             >
-              <h3 className="text-lg font-semibold text-gray-800">
+              <h3 className="text-lg font-semibold text-(--text-primary)">
                 {editingActivity ? "Editar Atividade" : "Nova Atividade"}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-500 hover:text-gray-700"
+                className="text-(--text-tertiary) hover:text-(--text-secondary)"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -302,7 +307,7 @@ export default function ActivitiesManager() {
 
             <div className="p-6 space-y-4 overflow-y-auto flex-1">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
                   Título da Atividade
                 </label>
                 <input
@@ -311,14 +316,14 @@ export default function ActivitiesManager() {
                   onChange={(e) =>
                     setFormData({ ...formData, title: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                  className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
                   placeholder="Ex: Prova Mensal de Matemática"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-(--text-secondary) mb-1">
                     Matéria
                   </label>
                   <input
@@ -327,12 +332,12 @@ export default function ActivitiesManager() {
                     onChange={(e) =>
                       setFormData({ ...formData, subject: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                    className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
                     placeholder="Ex: Matemática"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-(--text-secondary) mb-1">
                     Tipo
                   </label>
                   <select
@@ -343,7 +348,7 @@ export default function ActivitiesManager() {
                         type: e.target.value as ActivityData["type"],
                       })
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                    className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
                   >
                     <option value="homework">Tarefa de Casa</option>
                     <option value="exam">Prova</option>
@@ -354,7 +359,7 @@ export default function ActivitiesManager() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
                   Escola (Vínculo)
                 </label>
                 <select
@@ -366,7 +371,7 @@ export default function ActivitiesManager() {
                       class: "",
                     })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                  className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
                 >
                   <option value="">Selecione uma escola...</option>
                   {SCHOOLS.map((school) => (
@@ -378,7 +383,7 @@ export default function ActivitiesManager() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
                   Turma (Vínculo)
                 </label>
                 <select
@@ -387,7 +392,7 @@ export default function ActivitiesManager() {
                     setFormData({ ...formData, class: e.target.value })
                   }
                   disabled={!formData.school}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none disabled:bg-(--bg-secondary) disabled:cursor-not-allowed bg-(--input-bg) text-(--text-primary)"
                 >
                   <option value="">
                     {formData.school
@@ -404,7 +409,7 @@ export default function ActivitiesManager() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
                   Data de Entrega
                 </label>
                 <input
@@ -413,15 +418,15 @@ export default function ActivitiesManager() {
                   onChange={(e) =>
                     setFormData({ ...formData, dueDate: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                  className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
                 />
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-gray-50 flex justify-end gap-3 shrink-0">
+            <div className="px-6 py-4 bg-(--bg-secondary) flex justify-end gap-3 shrink-0">
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 text-gray-700 font-medium hover:bg-gray-200 rounded-lg transition"
+                className="px-4 py-2 text-(--text-secondary) font-medium hover:bg-(--bg-accent) rounded-lg transition"
               >
                 Cancelar
               </button>
