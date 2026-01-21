@@ -92,7 +92,7 @@ export default function ProfileMenu({
       {/* Profile Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 hover:bg-gray-100 rounded-lg px-3 py-2 transition"
+        className="flex items-center gap-2 hover:bg-(--bg-accent) rounded-lg px-3 py-2 transition"
       >
         <div
           className="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-sm"
@@ -101,24 +101,17 @@ export default function ProfileMenu({
           {getInitials()}
         </div>
         <ChevronDown
-          className={`w-4 h-4 transition-transform ${
+          className={`w-4 h-4 transition-transform text-(--text-tertiary) ${
             isOpen ? "rotate-180" : ""
           }`}
-          style={{ color: "#5f6368" }}
         />
       </button>
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div
-          className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border overflow-hidden z-50"
-          style={{ borderColor: "#e0e0e0" }}
-        >
+        <div className="absolute right-0 mt-2 w-72 bg-(--card-bg) rounded-xl shadow-2xl border border-(--border-color) overflow-hidden z-50">
           {/* User Info Section */}
-          <div
-            className="p-4 border-b"
-            style={{ borderColor: "#e0e0e0", backgroundColor: "#f8f9fa" }}
-          >
+          <div className="p-4 border-b border-(--border-color) bg-(--bg-secondary)">
             <div className="flex items-center gap-3">
               <div
                 className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg"
@@ -127,20 +120,14 @@ export default function ProfileMenu({
                 {getInitials()}
               </div>
               <div className="flex-1 min-w-0">
-                <p
-                  className="font-semibold truncate"
-                  style={{ color: "#202124" }}
-                >
+                <p className="font-semibold truncate text-(--text-primary)">
                   {user?.name || "Professor"}
                 </p>
-                <p className="text-sm truncate" style={{ color: "#5f6368" }}>
+                <p className="text-sm truncate text-(--text-tertiary)">
                   {user?.email || "email@exemplo.com"}
                 </p>
                 {user?.school && (
-                  <p
-                    className="text-xs truncate mt-1"
-                    style={{ color: "#5f6368" }}
-                  >
+                  <p className="text-xs truncate mt-1 text-(--text-tertiary)">
                     📚 {user.school}
                   </p>
                 )}
@@ -152,14 +139,14 @@ export default function ProfileMenu({
           <div className="py-2">
             <button
               onClick={handleProfileClick}
-              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition text-left"
+              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-(--bg-accent) transition text-left"
             >
-              <User className="w-5 h-5" style={{ color: "#5f6368" }} />
+              <User className="w-5 h-5 text-(--text-tertiary)" />
               <div>
-                <p className="font-medium text-sm" style={{ color: "#202124" }}>
+                <p className="font-medium text-sm text-(--text-primary)">
                   Meu Perfil
                 </p>
-                <p className="text-xs" style={{ color: "#5f6368" }}>
+                <p className="text-xs text-(--text-tertiary)">
                   Visualizar e editar informações
                 </p>
               </div>
@@ -167,14 +154,14 @@ export default function ProfileMenu({
 
             <button
               onClick={handleSettingsClick}
-              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition text-left"
+              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-(--bg-accent) transition text-left"
             >
-              <Settings className="w-5 h-5" style={{ color: "#5f6368" }} />
+              <Settings className="w-5 h-5 text-(--text-tertiary)" />
               <div>
-                <p className="font-medium text-sm" style={{ color: "#202124" }}>
+                <p className="font-medium text-sm text-(--text-primary)">
                   Configurações
                 </p>
-                <p className="text-xs" style={{ color: "#5f6368" }}>
+                <p className="text-xs text-(--text-tertiary)">
                   Preferências e privacidade
                 </p>
               </div>
@@ -187,14 +174,14 @@ export default function ProfileMenu({
                   onClassesClick();
                 }
               }}
-              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition text-left"
+              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-(--bg-accent) transition text-left"
             >
-              <BookOpen className="w-5 h-5" style={{ color: "#5f6368" }} />
+              <BookOpen className="w-5 h-5 text-(--text-tertiary)" />
               <div>
-                <p className="font-medium text-sm" style={{ color: "#202124" }}>
+                <p className="font-medium text-sm text-(--text-primary)">
                   Minhas Turmas
                 </p>
-                <p className="text-xs" style={{ color: "#5f6368" }}>
+                <p className="text-xs text-(--text-tertiary)">
                   Gerenciar turmas e alunos
                 </p>
               </div>
@@ -210,14 +197,14 @@ export default function ProfileMenu({
                 setIsOpen(false);
                 // Abrir central de ajuda
               }}
-              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition text-left"
+              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-(--bg-accent) transition text-left"
             >
-              <HelpCircle className="w-5 h-5" style={{ color: "#5f6368" }} />
+              <HelpCircle className="w-5 h-5 text-(--text-tertiary)" />
               <div>
-                <p className="font-medium text-sm" style={{ color: "#202124" }}>
+                <p className="font-medium text-sm text-(--text-primary)">
                   Central de Ajuda
                 </p>
-                <p className="text-xs" style={{ color: "#5f6368" }}>
+                <p className="text-xs text-(--text-tertiary)">
                   Tutoriais e suporte
                 </p>
               </div>
@@ -237,7 +224,7 @@ export default function ProfileMenu({
                 <p className="font-medium text-sm" style={{ color: "#d93025" }}>
                   Sair
                 </p>
-                <p className="text-xs" style={{ color: "#5f6368" }}>
+                <p className="text-xs text-(--text-tertiary)">
                   Encerrar sessão
                 </p>
               </div>

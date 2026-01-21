@@ -60,12 +60,9 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
   }, [features.length]);
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-(--bg-primary)">
       {/* Navigation */}
-      <nav
-        className="fixed top-0 w-full bg-white shadow-sm z-50 border-b"
-        style={{ borderColor: "#e0e0e0" }}
-      >
+      <nav className="fixed top-0 w-full bg-(--header-bg) shadow-sm z-50 border-b border-(--border-color)">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-3">
@@ -74,10 +71,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                 alt="Logo"
                 className="h-15 sm:h-20 w-auto object-contain"
               />
-              <span
-                className="text-base sm:text-xl font-semibold"
-                style={{ color: "#3c4043" }}
-              >
+              <span className="text-base sm:text-xl font-semibold text-(--text-secondary)">
                 SIGA - Sistema Inteligente de Geração de Aulas
               </span>
             </div>
@@ -94,21 +88,20 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               <a
                 href="#como-funciona"
                 className="font-medium hover:opacity-75 transition"
-                style={{ color: "#5f6368" }}
+                style={{ color: "var(--text-tertiary)" }}
               >
                 Como Funciona
               </a>
               <a
                 href="#beneficios"
                 className="font-medium hover:opacity-75 transition"
-                style={{ color: "#5f6368" }}
+                style={{ color: "var(--text-tertiary)" }}
               >
                 Benefícios
               </a>
               <button
                 onClick={onLoginClick}
-                className="px-6 py-2.5 rounded-lg font-medium text-white shadow-md hover:shadow-lg transition-all"
-                style={{ backgroundColor: "#1967d2" }}
+                className="px-6 py-2.5 rounded-lg font-medium text-white shadow-md hover:shadow-lg transition-all bg-(--primary-color)"
               >
                 Fazer Login
               </button>
@@ -131,29 +124,26 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div
-            className="md:hidden bg-white border-t"
-            style={{ borderColor: "#e0e0e0" }}
-          >
+          <div className="md:hidden bg-(--header-bg) border-t border-(--border-color)">
             <div className="px-4 py-4 space-y-3">
               <a
                 href="#recursos"
                 className="block py-2 font-medium"
-                style={{ color: "#5f6368" }}
+                style={{ color: "var(--text-tertiary)" }}
               >
                 Recursos
               </a>
               <a
                 href="#como-funciona"
                 className="block py-2 font-medium"
-                style={{ color: "#5f6368" }}
+                style={{ color: "var(--text-tertiary)" }}
               >
                 Como Funciona
               </a>
               <a
                 href="#beneficios"
                 className="block py-2 font-medium"
-                style={{ color: "#5f6368" }}
+                style={{ color: "var(--text-tertiary)" }}
               >
                 Benefícios
               </a>
@@ -170,16 +160,10 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
       </nav>
 
       {/* Hero Section */}
-      <section
-        className="pt-32 pb-20 px-4"
-        style={{ backgroundColor: "#f8f9fa" }}
-      >
+      <section className="pt-32 pb-20 px-4 bg-(--bg-secondary)">
         <div className="max-w-7xl mx-auto">
           <div className="text-center max-w-4xl mx-auto">
-            <div
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-6 border"
-              style={{ backgroundColor: "white", borderColor: "#e0e0e0" }}
-            >
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-6 border bg-(--card-bg) border-(--border-color)">
               <Sparkles className="w-4 h-4" style={{ color: "#1967d2" }} />
               <span
                 className="text-sm font-medium"
@@ -189,18 +173,12 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               </span>
             </div>
 
-            <h1
-              className="text-5xl md:text-6xl font-bold mb-6 leading-tight"
-              style={{ color: "#202124" }}
-            >
+            <h1 className="text-5xl md:text-6xl font-bold mb-6 leading-tight text-(--text-primary)">
               SIGA o seu Assistente{" "}
-              <span style={{ color: "#1967d2" }}>Educacional</span>
+              <span className="text-(--primary-color)">Educacional</span>
             </h1>
 
-            <p
-              className="text-xl mb-8 leading-relaxed"
-              style={{ color: "#5f6368" }}
-            >
+            <p className="text-xl mb-8 leading-relaxed text-(--text-tertiary)">
               Plataforma inovadora que utiliza inteligência artificial de ponta
               para transformar a forma como professores criam aulas, avaliam
               atividades e acompanham o progresso dos alunos.
@@ -224,10 +202,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
       <section id="recursos" className="py-20 px-4 bg-white">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2
-              className="text-4xl font-bold mb-4"
-              style={{ color: "#202124" }}
-            >
+            <h2 className="text-4xl font-bold mb-4 text-(--text-primary)">
               Veja o SIGA em ação
             </h2>
             <p
@@ -243,7 +218,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
           <div className="overflow-hidden">
             <div className="flex flex-col lg:flex-row min-h-125">
               {/* Left Side: Content & Navigation */}
-              <div className="w-full lg:w-2/5 p-8 lg:p-12 flex flex-col justify-between bg-gray-50/50">
+              <div className="w-full lg:w-2/5 p-8 lg:p-12 flex flex-col justify-between bg-(--bg-secondary)">
                 <div>
                   <div className="space-y-4">
                     {features.map((feature, index) => (
@@ -295,7 +270,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                   {features.map((_, index) => (
                     <div
                       key={index}
-                      className="h-1.5 flex-1 rounded-full bg-gray-200 overflow-hidden"
+                      className="h-1.5 flex-1 rounded-full bg-(--bg-accent) overflow-hidden"
                     >
                       {activeStep === index && (
                         <div className="h-full bg-blue-600 animate-progress" />
@@ -306,7 +281,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               </div>
 
               {/* Right Side: Video/Demo Area */}
-              <div className="w-full lg:w-3/5 relative bg-white flex items-center justify-center p-4 lg:p-8">
+              <div className="w-full lg:w-3/5 relative bg-(--bg-primary) flex items-center justify-center p-4 lg:p-8">
                 <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-gray-900 group">
                   {features[activeStep] && (
                     <>
@@ -343,10 +318,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
           </div>
 
           {/* Time Saving Feature */}
-          <div
-            className="mt-8 bg-linear-to-r from-blue-50 to-indigo-50 rounded-2xl p-8 border"
-            style={{ borderColor: "#d2e3fc" }}
-          >
+          <div className="mt-8 bg-(--bg-accent) rounded-2xl p-8 border border-(--border-color)">
             <div className="flex flex-col md:flex-row items-center gap-6">
               <div
                 className="w-16 h-16 rounded-full flex items-center justify-center shrink-0"
@@ -361,7 +333,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                 >
                   Economize até 70% do seu tempo
                 </h3>
-                <p className="text-lg" style={{ color: "#5f6368" }}>
+                <p className="text-lg text-(--text-tertiary)">
                   Automatize tarefas repetitivas e foque no que realmente
                   importa: ensinar e inspirar seus alunos.
                 </p>
@@ -379,10 +351,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
       >
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2
-              className="text-4xl font-bold mb-4"
-              style={{ color: "#202124" }}
-            >
+            <h2 className="text-4xl font-bold mb-4 text-(--text-primary)">
               Como funciona
             </h2>
             <p
@@ -395,20 +364,14 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            <div
-              className="text-center bg-white p-8 rounded-xl shadow-sm border"
-              style={{ borderColor: "#e0e0e0" }}
-            >
+            <div className="text-center bg-(--card-bg) p-8 rounded-xl shadow-sm border border-(--border-color)">
               <div
                 className="w-16 h-16 text-white rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-6"
                 style={{ backgroundColor: "#1967d2" }}
               >
                 1
               </div>
-              <h3
-                className="text-xl font-semibold mb-3"
-                style={{ color: "#202124" }}
-              >
+              <h3 className="text-xl font-semibold mb-3 text-(--text-primary)">
                 Cadastre-se
               </h3>
               <p style={{ color: "#5f6368" }}>
@@ -417,20 +380,14 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               </p>
             </div>
 
-            <div
-              className="text-center bg-white p-8 rounded-xl shadow-sm border"
-              style={{ borderColor: "#e0e0e0" }}
-            >
+            <div className="text-center bg-(--card-bg) p-8 rounded-xl shadow-sm border border-(--border-color)">
               <div
                 className="w-16 h-16 text-white rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-6"
                 style={{ backgroundColor: "#d93025" }}
               >
                 2
               </div>
-              <h3
-                className="text-xl font-semibold mb-3"
-                style={{ color: "#202124" }}
-              >
+              <h3 className="text-xl font-semibold mb-3 text-(--text-primary)">
                 Configure suas Turmas
               </h3>
               <p style={{ color: "#5f6368" }}>
@@ -439,23 +396,17 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               </p>
             </div>
 
-            <div
-              className="text-center bg-white p-8 rounded-xl shadow-sm border"
-              style={{ borderColor: "#e0e0e0" }}
-            >
+            <div className="text-center bg-(--card-bg) p-8 rounded-xl shadow-sm border border-(--border-color)">
               <div
                 className="w-16 h-16 text-white rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-6"
                 style={{ backgroundColor: "#188038" }}
               >
                 3
               </div>
-              <h3
-                className="text-xl font-semibold mb-3"
-                style={{ color: "#202124" }}
-              >
+              <h3 className="text-xl font-semibold mb-3 text-(--text-primary)">
                 Comece a Usar
               </h3>
-              <p style={{ color: "#5f6368" }}>
+              <p className="text-(--text-tertiary)">
                 Explore todos os recursos e veja sua produtividade aumentar
                 imediatamente
               </p>
@@ -493,7 +444,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                     >
                       Baseado em Pedagogia
                     </h4>
-                    <p style={{ color: "#5f6368" }}>
+                    <p className="text-(--text-tertiary)">
                       Nossa IA foi treinada com metodologias pedagógicas
                       comprovadas
                     </p>

@@ -573,34 +573,40 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
+      <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border border-(--border-color)">
         {/* Header */}
         <div
           className="p-6 border-b flex items-center justify-between"
-          style={{ borderColor: "#e0e0e0" }}
+          style={{ borderColor: "var(--border-color)" }}
         >
           <div className="flex items-center gap-3">
             <div
               className="w-12 h-12 rounded-xl flex items-center justify-center"
-              style={{ backgroundColor: "#e8f0fe" }}
+              style={{ backgroundColor: "rgba(25, 103, 210, 0.1)" }}
             >
-              <Brain className="w-6 h-6" style={{ color: "#1967d2" }} />
+              <Brain
+                className="w-6 h-6"
+                style={{ color: "var(--primary-color)" }}
+              />
             </div>
             <div>
-              <h2 className="text-2xl font-bold" style={{ color: "#202124" }}>
+              <h2
+                className="text-2xl font-bold"
+                style={{ color: "var(--text-primary)" }}
+              >
                 Criar Aula com IA
               </h2>
-              <p className="text-sm" style={{ color: "#5f6368" }}>
+              <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
                 Gere planos de aula personalizados em minutos
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-lg transition"
+            className="p-2 hover:bg-(--bg-accent) rounded-lg transition"
           >
-            <X className="w-5 h-5" style={{ color: "#5f6368" }} />
+            <X className="w-5 h-5" style={{ color: "var(--text-tertiary)" }} />
           </button>
         </div>
 
@@ -613,7 +619,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div>
                   <label
                     className="block text-sm font-medium mb-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     Título da Aula *
                   </label>
@@ -621,8 +627,11 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                     type="text"
                     value={formData.title}
                     onChange={(e) => handleChange("title", e.target.value)}
-                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition"
-                    style={{ borderColor: "#dadce0", color: "#202124" }}
+                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg)"
+                    style={{
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                    }}
                     placeholder="Ex: Introdução às Frações"
                   />
                 </div>
@@ -630,15 +639,18 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div>
                   <label
                     className="block text-sm font-medium mb-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     Matéria *
                   </label>
                   <select
                     value={formData.subject}
                     onChange={(e) => handleChange("subject", e.target.value)}
-                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition"
-                    style={{ borderColor: "#dadce0", color: "#202124" }}
+                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg)"
+                    style={{
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                    }}
                   >
                     <option value="">Selecione uma matéria</option>
                     {subjectOptions.map((subject) => (
@@ -653,15 +665,18 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div>
                   <label
                     className="block text-sm font-medium mb-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     Série/Turma *
                   </label>
                   <select
                     value={formData.grade}
                     onChange={(e) => handleChange("grade", e.target.value)}
-                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition"
-                    style={{ borderColor: "#dadce0", color: "#202124" }}
+                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg)"
+                    style={{
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                    }}
                   >
                     {gradeOptions.map((grade) => (
                       <option key={grade} value={grade}>
@@ -674,15 +689,18 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div>
                   <label
                     className="block text-sm font-medium mb-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     Duração *
                   </label>
                   <select
                     value={formData.duration}
                     onChange={(e) => handleChange("duration", e.target.value)}
-                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition"
-                    style={{ borderColor: "#dadce0", color: "#202124" }}
+                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg)"
+                    style={{
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                    }}
                   >
                     <option value="45">45 minutos</option>
                     <option value="60">60 minutos</option>
@@ -695,7 +713,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div className="md:col-span-2">
                   <label
                     className="block text-sm font-medium mb-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     Tópico Principal *
                   </label>
@@ -703,8 +721,11 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                     type="text"
                     value={formData.topic}
                     onChange={(e) => handleChange("topic", e.target.value)}
-                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition"
-                    style={{ borderColor: "#dadce0", color: "#202124" }}
+                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg)"
+                    style={{
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                    }}
                     placeholder="Ex: Frações equivalentes, Equações de 1º grau..."
                   />
                 </div>
@@ -713,7 +734,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div className="md:col-span-2">
                   <label
                     className="block text-sm font-medium mb-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     Objetivos de Aprendizado
                   </label>
@@ -721,8 +742,11 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                     value={formData.objectives}
                     onChange={(e) => handleChange("objectives", e.target.value)}
                     rows={3}
-                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition"
-                    style={{ borderColor: "#dadce0", color: "#202124" }}
+                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg)"
+                    style={{
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                    }}
                     placeholder="Descreva o que os alunos devem aprender nesta aula..."
                   />
                 </div>
@@ -731,7 +755,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div className="md:col-span-2">
                   <label
                     className="block text-sm font-medium mb-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     Tipo de Aula *
                   </label>
@@ -745,8 +769,8 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                           onClick={() => handleChange("lessonType", type.value)}
                           className={`p-4 rounded-xl border-2 transition flex flex-col items-center gap-2 ${
                             formData.lessonType === type.value
-                              ? "border-blue-500 bg-blue-50"
-                              : "border-gray-200 hover:border-gray-300"
+                              ? "border-(--primary-color) bg-(--bg-accent)"
+                              : "border-(--border-color) hover:border-(--primary-hover) bg-(--card-bg)"
                           }`}
                         >
                           <Icon
@@ -754,8 +778,8 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                             style={{
                               color:
                                 formData.lessonType === type.value
-                                  ? "#1967d2"
-                                  : "#5f6368",
+                                  ? "var(--primary-color)"
+                                  : "var(--text-tertiary)",
                             }}
                           />
                           <span
@@ -763,8 +787,8 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                             style={{
                               color:
                                 formData.lessonType === type.value
-                                  ? "#1967d2"
-                                  : "#202124",
+                                  ? "var(--primary-color)"
+                                  : "var(--text-primary)",
                             }}
                           >
                             {type.label}
@@ -779,14 +803,14 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div className="md:col-span-2">
                   <label
                     className="block text-sm font-medium mb-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     Configurações Adicionais
                   </label>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                     <label
-                      className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition"
-                      style={{ borderColor: "#e0e0e0" }}
+                      className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-(--bg-accent) transition"
+                      style={{ borderColor: "var(--border-color)" }}
                     >
                       <input
                         type="checkbox"
@@ -799,19 +823,22 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                       <div>
                         <p
                           className="font-medium text-sm"
-                          style={{ color: "#202124" }}
+                          style={{ color: "var(--text-primary)" }}
                         >
                           Incluir Atividades
                         </p>
-                        <p className="text-xs" style={{ color: "#5f6368" }}>
+                        <p
+                          className="text-xs"
+                          style={{ color: "var(--text-tertiary)" }}
+                        >
                           Exercícios e dinâmicas
                         </p>
                       </div>
                     </label>
 
                     <label
-                      className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition"
-                      style={{ borderColor: "#e0e0e0" }}
+                      className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-(--bg-accent) transition"
+                      style={{ borderColor: "var(--border-color)" }}
                     >
                       <input
                         type="checkbox"
@@ -824,19 +851,22 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                       <div>
                         <p
                           className="font-medium text-sm"
-                          style={{ color: "#202124" }}
+                          style={{ color: "var(--text-primary)" }}
                         >
                           Lista de Materiais
                         </p>
-                        <p className="text-xs" style={{ color: "#5f6368" }}>
+                        <p
+                          className="text-xs"
+                          style={{ color: "var(--text-tertiary)" }}
+                        >
                           Recursos necessários
                         </p>
                       </div>
                     </label>
 
                     <label
-                      className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition"
-                      style={{ borderColor: "#e0e0e0" }}
+                      className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-(--bg-accent) transition"
+                      style={{ borderColor: "var(--border-color)" }}
                     >
                       <input
                         type="checkbox"
@@ -849,11 +879,14 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                       <div>
                         <p
                           className="font-medium text-sm"
-                          style={{ color: "#202124" }}
+                          style={{ color: "var(--text-primary)" }}
                         >
                           Avaliação
                         </p>
-                        <p className="text-xs" style={{ color: "#5f6368" }}>
+                        <p
+                          className="text-xs"
+                          style={{ color: "var(--text-tertiary)" }}
+                        >
                           Critérios de avaliação
                         </p>
                       </div>
@@ -865,7 +898,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div className="md:col-span-2">
                   <label
                     className="block text-sm font-medium mb-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     Instruções Personalizadas (Opcional)
                   </label>
@@ -875,8 +908,11 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                       handleChange("customInstructions", e.target.value)
                     }
                     rows={2}
-                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition"
-                    style={{ borderColor: "#dadce0", color: "#202124" }}
+                    className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg)"
+                    style={{
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                    }}
                     placeholder="Ex: Foco em aprendizagem baseada em projetos, usar exemplos do cotidiano..."
                   />
                 </div>
@@ -901,23 +937,26 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
             <div className="p-12 text-center">
               <div
                 className="inline-flex items-center justify-center w-16 h-16 rounded-full mb-6"
-                style={{ backgroundColor: "#e8f0fe" }}
+                style={{ backgroundColor: "rgba(25, 103, 210, 0.1)" }}
               >
                 <Brain
                   className="w-8 h-8 animate-pulse"
-                  style={{ color: "#1967d2" }}
+                  style={{ color: "var(--primary-color)" }}
                 />
               </div>
               <h3
                 className="text-xl font-bold mb-3"
-                style={{ color: "#202124" }}
+                style={{ color: "var(--text-primary)" }}
               >
                 Gerando sua aula...
               </h3>
-              <p className="text-sm mb-6" style={{ color: "#5f6368" }}>
+              <p
+                className="text-sm mb-6"
+                style={{ color: "var(--text-tertiary)" }}
+              >
                 {loadingMessage}
               </p>
-              <div className="w-64 h-2 bg-gray-200 rounded-full overflow-hidden mx-auto">
+              <div className="w-64 h-2 bg-(--bg-accent) rounded-full overflow-hidden mx-auto">
                 <div
                   className="h-full rounded-full"
                   style={{
@@ -947,19 +986,22 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
             <div className="p-12 text-center">
               <div
                 className="inline-flex items-center justify-center w-16 h-16 rounded-full mb-6"
-                style={{ backgroundColor: "#fce8e6" }}
+                style={{ backgroundColor: "rgba(217, 48, 37, 0.1)" }}
               >
-                <AlertCircle className="w-8 h-8" style={{ color: "#d93025" }} />
+                <AlertCircle
+                  className="w-8 h-8"
+                  style={{ color: "var(--danger-color)" }}
+                />
               </div>
               <h3
                 className="text-xl font-bold mb-3"
-                style={{ color: "#202124" }}
+                style={{ color: "var(--text-primary)" }}
               >
                 Erro ao Gerar Aula
               </h3>
               <p
                 className="text-sm mb-6 max-w-md mx-auto"
-                style={{ color: "#5f6368" }}
+                style={{ color: "var(--text-tertiary)" }}
               >
                 {error}
               </p>
@@ -967,7 +1009,10 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <button
                   onClick={handleRetry}
                   className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition hover:shadow-md"
-                  style={{ backgroundColor: "#e8f0fe", color: "#1967d2" }}
+                  style={{
+                    backgroundColor: "var(--bg-accent)",
+                    color: "var(--primary-color)",
+                  }}
                 >
                   <RefreshCw className="w-4 h-4" />
                   Tentar Novamente
@@ -992,22 +1037,22 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                   <div>
                     <div
                       className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3"
-                      style={{ backgroundColor: "#e6f4ea" }}
+                      style={{ backgroundColor: "rgba(24, 128, 56, 0.1)" }}
                     >
                       <CheckCircle
                         className="w-4 h-4"
-                        style={{ color: "#188038" }}
+                        style={{ color: "var(--success-color)" }}
                       />
                       <span
                         className="text-sm font-medium"
-                        style={{ color: "#188038" }}
+                        style={{ color: "var(--success-color)" }}
                       >
                         Aula Gerada com IA
                       </span>
                     </div>
                     <h3
                       className="text-2xl font-bold mb-2"
-                      style={{ color: "#202124" }}
+                      style={{ color: "var(--text-primary)" }}
                     >
                       {generatedLesson.title}
                     </h3>
@@ -1015,27 +1060,36 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                       <div className="flex items-center gap-2">
                         <BookOpen
                           className="w-4 h-4"
-                          style={{ color: "#5f6368" }}
+                          style={{ color: "var(--text-tertiary)" }}
                         />
-                        <span className="text-sm" style={{ color: "#5f6368" }}>
+                        <span
+                          className="text-sm"
+                          style={{ color: "var(--text-tertiary)" }}
+                        >
                           {generatedLesson.subject} • {generatedLesson.grade}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Clock
                           className="w-4 h-4"
-                          style={{ color: "#5f6368" }}
+                          style={{ color: "var(--text-tertiary)" }}
                         />
-                        <span className="text-sm" style={{ color: "#5f6368" }}>
+                        <span
+                          className="text-sm"
+                          style={{ color: "var(--text-tertiary)" }}
+                        >
                           {generatedLesson.duration} minutos
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Target
                           className="w-4 h-4"
-                          style={{ color: "#5f6368" }}
+                          style={{ color: "var(--text-tertiary)" }}
                         />
-                        <span className="text-sm" style={{ color: "#5f6368" }}>
+                        <span
+                          className="text-sm"
+                          style={{ color: "var(--text-tertiary)" }}
+                        >
                           Dificuldade: {generatedLesson.difficulty}
                         </span>
                       </div>
@@ -1049,13 +1103,13 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                     <div
                       className="mb-6 p-4 rounded-xl border"
                       style={{
-                        borderColor: "#e0e0e0",
-                        backgroundColor: "#f8f9fa",
+                        borderColor: "var(--border-color)",
+                        backgroundColor: "var(--bg-secondary)",
                       }}
                     >
                       <h4
                         className="font-bold mb-3 text-sm"
-                        style={{ color: "#1967d2" }}
+                        style={{ color: "var(--primary-color)" }}
                       >
                         📚 Habilidades BNCC
                       </h4>
@@ -1066,7 +1120,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                             <li
                               key={index}
                               className="text-sm"
-                              style={{ color: "#202124" }}
+                              style={{ color: "var(--text-primary)" }}
                             >
                               • {hab}
                             </li>
@@ -1079,7 +1133,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div className="mb-6">
                   <h4
                     className="font-bold mb-3 flex items-center gap-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     <Target className="w-5 h-5" />
                     Objetivos de Aprendizado
@@ -1090,16 +1144,18 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                         <li key={index} className="flex items-start gap-3">
                           <div
                             className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                            style={{ backgroundColor: "#e8f0fe" }}
+                            style={{ backgroundColor: "var(--bg-accent)" }}
                           >
                             <span
                               className="text-xs font-medium"
-                              style={{ color: "#1967d2" }}
+                              style={{ color: "var(--primary-color)" }}
                             >
                               {index + 1}
                             </span>
                           </div>
-                          <span style={{ color: "#202124" }}>{objective}</span>
+                          <span style={{ color: "var(--text-primary)" }}>
+                            {objective}
+                          </span>
                         </li>
                       ),
                     )}
@@ -1110,7 +1166,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                 <div className="mb-6">
                   <h4
                     className="font-bold mb-4 flex items-center gap-2"
-                    style={{ color: "#202124" }}
+                    style={{ color: "var(--text-primary)" }}
                   >
                     <BookOpen className="w-5 h-5" />
                     Plano de Aula
@@ -1123,22 +1179,25 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                           className="p-4 rounded-xl border"
                           style={{
                             borderColor: "#e0e0e0",
-                            backgroundColor: "#f8f9fa",
+                            backgroundColor: "var(--bg-secondary)",
                           }}
                         >
                           <h5
                             className="font-bold mb-2 text-lg"
-                            style={{ color: "#1967d2" }}
+                            style={{ color: "var(--primary-color)" }}
                           >
                             {section.title}
                           </h5>
-                          <p className="mb-3" style={{ color: "#5f6368" }}>
+                          <p
+                            className="mb-3"
+                            style={{ color: "var(--text-tertiary)" }}
+                          >
                             {section.description}
                           </p>
                           <div>
                             <span
                               className="text-sm font-medium mb-2 block"
-                              style={{ color: "#202124" }}
+                              style={{ color: "var(--text-primary)" }}
                             >
                               Atividades:
                             </span>
@@ -1151,9 +1210,13 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                                   >
                                     <div
                                       className="w-1.5 h-1.5 rounded-full"
-                                      style={{ backgroundColor: "#1967d2" }}
+                                      style={{
+                                        backgroundColor: "var(--primary-color)",
+                                      }}
                                     ></div>
-                                    <span style={{ color: "#202124" }}>
+                                    <span
+                                      style={{ color: "var(--text-primary)" }}
+                                    >
                                       {activity}
                                     </span>
                                   </li>
@@ -1172,7 +1235,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                   <div>
                     <h4
                       className="font-bold mb-3 flex items-center gap-2"
-                      style={{ color: "#202124" }}
+                      style={{ color: "var(--text-primary)" }}
                     >
                       <FileText className="w-5 h-5" />
                       Materiais Necessários
@@ -1180,8 +1243,8 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                     <div
                       className="p-4 rounded-xl border"
                       style={{
-                        borderColor: "#e0e0e0",
-                        backgroundColor: "#f8f9fa",
+                        borderColor: "var(--border-color)",
+                        backgroundColor: "var(--bg-secondary)",
                       }}
                     >
                       <ul className="space-y-2">
@@ -1192,7 +1255,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                                 className="w-2 h-2 rounded-full"
                                 style={{ backgroundColor: "#188038" }}
                               ></div>
-                              <span style={{ color: "#202124" }}>
+                              <span style={{ color: "var(--text-primary)" }}>
                                 {material}
                               </span>
                             </li>
@@ -1205,7 +1268,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                   <div>
                     <h4
                       className="font-bold mb-3 flex items-center gap-2"
-                      style={{ color: "#202124" }}
+                      style={{ color: "var(--text-primary)" }}
                     >
                       <Wand2 className="w-5 h-5" />
                       Atividades Sugeridas
@@ -1218,27 +1281,30 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                             className="p-3 rounded-lg border"
                             style={{
                               borderColor: "#e0e0e0",
-                              backgroundColor: "#f8f9fa",
+                              backgroundColor: "var(--bg-secondary)",
                             }}
                           >
                             <div className="flex items-start justify-between mb-1">
                               <span
                                 className="font-medium"
-                                style={{ color: "#202124" }}
+                                style={{ color: "var(--text-primary)" }}
                               >
                                 {activity.title}
                               </span>
                               <span
                                 className="text-xs px-2 py-1 rounded-full"
                                 style={{
-                                  backgroundColor: "#e8f0fe",
-                                  color: "#1967d2",
+                                  backgroundColor: "var(--bg-accent)",
+                                  color: "var(--primary-color)",
                                 }}
                               >
                                 {activity.duration} min
                               </span>
                             </div>
-                            <p className="text-sm" style={{ color: "#5f6368" }}>
+                            <p
+                              className="text-sm"
+                              style={{ color: "var(--text-tertiary)" }}
+                            >
                               {activity.description}
                             </p>
                           </div>
@@ -1250,12 +1316,18 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
               </div>
 
               {/* Ações */}
-              <div className="border-t pt-6" style={{ borderColor: "#e0e0e0" }}>
+              <div
+                className="border-t pt-6"
+                style={{ borderColor: "var(--border-color)" }}
+              >
                 <div className="flex flex-wrap gap-3">
                   <button
                     onClick={handleSaveLesson}
                     className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition hover:shadow-md"
-                    style={{ backgroundColor: "#e6f4ea", color: "#188038" }}
+                    style={{
+                      backgroundColor: "rgba(24, 128, 56, 0.1)",
+                      color: "var(--success-color)",
+                    }}
                   >
                     <Save className="w-4 h-4" />
                     Salvar Aula
@@ -1264,7 +1336,10 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                   <button
                     onClick={handleCopyLesson}
                     className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition hover:shadow-md"
-                    style={{ backgroundColor: "#fef7e0", color: "#f9ab00" }}
+                    style={{
+                      backgroundColor: "rgba(249, 171, 0, 0.1)",
+                      color: "var(--warning-color)",
+                    }}
                   >
                     <Copy className="w-4 h-4" />
                     Copiar Conteúdo
@@ -1273,7 +1348,10 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                   <button
                     onClick={handleDownloadLesson}
                     className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition hover:shadow-md"
-                    style={{ backgroundColor: "#e8f0fe", color: "#1967d2" }}
+                    style={{
+                      backgroundColor: "var(--bg-accent)",
+                      color: "var(--primary-color)",
+                    }}
                   >
                     <Download className="w-4 h-4" />
                     Exportar JSON
@@ -1282,7 +1360,10 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                   <button
                     onClick={handleRegenerate}
                     className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition hover:shadow-md ml-auto"
-                    style={{ backgroundColor: "#fce8e6", color: "#d93025" }}
+                    style={{
+                      backgroundColor: "rgba(217, 48, 37, 0.1)",
+                      color: "var(--danger-color)",
+                    }}
                   >
                     <RefreshCw className="w-4 h-4" />
                     Gerar Novamente
@@ -1296,16 +1377,19 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
         {/* Footer */}
         <div
           className="p-4 border-t flex justify-between items-center"
-          style={{ borderColor: "#e0e0e0" }}
+          style={{ borderColor: "var(--border-color)" }}
         >
           <div className="flex items-center gap-2">
             <div
               className="w-8 h-8 rounded-lg flex items-center justify-center"
-              style={{ backgroundColor: "#fef7e0" }}
+              style={{ backgroundColor: "rgba(249, 171, 0, 0.1)" }}
             >
-              <Lightbulb className="w-4 h-4" style={{ color: "#f9ab00" }} />
+              <Lightbulb
+                className="w-4 h-4"
+                style={{ color: "var(--warning-color)" }}
+              />
             </div>
-            <span className="text-sm" style={{ color: "#5f6368" }}>
+            <span className="text-sm" style={{ color: "var(--text-tertiary)" }}>
               Dica: Quanto mais detalhes você fornecer, mais personalizada será
               sua aula!
             </span>
@@ -1315,8 +1399,8 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
             {step === "result" && (
               <button
                 onClick={onClose}
-                className="px-4 py-2 rounded-lg font-medium transition hover:bg-gray-100"
-                style={{ color: "#5f6368" }}
+                className="px-4 py-2 rounded-lg font-medium transition hover:bg-(--bg-accent)"
+                style={{ color: "var(--text-tertiary)" }}
               >
                 Fechar
               </button>

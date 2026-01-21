@@ -33,6 +33,7 @@ import ClassesManager from "../turmas/components/ClassesManager";
 import ActivitiesManager from "../activities/components/ActivitiesManager";
 import UploadFileModal from "./components/files/UploadFileModal";
 import { useAuth } from "../../app/AuthContext";
+import { useTheme } from "../../app/ThemeContext";
 
 interface DashboardProps {
   onLogout?: () => void;
@@ -50,6 +51,7 @@ export default function Dashboard({
   onActivitiesClick,
 }: DashboardProps) {
   const { user } = useAuth();
+  const { theme } = useTheme();
   const [showCreateSlides, setShowCreateSlides] = useState(false);
   const [showCreateLesson, setShowCreateLesson] = useState(false);
   const [showEvaluationCreator, setShowEvaluationCreator] = useState(false);
@@ -296,12 +298,9 @@ export default function Dashboard({
   );
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#f8f9fa" }}>
+    <div className="min-h-screen bg-(--bg-secondary)">
       {/* Header */}
-      <header
-        className="bg-white shadow-sm border-b sticky top-0 z-50"
-        style={{ borderColor: "#e0e0e0" }}
-      >
+      <header className="bg-(--header-bg) shadow-sm border-b border-(--border-color) sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
@@ -313,32 +312,24 @@ export default function Dashboard({
               />
 
               <div>
-                <h1
-                  className="text-base sm:text-xl font-semibold"
-                  style={{ color: "#3c4043" }}
-                >
+                <h1 className="text-base sm:text-xl font-semibold text-(--text-secondary)">
                   SIGA - Sistema Inteligente de Geração de Aulas
                 </h1>
 
-                <p className="text-xs" style={{ color: "#5f6368" }}>
-                  Dashboard
-                </p>
+                <p className="text-xs text-(--text-tertiary)">Dashboard</p>
               </div>
             </div>
 
             {/* Right Section */}
             <div className="flex items-center gap-4">
               <button
-                className="p-2 hover:bg-gray-100 rounded-lg transition"
+                className="p-2 hover:bg-(--bg-accent) rounded-lg transition"
                 onClick={onSettingsClick}
               >
-                <Settings className="w-5 h-5" style={{ color: "#5f6368" }} />
+                <Settings className="w-5 h-5 text-(--text-tertiary)" />
               </button>
 
-              <div
-                className="h-8 w-px"
-                style={{ backgroundColor: "#e0e0e0" }}
-              ></div>
+              <div className="h-8 w-px bg-(--border-color)"></div>
 
               <ProfileMenu
                 onLogout={onLogout}
@@ -355,28 +346,33 @@ export default function Dashboard({
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome Section */}
         <div className="mb-8">
-          <h2 className="text-3xl font-bold mb-2" style={{ color: "#202124" }}>
+          <h2 className="text-3xl font-bold mb-2 text-(--text-primary)">
             Olá, {user?.name || "Professor"}!
           </h2>
-          <p className="text-lg" style={{ color: "#5f6368" }}>
+          <p className="text-lg text-(--text-tertiary)">
             Aqui está um resumo das suas atividades.
           </p>
         </div>
 
         {/* Tabs Navigation */}
-        <div className="mb-8 border-b" style={{ borderColor: "#e0e0e0" }}>
+        <div className="mb-8 border-b border-(--border-color)">
           <div className="flex gap-6 overflow-x-auto">
             <button
               onClick={() => setActiveTab("overview")}
               className={`pb-4 px-2 font-medium transition whitespace-nowrap ${
                 activeTab === "overview"
                   ? "border-b-2"
-                  : "text-gray-600 hover:text-gray-900"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
               }`}
               style={{
                 borderColor:
-                  activeTab === "overview" ? "#1967d2" : "transparent",
-                color: activeTab === "overview" ? "#1967d2" : "#5f6368",
+                  activeTab === "overview"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "overview"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
               }}
             >
               Visão Geral
@@ -387,8 +383,14 @@ export default function Dashboard({
                 activeTab === "files" ? "border-b-2" : "hover:text-gray-900"
               }`}
               style={{
-                borderColor: activeTab === "files" ? "#1967d2" : "transparent",
-                color: activeTab === "files" ? "#1967d2" : "#5f6368",
+                borderColor:
+                  activeTab === "files"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "files"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
               }}
             >
               <Folder className="w-4 h-4" />
@@ -401,8 +403,13 @@ export default function Dashboard({
               }`}
               style={{
                 borderColor:
-                  activeTab === "classes" ? "#1967d2" : "transparent",
-                color: activeTab === "classes" ? "#1967d2" : "#5f6368",
+                  activeTab === "classes"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "classes"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
               }}
             >
               <BookOpen className="w-4 h-4" />
@@ -417,8 +424,13 @@ export default function Dashboard({
               }`}
               style={{
                 borderColor:
-                  activeTab === "activities" ? "#1967d2" : "transparent",
-                color: activeTab === "activities" ? "#1967d2" : "#5f6368",
+                  activeTab === "activities"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "activities"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
               }}
             >
               <FileText className="w-4 h-4" />
@@ -427,12 +439,19 @@ export default function Dashboard({
             <button
               onClick={() => setActiveTab("reports")}
               className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "reports" ? "border-b-2" : "hover:text-gray-900"
+                activeTab === "reports"
+                  ? "border-b-2"
+                  : "hover:text-(--text-secondary)"
               }`}
               style={{
                 borderColor:
-                  activeTab === "reports" ? "#1967d2" : "transparent",
-                color: activeTab === "reports" ? "#1967d2" : "#5f6368",
+                  activeTab === "reports"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "reports"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
               }}
             >
               <BarChart3 className="w-4 h-4" />
@@ -449,27 +468,17 @@ export default function Dashboard({
               {stats.map((stat, index) => (
                 <div
                   key={index}
-                  className="bg-white rounded-xl p-6 shadow-sm border hover:shadow-md transition"
-                  style={{ borderColor: "#e0e0e0" }}
+                  className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color) hover:shadow-md transition"
                 >
                   <div className="flex items-start justify-between mb-4">
-                    <div
-                      className="w-12 h-12 rounded-lg flex items-center justify-center"
-                      style={{ backgroundColor: stat.bgColor }}
-                    >
-                      <stat.icon
-                        className="w-6 h-6"
-                        style={{ color: stat.color }}
-                      />
+                    <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-(--bg-accent)">
+                      <stat.icon className="w-6 h-6 text-(--primary-color)" />
                     </div>
                   </div>
-                  <p className="text-sm mb-1" style={{ color: "#5f6368" }}>
+                  <p className="text-sm mb-1 text-(--text-tertiary)">
                     {stat.label}
                   </p>
-                  <p
-                    className="text-3xl font-bold"
-                    style={{ color: "#202124" }}
-                  >
+                  <p className="text-3xl font-bold text-(--text-primary)">
                     {stat.value}
                   </p>
                 </div>
@@ -479,19 +488,13 @@ export default function Dashboard({
             <div className="grid lg:grid-cols-3 gap-6 mb-8">
               {/* AI Suggestions */}
               <div className="lg:col-span-1">
-                <div
-                  className="bg-white rounded-xl p-6 shadow-sm border"
-                  style={{ borderColor: "#e0e0e0" }}
-                >
+                <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
                   <div className="flex items-center gap-2 mb-4">
                     <Sparkles
                       className="w-5 h-5"
-                      style={{ color: "#1967d2" }}
+                      style={{ color: "var(--primary-color)" }}
                     />
-                    <h3
-                      className="text-lg font-semibold"
-                      style={{ color: "#202124" }}
-                    >
+                    <h3 className="text-lg font-semibold text-(--text-primary)">
                       Sugestões IA
                     </h3>
                   </div>
@@ -499,27 +502,17 @@ export default function Dashboard({
                     {aiSuggestions.map((suggestion, index) => (
                       <div
                         key={index}
-                        className="p-4 rounded-lg hover:shadow-sm transition cursor-pointer"
-                        style={{ backgroundColor: "#f8f9fa" }}
+                        className="p-4 rounded-lg hover:shadow-sm transition cursor-pointer bg-(--bg-secondary)"
                       >
                         <div className="flex items-start gap-3">
-                          <div
-                            className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: "#e8f0fe" }}
-                          >
-                            <suggestion.icon
-                              className="w-5 h-5"
-                              style={{ color: "#1967d2" }}
-                            />
+                          <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-(--bg-accent)">
+                            <suggestion.icon className="w-5 h-5 text-(--primary-color)" />
                           </div>
                           <div className="flex-1">
-                            <h4
-                              className="font-semibold text-sm mb-1"
-                              style={{ color: "#202124" }}
-                            >
+                            <h4 className="font-semibold text-sm mb-1 text-(--text-primary)">
                               {suggestion.title}
                             </h4>
-                            <p className="text-xs" style={{ color: "#5f6368" }}>
+                            <p className="text-xs text-(--text-tertiary)">
                               {suggestion.description}
                             </p>
                           </div>
@@ -532,21 +525,14 @@ export default function Dashboard({
 
               {/* Recent Activities */}
               <div className="lg:col-span-2">
-                <div
-                  className="bg-white rounded-xl p-6 shadow-sm border"
-                  style={{ borderColor: "#e0e0e0" }}
-                >
+                <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
                   <div className="flex items-center justify-between mb-4">
-                    <h3
-                      className="text-lg font-semibold"
-                      style={{ color: "#202124" }}
-                    >
+                    <h3 className="text-lg font-semibold text-(--text-primary)">
                       Atividades Recentes
                     </h3>
                     <button
                       onClick={() => setShowEvaluationCreator(true)}
-                      className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition hover:shadow-md"
-                      style={{ backgroundColor: "#1967d2" }}
+                      className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition hover:shadow-md bg-(--primary-color)"
                     >
                       <Plus className="w-4 h-4" />
                       Nova Atividade
@@ -556,18 +542,17 @@ export default function Dashboard({
                     {recentActivities.map((activity, index) => (
                       <div
                         key={index}
-                        className="p-4 rounded-lg border hover:shadow-sm transition"
-                        style={{ borderColor: "#e0e0e0" }}
+                        className="p-4 rounded-lg border border-(--border-color) hover:shadow-sm transition"
                       >
                         <div className="flex items-start justify-between mb-3">
                           <div className="flex-1">
                             <h4
                               className="font-semibold mb-1"
-                              style={{ color: "#202124" }}
+                              style={{ color: "var(--text-primary)" }}
                             >
                               {activity.title}
                             </h4>
-                            <p className="text-sm" style={{ color: "#5f6368" }}>
+                            <p className="text-sm text-(--text-tertiary)">
                               {activity.class}
                             </p>
                           </div>
@@ -595,13 +580,13 @@ export default function Dashboard({
                                 width: `${
                                   (activity.submissions / activity.total) * 100
                                 }%`,
-                                backgroundColor: "#1967d2",
+                                backgroundColor: "var(--primary-color)",
                               }}
                             ></div>
                           </div>
                           <span
                             className="text-sm font-medium whitespace-nowrap"
-                            style={{ color: "#5f6368" }}
+                            style={{ color: "var(--text-tertiary)" }}
                           >
                             {activity.submissions}/{activity.total}
                           </span>
@@ -614,21 +599,15 @@ export default function Dashboard({
             </div>
 
             {/* Classes Grid */}
-            <div
-              className="bg-white rounded-xl p-6 shadow-sm border"
-              style={{ borderColor: "#e0e0e0" }}
-            >
+            <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
               <div className="flex items-center justify-between mb-6">
-                <h3
-                  className="text-lg font-semibold"
-                  style={{ color: "#202124" }}
-                >
+                <h3 className="text-lg font-semibold text-(--text-primary)">
                   Minhas Turmas
                 </h3>
                 <button
                   onClick={() => setActiveTab("classes")}
                   className="text-sm font-medium hover:opacity-75 transition"
-                  style={{ color: "#1967d2" }}
+                  style={{ color: "var(--primary-color)" }}
                 >
                   Ver todas
                 </button>
@@ -640,7 +619,8 @@ export default function Dashboard({
                     className="p-5 rounded-xl cursor-pointer hover:shadow-md transition border-2"
                     style={{
                       borderColor: classItem.color,
-                      backgroundColor: `${classItem.color}10`,
+                      backgroundColor:
+                        "color-mix(in srgb, var(--card-bg), transparent 90%)",
                     }}
                   >
                     <div className="flex items-center justify-between mb-3">
@@ -651,19 +631,16 @@ export default function Dashboard({
                         <BookOpen className="w-5 h-5 text-white" />
                       </div>
                       <span
-                        className="text-xs font-medium px-2 py-1 rounded-full bg-white"
+                        className="text-xs font-medium px-2 py-1 rounded-full bg-(--card-bg)"
                         style={{ color: classItem.color }}
                       >
                         {classItem.students} alunos
                       </span>
                     </div>
-                    <h4
-                      className="font-bold text-lg mb-1"
-                      style={{ color: "#202124" }}
-                    >
+                    <h4 className="font-bold text-lg mb-1 text-(--text-primary)">
                       {classItem.name}
                     </h4>
-                    <p className="text-sm" style={{ color: "#5f6368" }}>
+                    <p className="text-sm text-(--text-tertiary)">
                       {classItem.subject}
                     </p>
                   </div>
@@ -675,81 +652,87 @@ export default function Dashboard({
             <div className="mt-8 grid md:grid-cols-4 gap-4">
               <button
                 onClick={() => setShowCreateSlides(true)}
-                className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
-                style={{ borderColor: "#dadce0" }}
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
+                style={{ borderColor: "var(--border-color)" }}
               >
                 <div
                   className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
-                  style={{ backgroundColor: "#f3e8ff" }}
+                  style={{ backgroundColor: "rgba(147, 52, 230, 0.1)" }}
                 >
                   <Presentation
                     className="w-6 h-6"
-                    style={{ color: "#9334e6" }}
+                    style={{ color: "var(--purple-color)" }}
                   />
                 </div>
-                <h4 className="font-semibold mb-1" style={{ color: "#202124" }}>
+                <h4
+                  className="font-semibold mb-1"
+                  style={{ color: "var(--text-primary)" }}
+                >
                   Criar Slides com IA
                 </h4>
-                <p className="text-sm" style={{ color: "#5f6368" }}>
+                <p
+                  className="text-sm"
+                  style={{ color: "var(--text-tertiary)" }}
+                >
                   Apresentações profissionais em minutos
                 </p>
               </button>
               <button
                 onClick={() => setShowCreateLesson(true)}
-                className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
-                style={{ borderColor: "#dadce0" }}
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left"
               >
                 <div
                   className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
-                  style={{ backgroundColor: "#e8f0fe" }}
+                  style={{ backgroundColor: "rgba(25, 103, 210, 0.1)" }}
                 >
-                  <Plus className="w-6 h-6" style={{ color: "#1967d2" }} />
+                  <Plus
+                    className="w-6 h-6"
+                    style={{ color: "var(--primary-color)" }}
+                  />
                 </div>
-                <h4 className="font-semibold mb-1" style={{ color: "#202124" }}>
+                <h4 className="font-semibold mb-1 text-(--text-primary)">
                   Criar Plano de Aula
                 </h4>
-                <p className="text-sm" style={{ color: "#5f6368" }}>
+                <p className="text-sm text-(--text-tertiary)">
                   Use IA para gerar planos personalizados
                 </p>
               </button>
 
               <button
                 onClick={() => setShowEvaluationCreator(true)}
-                className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
-                style={{ borderColor: "#dadce0" }}
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left"
               >
                 <div
                   className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
-                  style={{ backgroundColor: "#eef2ff" }}
+                  style={{ backgroundColor: "rgba(79, 70, 229, 0.1)" }}
                 >
                   <GraduationCap
                     className="w-6 h-6"
                     style={{ color: "#4f46e5" }}
                   />
                 </div>
-                <h4 className="font-semibold mb-1" style={{ color: "#202124" }}>
+                <h4 className="font-semibold mb-1 text-(--text-primary)">
                   Criar Atividades Avaliativas
                 </h4>
-                <p className="text-sm" style={{ color: "#5f6368" }}>
+                <p className="text-sm text-(--text-tertiary)">
                   Gerar provas e avaliações completas
                 </p>
               </button>
 
               <button
                 onClick={() => setShowAICreator(true)}
-                className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
-                style={{ borderColor: "#dadce0" }}
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left"
               >
                 <div
                   className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
-                  style={{ backgroundColor: "#fdf2f8" }}
+                  style={{ backgroundColor: "rgba(219, 39, 119, 0.1)" }}
                 >
                   <Sparkles className="w-6 h-6" style={{ color: "#db2777" }} />
                 </div>
-                <h4 className="font-semibold mb-1" style={{ color: "#202124" }}>
+                <h4 className="font-semibold mb-1 text-(--text-primary)">
                   Criar Atividades com IA
                 </h4>
-                <p className="text-sm" style={{ color: "#5f6368" }}>
+                <p className="text-sm text-(--text-tertiary)">
                   Gere exercícios e tarefas personalizadas
                 </p>
               </button>
@@ -768,21 +751,15 @@ export default function Dashboard({
 
         {/* Files Tab Content */}
         {activeTab === "files" && (
-          <div
-            className="bg-white rounded-xl shadow-sm border"
-            style={{ borderColor: "#e0e0e0" }}
-          >
+          <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color)">
             {/* Files Header */}
-            <div className="p-6 border-b" style={{ borderColor: "#e0e0e0" }}>
+            <div className="p-6 border-b border-(--border-color)">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3
-                    className="text-lg font-semibold"
-                    style={{ color: "#202124" }}
-                  >
+                  <h3 className="text-lg font-semibold text-(--text-primary)">
                     Meus Arquivos
                   </h3>
-                  <p className="text-sm" style={{ color: "#5f6368" }}>
+                  <p className="text-sm text-(--text-tertiary)">
                     Gerencie todos os seus arquivos em um só lugar
                   </p>
                 </div>
@@ -800,7 +777,7 @@ export default function Dashboard({
                   <button
                     onClick={() => setShowUploadModal(true)}
                     className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition hover:shadow-md"
-                    style={{ backgroundColor: "#1967d2" }}
+                    style={{ backgroundColor: "var(--primary-color)" }}
                   >
                     <Plus className="w-4 h-4" />
                     Novo Arquivo
@@ -812,15 +789,18 @@ export default function Dashboard({
               <div className="relative">
                 <Search
                   className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5"
-                  style={{ color: "#5f6368" }}
+                  style={{ color: "var(--text-tertiary)" }}
                 />
                 <input
                   type="text"
                   placeholder="Buscar arquivos..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition"
-                  style={{ borderColor: "#dadce0", color: "#202124" }}
+                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg)"
+                  style={{
+                    borderColor: "var(--border-color)",
+                    color: "var(--text-primary)",
+                  }}
                 />
               </div>
             </div>

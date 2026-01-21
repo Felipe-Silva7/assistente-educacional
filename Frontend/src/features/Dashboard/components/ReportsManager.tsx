@@ -129,25 +129,25 @@ export default function ReportsManager({
       value: "performance",
       label: "Desempenho",
       icon: TrendingUp,
-      color: "text-blue-600",
+      color: "text-(--primary-color)",
     },
     {
       value: "engagement",
       label: "Engajamento",
       icon: Users,
-      color: "text-green-600",
+      color: "text-(--success-color)",
     },
     {
       value: "attendance",
       label: "Presença",
       icon: Calendar,
-      color: "text-purple-600",
+      color: "text-(--purple-color)",
     },
     {
       value: "completion",
       label: "Conclusão",
       icon: CheckCircle,
-      color: "text-orange-600",
+      color: "text-(--warning-color)",
     },
   ];
 
@@ -252,7 +252,7 @@ export default function ReportsManager({
   };
 
   const StatCard = ({ title, value, icon: Icon, trend, color }: any) => (
-    <div className="p-4 rounded-xl border border-gray-300 bg-white shadow-sm">
+    <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg) shadow-sm">
       <div className="flex items-center justify-between mb-3">
         <div className={`p-2 rounded-lg ${color} bg-opacity-10`}>
           <Icon className="w-5 h-5" />
@@ -265,8 +265,8 @@ export default function ReportsManager({
           </span>
         )}
       </div>
-      <p className="text-sm text-gray-600 mb-1">{title}</p>
-      <p className="text-2xl font-bold text-gray-900">{value}</p>
+      <p className="text-sm text-(--text-tertiary) mb-1">{title}</p>
+      <p className="text-2xl font-bold text-(--text-primary)">{value}</p>
     </div>
   );
 
@@ -287,31 +287,31 @@ export default function ReportsManager({
             value={data.overall.averageScore.toFixed(1)}
             icon={Award}
             trend={data.overall.trend}
-            color="text-blue-600"
+            color="text-(--primary-color)"
           />
           <StatCard
             title="Taxa de Conclusão"
             value={data.overall.completionRate}
             icon={CheckCircle}
-            color="text-green-600"
+            color="text-(--success-color)"
           />
           <StatCard
             title="Total de Alunos"
             value={data.overall.totalStudents}
             icon={Users}
-            color="text-purple-600"
+            color="text-(--purple-color)"
           />
           <StatCard
             title="Tendência"
             value={data.overall.trend}
             icon={TrendingUp}
-            color="text-orange-600"
+            color="text-(--warning-color)"
           />
         </div>
 
         {/* Desempenho por Matéria */}
-        <div className="p-4 rounded-xl border border-gray-300 bg-white">
-          <h4 className="font-bold mb-4 text-gray-900">
+        <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+          <h4 className="font-bold mb-4 text-(--text-primary)">
             Desempenho por Matéria
           </h4>
           <div className="space-y-3">
@@ -322,10 +322,12 @@ export default function ReportsManager({
                     className="w-3 h-3 rounded-full"
                     style={{ backgroundColor: subject.color }}
                   />
-                  <span className="text-gray-900">{subject.subject}</span>
+                  <span className="text-(--text-primary)">
+                    {subject.subject}
+                  </span>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="font-bold text-gray-900">
+                  <span className="font-bold text-(--text-primary)">
                     {subject.score.toFixed(1)}
                   </span>
                   <span className="text-sm px-2 py-1 rounded-full bg-green-100 text-green-700">
@@ -338,8 +340,8 @@ export default function ReportsManager({
         </div>
 
         {/* Gráfico de Tendência */}
-        <div className="p-4 rounded-xl border border-gray-300 bg-white">
-          <h4 className="font-bold mb-4 text-gray-900">
+        <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+          <h4 className="font-bold mb-4 text-(--text-primary)">
             Tendência de Desempenho
           </h4>
           <div className="h-48 flex items-end gap-2">
@@ -349,8 +351,10 @@ export default function ReportsManager({
                   className="w-8 rounded-t-lg bg-linear-to-t from-blue-500 to-blue-300 transition-all hover:opacity-80"
                   style={{ height: `${(item.score / 10) * 100}%` }}
                 />
-                <span className="mt-2 text-xs text-gray-600">{item.week}</span>
-                <span className="text-xs font-bold text-gray-900">
+                <span className="mt-2 text-xs text-(--text-tertiary)">
+                  {item.week}
+                </span>
+                <span className="text-xs font-bold text-(--text-primary)">
                   {item.score.toFixed(1)}
                 </span>
               </div>
@@ -360,8 +364,8 @@ export default function ReportsManager({
 
         {/* Insights e Recomendações */}
         <div className="grid md:grid-cols-2 gap-6">
-          <div className="p-4 rounded-xl border border-gray-300 bg-white">
-            <h4 className="font-bold mb-4 flex items-center gap-2 text-gray-900">
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 flex items-center gap-2 text-(--text-primary)">
               <AlertCircle className="w-5 h-5 text-orange-500" />
               Insights da IA
             </h4>
@@ -369,14 +373,16 @@ export default function ReportsManager({
               {data.insights.map((insight, index) => (
                 <li key={index} className="flex items-start gap-2">
                   <div className="w-2 h-2 rounded-full bg-orange-500 mt-2 shrink-0" />
-                  <span className="text-sm text-gray-700">{insight}</span>
+                  <span className="text-sm text-(--text-secondary)">
+                    {insight}
+                  </span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="p-4 rounded-xl border border-gray-300 bg-white">
-            <h4 className="font-bold mb-4 flex items-center gap-2 text-gray-900">
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 flex items-center gap-2 text-(--text-primary)">
               <Target className="w-5 h-5 text-green-500" />
               Recomendações
             </h4>
@@ -384,7 +390,7 @@ export default function ReportsManager({
               {data.recommendations.map((rec, index) => (
                 <li key={index} className="flex items-start gap-2">
                   <div className="w-2 h-2 rounded-full bg-green-500 mt-2 shrink-0" />
-                  <span className="text-sm text-gray-700">{rec}</span>
+                  <span className="text-sm text-(--text-secondary)">{rec}</span>
                 </li>
               ))}
             </ul>
@@ -410,40 +416,44 @@ export default function ReportsManager({
             value={data.overall.participation}
             icon={Users}
             trend={data.overall.trend}
-            color="text-green-600"
+            color="text-(--success-color)"
           />
           <StatCard
             title="Atividades Entregues"
             value={data.overall.assignments}
             icon={CheckCircle}
-            color="text-blue-600"
+            color="text-(--primary-color)"
           />
           <StatCard
             title="Discussões"
             value={data.overall.discussions}
             icon={BookOpen}
-            color="text-purple-600"
+            color="text-(--purple-color)"
           />
           <StatCard
             title="Tendência"
             value={data.overall.trend}
             icon={TrendingUp}
-            color="text-orange-600"
+            color="text-(--warning-color)"
           />
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
-          <div className="p-4 rounded-xl border border-gray-300 bg-white">
-            <h4 className="font-bold mb-4 text-gray-900">Mais Engajados</h4>
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 text-(--text-primary)">
+              Mais Engajados
+            </h4>
             <div className="space-y-3">
               {data.topEngaged.map((student, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-2 hover:bg-gray-50 rounded"
+                  className="flex items-center justify-between p-2 hover:bg-(--bg-secondary) rounded"
                 >
                   <div>
-                    <p className="font-medium text-gray-900">{student.name}</p>
-                    <p className="text-sm text-gray-600">
+                    <p className="font-medium text-(--text-primary)">
+                      {student.name}
+                    </p>
+                    <p className="text-sm text-(--text-tertiary)">
                       {student.activities} atividades
                     </p>
                   </div>
@@ -455,17 +465,21 @@ export default function ReportsManager({
             </div>
           </div>
 
-          <div className="p-4 rounded-xl border border-gray-300 bg-white">
-            <h4 className="font-bold mb-4 text-gray-900">Precisa de Atenção</h4>
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 text-(--text-primary)">
+              Precisa de Atenção
+            </h4>
             <div className="space-y-3">
               {data.lowEngaged.map((student, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-2 hover:bg-gray-50 rounded"
+                  className="flex items-center justify-between p-2 hover:bg-(--bg-secondary) rounded"
                 >
                   <div>
-                    <p className="font-medium text-gray-900">{student.name}</p>
-                    <p className="text-sm text-gray-600">
+                    <p className="font-medium text-(--text-primary)">
+                      {student.name}
+                    </p>
+                    <p className="text-sm text-(--text-tertiary)">
                       {student.activities} atividades
                     </p>
                   </div>
@@ -497,7 +511,7 @@ export default function ReportsManager({
             value={data.overall.attendanceRate}
             icon={Calendar}
             trend={data.overall.trend}
-            color="text-blue-600"
+            color="text-(--primary-color)"
           />
           <StatCard
             title="Faltas"
@@ -509,33 +523,35 @@ export default function ReportsManager({
             title="Atrasos"
             value={data.overall.late}
             icon={Clock}
-            color="text-orange-600"
+            color="text-(--warning-color)"
           />
           <StatCard
             title="Tendência"
             value={data.overall.trend}
             icon={TrendingUp}
-            color="text-green-600"
+            color="text-(--success-color)"
           />
         </div>
 
-        <div className="p-4 rounded-xl border border-gray-300 bg-white">
-          <h4 className="font-bold mb-4 text-gray-900">
+        <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+          <h4 className="font-bold mb-4 text-(--text-primary)">
             Presença por Dia da Semana
           </h4>
           <div className="h-48 flex items-end gap-4">
             {data.byDay.map((day, index) => (
               <div key={index} className="flex-1 flex flex-col items-center">
-                <div className="relative w-12 h-40 bg-gray-100 rounded-lg overflow-hidden">
+                <div className="relative w-12 h-40 bg-(--bg-accent) rounded-lg overflow-hidden">
                   <div
                     className="absolute bottom-0 w-full bg-linear-to-t from-blue-500 to-blue-300 transition-all"
                     style={{ height: `${parseInt(day.attendance)}%` }}
                   />
                 </div>
-                <span className="mt-2 font-medium text-gray-900">
+                <span className="mt-2 font-medium text-(--text-primary)">
                   {day.day}
                 </span>
-                <span className="text-sm text-gray-600">{day.attendance}</span>
+                <span className="text-sm text-(--text-tertiary)">
+                  {day.attendance}
+                </span>
               </div>
             ))}
           </div>
@@ -568,21 +584,21 @@ export default function ReportsManager({
       <div
         className={`${
           mode === "modal"
-            ? "bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden"
-            : "bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full"
+            ? "bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden"
+            : "bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) overflow-hidden w-full"
         }`}
       >
         {/* Header */}
-        <div className="p-6 border-b border-gray-300 flex items-center justify-between">
+        <div className="p-6 border-b border-(--border-color) flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-blue-100">
-              <BarChart3 className="w-6 h-6 text-blue-600" />
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-(--bg-accent)">
+              <BarChart3 className="w-6 h-6 text-(--primary-color)" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">
+              <h2 className="text-2xl font-bold text-(--text-primary)">
                 Relatórios com IA
               </h2>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-(--text-tertiary)">
                 Análise detalhada de desempenho
               </p>
             </div>
@@ -590,24 +606,24 @@ export default function ReportsManager({
           {mode === "modal" && (
             <button
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-lg transition"
+              className="p-2 hover:bg-(--bg-accent) rounded-lg transition"
             >
-              <X className="w-5 h-5 text-gray-600" />
+              <X className="w-5 h-5 text-(--text-tertiary)" />
             </button>
           )}
         </div>
 
         {/* Controls */}
-        <div className="p-4 border-b border-gray-300 bg-gray-50">
+        <div className="p-4 border-b border-(--border-color) bg-(--bg-secondary)">
           <div className="flex flex-wrap gap-4 items-center justify-between">
             <div className="flex flex-wrap gap-3">
               {/* Tipo de Relatório */}
               <div className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-gray-600" />
+                <Eye className="w-4 h-4 text-(--text-tertiary)" />
                 <select
                   value={reportType}
                   onChange={(e) => setReportType(e.target.value as ReportType)}
-                  className="px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-3 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary) focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {reportTypes.map((type) => {
                     const Icon = type.icon;
@@ -626,11 +642,11 @@ export default function ReportsManager({
 
               {/* Período */}
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-gray-600" />
+                <Calendar className="w-4 h-4 text-(--text-tertiary)" />
                 <select
                   value={timeRange}
                   onChange={(e) => setTimeRange(e.target.value as TimeRange)}
-                  className="px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-3 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary) focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {timeRanges.map((range) => (
                     <option key={range.value} value={range.value}>
@@ -642,11 +658,11 @@ export default function ReportsManager({
 
               {/* Turma */}
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-gray-600" />
+                <BookOpen className="w-4 h-4 text-(--text-tertiary)" />
                 <select
                   value={selectedClass}
                   onChange={(e) => setSelectedClass(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-3 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary) focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {classes.map((cls) => (
                     <option key={cls.id} value={cls.id}>
@@ -659,7 +675,7 @@ export default function ReportsManager({
               {/* Botão Filtros */}
               <button
                 onClick={() => setShowFilters(!showFilters)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition ${showFilters ? "bg-blue-100 text-blue-700" : "bg-white text-gray-700 hover:bg-gray-100"}`}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg transition ${showFilters ? "bg-(--bg-accent) text-blue-700" : "bg-(--card-bg) text-(--text-secondary) hover:bg-(--bg-accent)"}`}
               >
                 <FilterIcon className="w-4 h-4" />
                 Filtros
@@ -670,46 +686,46 @@ export default function ReportsManager({
             <div className="flex items-center gap-2">
               <button
                 onClick={handleRefresh}
-                className="p-2 hover:bg-gray-100 rounded-lg transition text-gray-600"
+                className="p-2 hover:bg-(--bg-accent) rounded-lg transition text-(--text-tertiary)"
                 title="Atualizar"
               >
                 <RefreshCw className="w-5 h-5" />
               </button>
               <button
                 onClick={handlePrint}
-                className="p-2 hover:bg-gray-100 rounded-lg transition text-gray-600"
+                className="p-2 hover:bg-(--bg-accent) rounded-lg transition text-(--text-tertiary)"
                 title="Imprimir"
               >
                 <Printer className="w-5 h-5" />
               </button>
               <button
                 onClick={handleShare}
-                className="p-2 hover:bg-gray-100 rounded-lg transition text-gray-600"
+                className="p-2 hover:bg-(--bg-accent) rounded-lg transition text-(--text-tertiary)"
                 title="Compartilhar"
               >
                 <Share2 className="w-5 h-5" />
               </button>
               <div className="relative">
-                <button className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">
+                <button className="flex items-center gap-2 px-4 py-2 rounded-lg bg-(--primary-color) text-white hover:bg-blue-700 transition">
                   <Download className="w-4 h-4" />
                   Exportar
                 </button>
-                <div className="absolute top-full right-0 mt-1 w-40 bg-white border border-gray-300 rounded-lg shadow-lg opacity-0 invisible hover:opacity-100 hover:visible transition-all z-10">
+                <div className="absolute top-full right-0 mt-1 w-40 bg-(--card-bg) border border-(--border-color) rounded-lg shadow-lg opacity-0 invisible hover:opacity-100 hover:visible transition-all z-10">
                   <button
                     onClick={() => handleExport("PDF")}
-                    className="w-full px-4 py-2 text-sm hover:bg-gray-50 text-left text-gray-900"
+                    className="w-full px-4 py-2 text-sm hover:bg-(--bg-secondary) text-left text-(--text-primary)"
                   >
                     PDF
                   </button>
                   <button
                     onClick={() => handleExport("Excel")}
-                    className="w-full px-4 py-2 text-sm hover:bg-gray-50 text-left text-gray-900"
+                    className="w-full px-4 py-2 text-sm hover:bg-(--bg-secondary) text-left text-(--text-primary)"
                   >
                     Excel
                   </button>
                   <button
                     onClick={() => handleExport("CSV")}
-                    className="w-full px-4 py-2 text-sm hover:bg-gray-50 text-left text-gray-900"
+                    className="w-full px-4 py-2 text-sm hover:bg-(--bg-secondary) text-left text-(--text-primary)"
                   >
                     CSV
                   </button>
@@ -720,42 +736,42 @@ export default function ReportsManager({
 
           {/* Filtros Avançados */}
           {showFilters && (
-            <div className="mt-4 p-4 bg-white border border-gray-300 rounded-lg">
+            <div className="mt-4 p-4 bg-(--card-bg) border border-(--border-color) rounded-lg">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1 text-gray-900">
+                  <label className="block text-sm font-medium mb-1 text-(--text-primary)">
                     Data Inicial
                   </label>
                   <input
                     type="date"
-                    className="w-full p-2 border border-gray-300 rounded-lg text-gray-900"
+                    className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary)"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1 text-gray-900">
+                  <label className="block text-sm font-medium mb-1 text-(--text-primary)">
                     Data Final
                   </label>
                   <input
                     type="date"
-                    className="w-full p-2 border border-gray-300 rounded-lg text-gray-900"
+                    className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary)"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1 text-gray-900">
+                  <label className="block text-sm font-medium mb-1 text-(--text-primary)">
                     Nota Mínima
                   </label>
                   <input
                     type="number"
                     min="0"
                     max="10"
-                    className="w-full p-2 border border-gray-300 rounded-lg text-gray-900"
+                    className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary)"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1 text-gray-900">
+                  <label className="block text-sm font-medium mb-1 text-(--text-primary)">
                     Status
                   </label>
-                  <select className="w-full p-2 border border-gray-300 rounded-lg text-gray-900">
+                  <select className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary)">
                     <option>Todos</option>
                     <option>Aprovados</option>
                     <option>Em Recuperação</option>
@@ -775,12 +791,12 @@ export default function ReportsManager({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-gray-300 flex justify-between items-center">
+        <div className="p-4 border-t border-(--border-color) flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-blue-100">
-              <BarChart3 className="w-4 h-4 text-blue-600" />
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-(--bg-accent)">
+              <BarChart3 className="w-4 h-4 text-(--primary-color)" />
             </div>
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-(--text-tertiary)">
               {reportType === "performance" &&
                 "Relatório gerado com base em dados de desempenho dos alunos"}
               {reportType === "engagement" &&
@@ -790,7 +806,7 @@ export default function ReportsManager({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-sm text-gray-600">
+          <div className="flex items-center gap-2 text-sm text-(--text-tertiary)">
             <Clock className="w-4 h-4" />
             Atualizado: {new Date().toLocaleDateString("pt-BR")}
           </div>

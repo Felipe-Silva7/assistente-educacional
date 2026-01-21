@@ -18,6 +18,7 @@ import TurmasPage from "../features/turmas/TurmasPage";
 import ActivitiesPage from "../features/activities/ActivitiesPage";
 import ProtectedRoute from "../app/ProtectedRoute";
 import { AuthProvider, useAuth } from "../app/AuthContext";
+import { ThemeProvider } from "../app/ThemeContext";
 
 // Wrappers para componentes com navegação
 function HomePageWrapper() {
@@ -107,68 +108,70 @@ function SettingsPageWrapper() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<HomePageWrapper />} />
-          <Route path="/login" element={<LoginPageWrapper />} />
-          <Route path="/register" element={<RegisterPageWrapper />} />
-          <Route
-            path="/forgot-password"
-            element={<ForgotPasswordPageWrapper />}
-          />
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<HomePageWrapper />} />
+            <Route path="/login" element={<LoginPageWrapper />} />
+            <Route path="/register" element={<RegisterPageWrapper />} />
+            <Route
+              path="/forgot-password"
+              element={<ForgotPasswordPageWrapper />}
+            />
 
-          {/* Rotas Protegidas - só acessa se estiver autenticado */}
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <DashboardWrapper />
-              </ProtectedRoute>
-            }
-          />
+            {/* Rotas Protegidas - só acessa se estiver autenticado */}
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <DashboardWrapper />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <ProfilePageWrapper />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <ProfilePageWrapper />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route
-            path="/settings"
-            element={
-              <ProtectedRoute>
-                <SettingsPageWrapper />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <SettingsPageWrapper />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route
-            path="/turmas"
-            element={
-              <ProtectedRoute>
-                <TurmasPage />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/turmas"
+              element={
+                <ProtectedRoute>
+                  <TurmasPage />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route
-            path="/activities"
-            element={
-              <ProtectedRoute>
-                <ActivitiesPage />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/activities"
+              element={
+                <ProtectedRoute>
+                  <ActivitiesPage />
+                </ProtectedRoute>
+              }
+            />
 
-          {/* Redireciona qualquer rota não encontrada para home */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            {/* Redireciona qualquer rota não encontrada para home */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 
