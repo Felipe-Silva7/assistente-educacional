@@ -53,6 +53,14 @@ export default function Dashboard({
   const [activeTab, setActiveTab] = useState<
     "overview" | "files" | "classes" | "activities" | "reports"
   >("overview");
+  const [selectedClassFilter, setSelectedClassFilter] = useState<string | null>(
+    null,
+  );
+
+  const handleClassClick = (className: string) => {
+    setSelectedClassFilter(className);
+    setActiveTab("activities");
+  };
 
   // Dados mockados
   const stats = [
@@ -142,6 +150,47 @@ export default function Dashboard({
       icon: Target,
     },
   ];
+
+  const [initialSuggestionData, setInitialSuggestionData] = useState<any>(null);
+
+  const handleSuggestionClick = (suggestion: any) => {
+    const title = suggestion.title.toLowerCase();
+    const description = suggestion.description;
+
+    // Parser simples para extrair tópico
+    // "Criar slides sobre frações" -> topic: "frações"
+    let topic = "";
+    if (title.includes("sobre ")) {
+      topic = title.split("sobre ")[1];
+    } else if (title.includes("de ")) {
+      topic = title.split("de ")[1];
+    }
+
+    if (title.includes("slides")) {
+      setInitialSuggestionData({
+        title: suggestion.title, // Use title as presentation title
+        topic: topic,
+        subject: "", // Could try to infer from description but keep empty for now
+      });
+      setShowCreateSlides(true);
+    } else if (title.includes("plano de aula")) {
+      setInitialSuggestionData({
+        title: `Aula sobre ${topic || "Novo Tópico"}`,
+        topic: topic,
+      });
+      setShowCreateLesson(true);
+    } else if (
+      title.includes("exercícios") ||
+      title.includes("atividade") ||
+      title.includes("análise")
+    ) {
+      setInitialSuggestionData({
+        title: suggestion.title,
+        description: `Gere uma atividade baseada em: ${description}`,
+      });
+      setShowAICreator(true);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-(--bg-secondary)">
@@ -352,7 +401,8 @@ export default function Dashboard({
                     {aiSuggestions.map((suggestion, index) => (
                       <div
                         key={index}
-                        className="p-4 rounded-lg hover:shadow-sm transition cursor-pointer bg-(--bg-secondary)"
+                        onClick={() => handleSuggestionClick(suggestion)}
+                        className="p-4 rounded-lg hover:shadow-sm transition cursor-pointer bg-(--bg-secondary) hover:bg-(--bg-accent)"
                       >
                         <div className="flex items-start gap-3">
                           <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-(--bg-accent)">
@@ -466,6 +516,7 @@ export default function Dashboard({
                 {recentClasses.map((classItem, index) => (
                   <div
                     key={index}
+                    onClick={() => handleClassClick(classItem.name)}
                     className="p-5 rounded-xl cursor-pointer hover:shadow-md transition border-2"
                     style={{
                       borderColor: classItem.color,
@@ -591,10 +642,14 @@ export default function Dashboard({
         )}
 
         {/* Classes Tab Content */}
-        {activeTab === "classes" && <ClassesManager />}
+        {activeTab === "classes" && (
+          <ClassesManager onClassClick={handleClassClick} />
+        )}
 
         {/* Activities Tab Content */}
-        {activeTab === "activities" && <ActivitiesManager />}
+        {activeTab === "activities" && (
+          <ActivitiesManager initialFilter={selectedClassFilter} />
+        )}
 
         {/* Reports Tab Content */}
         {activeTab === "reports" && <ReportsManager mode="tab" />}
@@ -616,31 +671,46 @@ export default function Dashboard({
 
       {showAICreator && (
         <AIActivityCreator
-          onClose={() => setShowAICreator(false)}
+          initialData={initialSuggestionData}
+          onClose={() => {
+            setShowAICreator(false);
+            setInitialSuggestionData(null);
+          }}
           onSave={(activity: any) => {
             console.log("Atividade com IA criada:", activity);
             setShowAICreator(false);
+            setInitialSuggestionData(null);
           }}
         />
       )}
 
       {showCreateSlides && (
         <CreateSlidesAI
-          onClose={() => setShowCreateSlides(false)}
+          initialData={initialSuggestionData}
+          onClose={() => {
+            setShowCreateSlides(false);
+            setInitialSuggestionData(null);
+          }}
           onSave={(slides) => {
             console.log("Slides salvos:", slides);
             setShowCreateSlides(false);
+            setInitialSuggestionData(null);
           }}
         />
       )}
 
       {showCreateLesson && (
         <CreateLessonAI
-          onClose={() => setShowCreateLesson(false)}
+          initialData={initialSuggestionData}
+          onClose={() => {
+            setShowCreateLesson(false);
+            setInitialSuggestionData(null);
+          }}
           onSave={(lesson) => {
             console.log("Aula salva:", lesson);
             // Aqui você pode implementar a lógica para salvar a aula
             setShowCreateLesson(false);
+            setInitialSuggestionData(null);
           }}
         />
       )}

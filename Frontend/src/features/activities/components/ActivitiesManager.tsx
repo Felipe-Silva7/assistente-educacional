@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Plus,
   Search,
@@ -9,7 +9,9 @@ import {
   FileText,
   X,
   BookOpen,
+  ClipboardCheck,
 } from "lucide-react";
+import ActivityCheckIn from "./ActivityCheckIn";
 
 interface ActivityData {
   id: string;
@@ -29,7 +31,13 @@ const CLASSES_BY_SCHOOL: Record<string, string[]> = {
   "Escola Criativa": ["1º EM A", "2º EM B"],
 };
 
-export default function ActivitiesManager() {
+interface ActivitiesManagerProps {
+  initialFilter?: string | null;
+}
+
+export default function ActivitiesManager({
+  initialFilter,
+}: ActivitiesManagerProps) {
   const [activities, setActivities] = useState<ActivityData[]>([
     {
       id: "1",
@@ -53,11 +61,28 @@ export default function ActivitiesManager() {
     },
   ]);
 
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(initialFilter || "");
+
+  // Update effect to sync input if initialFilter changes externally (optional but good)
+  // But more importantly, if initialFilter is provided on mount, it's set in state which is good.
+  // If the user navigates away and back, and the filter changes, we might want this effect:
+  // useEffect(() => { if (initialFilter) setSearchTerm(initialFilter); }, [initialFilter]);
+  // I will add the effect import and use it.
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<ActivityData | null>(
     null,
   );
+  const [viewingActivity, setViewingActivity] = useState<ActivityData | null>(
+    null,
+  );
+  const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialFilter) {
+      setSearchTerm(initialFilter);
+    }
+  }, [initialFilter]);
 
   // Form State
   const [formData, setFormData] = useState<{
@@ -262,7 +287,10 @@ export default function ActivitiesManager() {
                 </div>
 
                 <div className="mt-6 flex justify-end">
-                  <button className="text-sm font-medium text-orange-600 hover:text-orange-700 hover:underline flex items-center gap-1">
+                  <button
+                    onClick={() => setViewingActivity(activity)}
+                    className="text-sm font-medium text-orange-600 hover:text-orange-700 hover:underline flex items-center gap-1"
+                  >
                     Ver Detalhes <MoreVertical className="w-4 h-4" />
                   </button>
                 </div>
@@ -286,9 +314,125 @@ export default function ActivitiesManager() {
         )}
       </div>
 
+      {/* Modal - View Activity Details */}
+      {viewingActivity && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+          <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
+            <div
+              className="px-6 py-4 border-b flex justify-between items-center shrink-0"
+              style={{ borderColor: "var(--border-color)" }}
+            >
+              <h3 className="text-lg font-semibold text-(--text-primary)">
+                Detalhes da Atividade
+              </h3>
+              <button
+                onClick={() => setViewingActivity(null)}
+                className="text-(--text-tertiary) hover:text-(--text-secondary)"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6 overflow-y-auto flex-1">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-(--text-primary) mb-1">
+                    {viewingActivity.title}
+                  </h2>
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-semibold inline-block ${getTypeColor(
+                      viewingActivity.type,
+                    )}`}
+                  >
+                    {getTypeLabel(viewingActivity.type)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-(--bg-secondary) p-4 rounded-lg">
+                  <span className="text-xs text-(--text-tertiary) uppercase font-bold block mb-1">
+                    Matéria
+                  </span>
+                  <span className="text-(--text-primary) font-medium">
+                    {viewingActivity.subject}
+                  </span>
+                </div>
+                <div className="bg-(--bg-secondary) p-4 rounded-lg">
+                  <span className="text-xs text-(--text-tertiary) uppercase font-bold block mb-1">
+                    Data de Entrega
+                  </span>
+                  <span className="text-(--text-primary) font-medium flex items-center gap-2">
+                    <Calendar className="w-4 h-4" />
+                    {viewingActivity.dueDate}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <button
+                  onClick={() => setIsCheckInModalOpen(true)}
+                  className="w-full flex items-center justify-center gap-2 p-3 text-white rounded-lg shadow-md transition-all font-bold hover:opacity-90 active:scale-95"
+                  style={{ backgroundColor: "var(--success-color)" }}
+                >
+                  <ClipboardCheck className="w-5 h-5" />
+                  Check-in de Alunos
+                </button>
+
+                <div className="flex items-center gap-3 p-3 border border-(--border-color) rounded-lg">
+                  <div className="w-10 h-10 rounded-full bg-(--bg-accent) flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5 text-(--text-secondary)" />
+                  </div>
+                  <div>
+                    <span className="text-xs text-(--text-tertiary) block">
+                      Escola
+                    </span>
+                    <span className="text-(--text-primary) font-medium">
+                      {viewingActivity.school}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-3 border border-(--border-color) rounded-lg">
+                  <div className="w-10 h-10 rounded-full bg-(--bg-accent) flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5 text-(--text-secondary)" />
+                  </div>
+                  <div>
+                    <span className="text-xs text-(--text-tertiary) block">
+                      Turma
+                    </span>
+                    <span className="text-(--text-primary) font-medium">
+                      {viewingActivity.class}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 bg-(--bg-secondary) flex justify-end gap-3 shrink-0">
+              <button
+                onClick={() => setViewingActivity(null)}
+                className="px-4 py-2 text-(--text-secondary) font-medium hover:bg-(--bg-accent) rounded-lg transition"
+              >
+                Fechar
+              </button>
+              <button
+                onClick={() => {
+                  handleOpenModal(viewingActivity);
+                  setViewingActivity(null);
+                }}
+                className="px-4 py-2 text-white font-medium rounded-lg transition hover:bg-orange-700 bg-orange-600"
+              >
+                Editar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal - Create/Edit Activity */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
           <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
             <div
               className="px-6 py-4 border-b flex justify-between items-center shrink-0"
@@ -443,6 +587,19 @@ export default function ActivitiesManager() {
                 Salvar Atividade
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Modal - Activity Check-In */}
+      {isCheckInModalOpen && viewingActivity && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+          <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-2xl h-[80vh] overflow-hidden animate-in fade-in zoom-in duration-200">
+            <ActivityCheckIn
+              activityId={viewingActivity.id}
+              activityTitle={viewingActivity.title}
+              className={viewingActivity.class}
+              onClose={() => setIsCheckInModalOpen(false)}
+            />
           </div>
         </div>
       )}
