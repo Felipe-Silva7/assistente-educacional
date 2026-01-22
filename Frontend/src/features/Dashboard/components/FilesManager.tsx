@@ -11,6 +11,8 @@ import {
   Presentation,
   FileVideo,
   FileImage,
+  Check,
+  X,
 } from "lucide-react";
 import UploadFileModal from "./files/UploadFileModal";
 
@@ -18,6 +20,8 @@ export default function FilesManager() {
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [editingFileId, setEditingFileId] = useState<string | null>(null);
+  const [newFileName, setNewFileName] = useState("");
 
   // Dados mockados
   const [files, setFiles] = useState([
@@ -133,9 +137,25 @@ export default function FilesManager() {
     alert(`Download iniciado: ${fileName}`);
   };
 
-  const handleEditFile = (fileName: string) => {
-    console.log("Editando arquivo:", fileName);
-    alert(`Editar: ${fileName}`);
+  const handleEditFile = (file: any) => {
+    setEditingFileId(file.id);
+    setNewFileName(file.name);
+  };
+
+  const handleSaveRename = () => {
+    if (!editingFileId) return;
+    setFiles(
+      files.map((f) =>
+        f.id === editingFileId ? { ...f, name: newFileName } : f,
+      ),
+    );
+    setEditingFileId(null);
+    setNewFileName("");
+  };
+
+  const handleCancelRename = () => {
+    setEditingFileId(null);
+    setNewFileName("");
   };
 
   const handleDeleteFile = (fileName: string) => {
@@ -245,25 +265,37 @@ export default function FilesManager() {
                   />
                 </td>
                 <td className="py-3 px-6">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: `${file.color}20` }}
-                    >
-                      <file.icon
-                        className="w-5 h-5"
-                        style={{ color: file.color }}
+                  {editingFileId === file.id ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={newFileName}
+                        onChange={(e) => setNewFileName(e.target.value)}
+                        className="px-2 py-1 border rounded bg-(--input-bg) text-(--text-primary) w-full"
+                        autoFocus
                       />
                     </div>
-                    <div>
-                      <p className="font-medium text-(--text-primary)">
-                        {file.name}
-                      </p>
-                      <p className="text-xs text-(--text-tertiary)">
-                        Arquivo .{file.type}
-                      </p>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: `${file.color}20` }}
+                      >
+                        <file.icon
+                          className="w-5 h-5"
+                          style={{ color: file.color }}
+                        />
+                      </div>
+                      <div>
+                        <p className="font-medium text-(--text-primary)">
+                          {file.name}
+                        </p>
+                        <p className="text-xs text-(--text-tertiary)">
+                          Arquivo .{file.type}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </td>
                 <td className="py-3 px-6">
                   <span className="px-3 py-1 rounded-full text-xs font-medium bg-(--bg-secondary) text-(--text-tertiary)">
@@ -278,27 +310,48 @@ export default function FilesManager() {
                 </td>
                 <td className="py-3 px-6">
                   <div className="flex items-center justify-end gap-2">
-                    <button
-                      onClick={() => handleDownloadFile(file.name)}
-                      className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
-                      title="Download"
-                    >
-                      <Download className="w-4 h-4 text-(--text-tertiary)" />
-                    </button>
-                    <button
-                      onClick={() => handleEditFile(file.name)}
-                      className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
-                      title="Editar"
-                    >
-                      <Edit className="w-4 h-4 text-(--text-tertiary)" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteFile(file.name)}
-                      className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
-                      title="Deletar"
-                    >
-                      <Trash2 className="w-4 h-4 text-(--text-tertiary)" />
-                    </button>
+                    {editingFileId === file.id ? (
+                      <>
+                        <button
+                          onClick={handleSaveRename}
+                          className="p-2 hover:bg-green-100 text-green-600 rounded-lg transition"
+                          title="Salvar"
+                        >
+                          <Check className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={handleCancelRename}
+                          className="p-2 hover:bg-red-100 text-red-600 rounded-lg transition"
+                          title="Cancelar"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => handleDownloadFile(file.name)}
+                          className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
+                          title="Download"
+                        >
+                          <Download className="w-4 h-4 text-(--text-tertiary)" />
+                        </button>
+                        <button
+                          onClick={() => handleEditFile(file)}
+                          className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
+                          title="Editar"
+                        >
+                          <Edit className="w-4 h-4 text-(--text-tertiary)" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteFile(file.name)}
+                          className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
+                          title="Deletar"
+                        >
+                          <Trash2 className="w-4 h-4 text-(--text-tertiary)" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>

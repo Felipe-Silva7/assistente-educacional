@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   X,
   Sparkles,
@@ -12,11 +12,16 @@ import {
 interface AIActivityCreatorProps {
   onClose: () => void;
   onSave?: (activity: any) => void;
+  initialData?: {
+    title?: string;
+    description?: string;
+  };
 }
 
 export default function AIActivityCreator({
   onClose,
   onSave,
+  initialData,
 }: AIActivityCreatorProps) {
   const [loading, setLoading] = useState(false);
   const [generated, setGenerated] = useState(false);
@@ -28,6 +33,14 @@ export default function AIActivityCreator({
     dueDate: "",
     description: "",
   });
+
+  // Effect to apply initialData
+  // Effect to apply initialData
+  useEffect(() => {
+    if (initialData) {
+      setFormData((prev) => ({ ...prev, ...initialData }));
+    }
+  }, [initialData]);
 
   const classes = ["9º Ano A", "8º Ano B", "7º Ano C", "9º Ano B"];
   const types = [

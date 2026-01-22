@@ -100,6 +100,103 @@ async def generate_lesson_endpoint(body: GenerateLessonRequest, background_tasks
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# 1. IMPORTE O MÓDULO DE GERAÇÃO DE SLIDES (você vai criar este arquivo)
+from app.rag.CreateSlidesAI import CreateSlidesAI, SlidesRequest  # <-- novo import
+
+# 2. MODELO DE REQUEST PARA SLIDES
+class GenerateSlidesRequest(BaseModel):
+    title: str
+    subject: str
+    topic: str
+    audience: str = "Estudantes"
+    slide_style: str = Field(default="educational", alias="slideStyle")
+    color_scheme: str = Field(default="blue", alias="colorScheme")
+    slide_count: str = Field(default="15", alias="slideCount")
+    include_images: bool = Field(default=True, alias="includeImages")
+    include_diagrams: bool = Field(default=True, alias="includeDiagrams")
+    include_examples: bool = Field(default=True, alias="includeExamples")
+    include_summary: bool = Field(default=True, alias="includeSummary")
+    custom_instructions: Optional[str] = Field(default=None, alias="customInstructions")
+
+    class Config:
+        allow_population_by_field_name = True
+
+# 3. HELPER PARA NORMALIZAR RESPOSTA N8N (slides)
+def _normalize_slides_response(raw: dict) -> dict:
+    """
+    Normaliza a resposta do N8N para sempre incluir 'apresentacao'
+    """
+    if not isinstance(raw, dict):
+        return {"apresentacao": None, "raw": raw}
+
+    data = raw.get("data")
+    apresentacao = None
+
+    # Formatos comuns retornados pelo N8N
+    if isinstance(data, dict) and "apresentacao" in data:
+        apresentacao = data.get("apresentacao")
+    elif "apresentacao" in raw:
+        apresentacao = raw.get("apresentacao")
+    elif isinstance(data, dict):
+        # Fallbacks
+        apresentacao = data.get("result") or data.get("slides") or data.get("presentation")
+
+    return {"apresentacao": apresentacao, "raw": raw}
+
+# 4. ENDPOINT PARA GERAR SLIDES
+@app.post("/generate-slides")
+async def generate_slides_endpoint(body: GenerateSlidesRequest, background_tasks: BackgroundTasks):
+    """
+    Gera apresentação de slides usando IA
+    
+    - **title**: Título da apresentação
+    - **subject**: Matéria/Área (ex: Matemática, Português)
+    - **topic**: Tópico principal (ex: Equações de 1º grau)
+    - **audience**: Público-alvo (Estudantes, Professores, etc)
+    - **slideStyle**: Estilo visual (modern, minimal, corporate, educational, creative)
+    - **colorScheme**: Esquema de cores (blue, green, purple, red, dark)
+    - **slideCount**: Quantidade de slides (10-30)
+    - **includeImages**: Incluir sugestões de imagens
+    - **includeDiagrams**: Incluir diagramas
+    - **includeExamples**: Incluir exemplos práticos
+    - **includeSummary**: Incluir slide de resumo final
+    - **customInstructions**: Instruções personalizadas opcionais
+    """
+    try:
+        generator = CreateSlidesAI()  # usa webhook_url padrão
+        slides_req = SlidesRequest(**body.dict())
+
+        # Geração síncrona para o frontend receber apresentacao
+        result = generator.generate_slides(slides_req)
+        normalized = _normalize_slides_response(result)
+
+        # Validação básica
+        if not normalized.get("apresentacao"):
+            raise HTTPException(
+                status_code=500, 
+                detail="N8N não retornou estrutura de apresentação válida"
+            )
+
+        return {
+            "success": True,
+            "data": normalized,  # sempre inclui 'apresentacao'
+            "metadata": {
+                "timestamp": datetime.utcnow().isoformat() + "Z",
+                "slide_count": len(normalized["apresentacao"].get("slides", [])),
+                "style": body.slide_style,
+                "color_scheme": body.color_scheme
+            }
+        }
+    except TimeoutError as e:
+        raise HTTPException(status_code=504, detail=f"Timeout ao gerar slides: {str(e)}")
+    except ConnectionError as e:
+        raise HTTPException(status_code=503, detail=f"Erro de conexão com N8N: {str(e)}")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro interno: {str(e)}")
+
+
 @app.get("/")
 def root():
     return {

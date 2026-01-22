@@ -21,6 +21,11 @@ import {
 interface CreateLessonAIProps {
   onClose?: () => void;
   onSave?: (lesson: any) => void;
+  initialData?: {
+    topic?: string;
+    subject?: string;
+    grade?: string;
+  };
 }
 
 type LessonType =
@@ -35,6 +40,7 @@ type Duration = "45" | "60" | "90" | "120";
 export default function CreateLessonAI({
   onClose,
   onSave,
+  initialData,
 }: CreateLessonAIProps) {
   const [step, setStep] = useState<"form" | "loading" | "result" | "error">(
     "form",
@@ -61,6 +67,7 @@ export default function CreateLessonAI({
     customInstructions: "",
   });
 
+  // Effect to apply initialData
   const gradeOptions = [
     "6º Ano",
     "7º Ano",
@@ -70,6 +77,7 @@ export default function CreateLessonAI({
     "2º EM",
     "3º EM",
   ];
+
   const subjectOptions = [
     "Matemática",
     "Português",
@@ -83,6 +91,7 @@ export default function CreateLessonAI({
     "Artes",
     "Educação Física",
   ];
+
   const lessonTypeOptions = [
     { value: "expository", label: "Expositiva", icon: FileText },
     { value: "discussion", label: "Discussão", icon: Users },
@@ -94,6 +103,16 @@ export default function CreateLessonAI({
   const handleChange = (field: string, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
+
+  // Effect to apply initialData
+  React.useEffect(() => {
+    if (initialData) {
+      setFormData((prev) => ({
+        ...prev,
+        ...initialData,
+      }));
+    }
+  }, [initialData]);
 
   const handleGenerateLesson = async () => {
     setStep("loading");

@@ -11,6 +11,7 @@ import {
   Calendar,
   X,
 } from "lucide-react";
+import StudentsManager from "./StudentsManager";
 
 interface ClassData {
   id: string;
@@ -32,7 +33,11 @@ const COLORS = [
   "#f06292", // Pink
 ];
 
-export default function ClassesManager() {
+interface ClassesManagerProps {
+  onClassClick?: (className: string) => void;
+}
+
+export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
   const [classes, setClasses] = useState<ClassData[]>([
     {
       id: "1",
@@ -62,6 +67,9 @@ export default function ClassesManager() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isStudentsModalOpen, setIsStudentsModalOpen] = useState(false);
+  const [selectedClassForStudents, setSelectedClassForStudents] =
+    useState<ClassData | null>(null);
   const [editingclass, setEditingClass] = useState<ClassData | null>(null);
 
   // Form State
@@ -173,7 +181,8 @@ export default function ClassesManager() {
           {filteredClasses.map((cls) => (
             <div
               key={cls.id}
-              className="bg-(--card-bg) rounded-xl shadow-sm border overflow-hidden hover:shadow-md transition group"
+              onClick={() => onClassClick && onClassClick(cls.name)}
+              className="bg-(--card-bg) rounded-xl shadow-sm border overflow-hidden hover:shadow-md transition group cursor-pointer"
               style={{ borderColor: "var(--border-color)" }}
             >
               <div className="h-2" style={{ backgroundColor: cls.color }}></div>
@@ -195,13 +204,19 @@ export default function ClassesManager() {
                   </div>
                   <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
                     <button
-                      onClick={() => handleOpenModal(cls)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenModal(cls);
+                      }}
                       className="p-2 hover:bg-(--bg-accent) rounded-full transition"
                     >
                       <Edit className="w-4 h-4 text-(--text-tertiary)" />
                     </button>
                     <button
-                      onClick={() => handleDelete(cls.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(cls.id);
+                      }}
                       className="p-2 hover:bg-red-50 rounded-full transition"
                     >
                       <Trash2 className="w-4 h-4 text-red-500" />
@@ -221,14 +236,29 @@ export default function ClassesManager() {
                 </div>
 
                 <div
-                  className="mt-6 pt-4 border-t flex justify-end"
+                  className="mt-6 pt-4 border-t flex justify-between items-center"
                   style={{ borderColor: "var(--border-color)" }}
                 >
                   <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedClassForStudents(cls);
+                      setIsStudentsModalOpen(true);
+                    }}
+                    className="text-sm font-medium hover:bg-(--bg-accent) px-3 py-1.5 rounded-lg transition flex items-center gap-2"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    <Users className="w-4 h-4" /> Alunos
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onClassClick && onClassClick(cls.name);
+                    }}
                     className="text-sm font-medium hover:underline flex items-center gap-1"
                     style={{ color: cls.color }}
                   >
-                    Ver Detalhes <MoreVertical className="w-4 h-4" />
+                    Ver Atividades <MoreVertical className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -253,7 +283,7 @@ export default function ClassesManager() {
 
       {/* Modal - Create/Edit Class */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
           <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
             <div
               className="px-6 py-4 border-b flex justify-between items-center"
@@ -371,6 +401,21 @@ export default function ClassesManager() {
                 Salvar
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Modal - Manage Students */}
+      {isStudentsModalOpen && selectedClassForStudents && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+          <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-2xl h-[80vh] overflow-hidden animate-in fade-in zoom-in duration-200">
+            <StudentsManager
+              className={selectedClassForStudents.name}
+              classId={selectedClassForStudents.id}
+              onClose={() => {
+                setIsStudentsModalOpen(false);
+                setSelectedClassForStudents(null);
+              }}
+            />
           </div>
         </div>
       )}

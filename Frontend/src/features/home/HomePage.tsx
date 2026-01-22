@@ -324,9 +324,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               </div>
               <div className="flex-1 text-center md:text-left">
                 <h3
-                  className="text-2xl font-semibold mb-2"
-                  style={{ color: "#202124" }}
-                >
+                  className="text-2xl font-semibold mb-2  text-(--text-primary)">
                   Economize até 70% do seu tempo
                 </h3>
                 <p className="text-lg text-(--text-secondary)">

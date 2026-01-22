@@ -96,7 +96,7 @@ export default function ProfileMenu({
       >
         <div
           className="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-sm"
-          style={{ backgroundColor: "#1967d2" }}
+          style={{ backgroundColor: "var(--primary-color)" }}
         >
           {getInitials()}
         </div>
@@ -115,7 +115,7 @@ export default function ProfileMenu({
             <div className="flex items-center gap-3">
               <div
                 className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg"
-                style={{ backgroundColor: "#1967d2" }}
+                style={{ backgroundColor: "var(--primary-color)" }}
               >
                 {getInitials()}
               </div>
@@ -187,10 +187,7 @@ export default function ProfileMenu({
               </div>
             </button>
 
-            <div
-              className="my-2 h-px"
-              style={{ backgroundColor: "#e0e0e0" }}
-            ></div>
+            <div className="my-2 h-px bg-(--border-color)"></div>
 
             <button
               onClick={() => {
@@ -210,18 +207,15 @@ export default function ProfileMenu({
               </div>
             </button>
 
-            <div
-              className="my-2 h-px"
-              style={{ backgroundColor: "#e0e0e0" }}
-            ></div>
+            <div className="my-2 h-px bg-(--border-color)"></div>
 
             <button
               onClick={handleLogout}
-              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-red-50 transition text-left"
+              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-red-50 dark:hover:bg-red-900/20 transition text-left"
             >
-              <LogOut className="w-5 h-5" style={{ color: "#d93025" }} />
+              <LogOut className="w-5 h-5 text-(--danger-color)" />
               <div>
-                <p className="font-medium text-sm" style={{ color: "#d93025" }}>
+                <p className="font-medium text-sm text-(--danger-color)">
                   Sair
                 </p>
                 <p className="text-xs text-(--text-tertiary)">
