@@ -17,24 +17,188 @@ import {
   Settings,
   Lightbulb,
   Eye,
+  Circle,
+  Square,
+  Triangle,
+  Star,
+  Zap,
 } from "lucide-react";
 
-// Componente básico de renderização de slides
-const SlideRenderer = ({ slide, primaryColor, bgColor }) => {
+// Componente de renderização de slides com estilos diferentes
+const SlideRenderer = ({ slide, primaryColor, bgColor, slideStyle }) => {
+  // Estilos específicos por tipo de apresentação
+  const getStyleConfig = () => {
+    switch(slideStyle) {
+      case 'modern':
+        return {
+          titleSize: 'text-5xl',
+          contentSize: 'text-xl',
+          spacing: 'space-y-4',
+          padding: 'p-12',
+          bulletIcon: <Zap className="w-5 h-5" />,
+          gradient: true,
+          shadow: true,
+          borderRadius: 'rounded-2xl',
+          fontWeight: 'font-black',
+        };
+      case 'minimal':
+        return {
+          titleSize: 'text-4xl',
+          contentSize: 'text-lg',
+          spacing: 'space-y-6',
+          padding: 'p-16',
+          bulletIcon: <Circle className="w-3 h-3" />,
+          gradient: false,
+          shadow: false,
+          borderRadius: 'rounded-none',
+          fontWeight: 'font-light',
+        };
+      case 'corporate':
+        return {
+          titleSize: 'text-4xl',
+          contentSize: 'text-lg',
+          spacing: 'space-y-3',
+          padding: 'p-10',
+          bulletIcon: <Square className="w-4 h-4 fill-current" />,
+          gradient: false,
+          shadow: false,
+          borderRadius: 'rounded-lg',
+          fontWeight: 'font-semibold',
+        };
+      case 'educational':
+        return {
+          titleSize: 'text-4xl',
+          contentSize: 'text-xl',
+          spacing: 'space-y-4',
+          padding: 'p-10',
+          bulletIcon: <Star className="w-5 h-5" />,
+          gradient: false,
+          shadow: true,
+          borderRadius: 'rounded-xl',
+          fontWeight: 'font-bold',
+        };
+      case 'creative':
+        return {
+          titleSize: 'text-5xl',
+          contentSize: 'text-xl',
+          spacing: 'space-y-5',
+          padding: 'p-12',
+          bulletIcon: <Triangle className="w-5 h-5 fill-current" />,
+          gradient: true,
+          shadow: true,
+          borderRadius: 'rounded-3xl',
+          fontWeight: 'font-extrabold',
+        };
+      default:
+        return {
+          titleSize: 'text-4xl',
+          contentSize: 'text-lg',
+          spacing: 'space-y-4',
+          padding: 'p-10',
+          bulletIcon: <Circle className="w-4 h-4" />,
+          gradient: false,
+          shadow: false,
+          borderRadius: 'rounded-lg',
+          fontWeight: 'font-bold',
+        };
+    }
+  };
+
+  const config = getStyleConfig();
+
+  // Background especial para cada estilo
+  const getBackground = () => {
+    if (config.gradient && slideStyle === 'modern') {
+      return {
+        background: `linear-gradient(135deg, ${bgColor} 0%, ${primaryColor}15 100%)`,
+      };
+    }
+    if (config.gradient && slideStyle === 'creative') {
+      return {
+        background: `radial-gradient(circle at top right, ${primaryColor}20 0%, ${bgColor} 60%)`,
+      };
+    }
+    return { backgroundColor: bgColor };
+  };
+
+  // Decorações específicas por estilo
+  const renderDecorations = () => {
+    if (slideStyle === 'modern') {
+      return (
+        <>
+          <div 
+            className="absolute top-0 right-0 w-64 h-64 rounded-full blur-3xl opacity-20"
+            style={{ backgroundColor: primaryColor }}
+          />
+          <div 
+            className="absolute bottom-0 left-0 w-48 h-48 rounded-full blur-3xl opacity-10"
+            style={{ backgroundColor: primaryColor }}
+          />
+        </>
+      );
+    }
+    if (slideStyle === 'creative') {
+      return (
+        <>
+          <div className="absolute top-10 right-10">
+            <div className="w-20 h-20 rotate-45" style={{ backgroundColor: `${primaryColor}30`, borderRadius: '20%' }} />
+          </div>
+          <div className="absolute bottom-10 left-10">
+            <div className="w-16 h-16 rounded-full" style={{ backgroundColor: `${primaryColor}20` }} />
+          </div>
+        </>
+      );
+    }
+    if (slideStyle === 'corporate') {
+      return (
+        <div 
+          className="absolute top-0 left-0 w-2 h-full"
+          style={{ backgroundColor: primaryColor }}
+        />
+      );
+    }
+    if (slideStyle === 'educational') {
+      return (
+        <div 
+          className="absolute top-0 left-0 right-0 h-2"
+          style={{ backgroundColor: primaryColor }}
+        />
+      );
+    }
+    return null;
+  };
+
   return (
     <div 
-      className="w-full h-full p-8 flex flex-col justify-center"
-      style={{ backgroundColor: bgColor }}
+      className={`w-full h-full ${config.padding} flex flex-col justify-center relative overflow-hidden`}
+      style={getBackground()}
     >
+      {renderDecorations()}
+      
       {slide.type === 'title' ? (
-        <div className="text-center">
-          <h1 className="text-4xl font-bold mb-4" style={{ color: primaryColor }}>
+        <div className={`text-center relative z-10 ${slideStyle === 'minimal' ? 'border-t-4 border-b-4 py-8' : ''}`} 
+             style={slideStyle === 'minimal' ? { borderColor: primaryColor } : {}}>
+          <h1 
+            className={`${config.titleSize} ${config.fontWeight} mb-6`}
+            style={{ 
+              color: primaryColor,
+              letterSpacing: slideStyle === 'modern' ? '-0.02em' : slideStyle === 'minimal' ? '0.05em' : 'normal',
+              textTransform: slideStyle === 'corporate' ? 'uppercase' : 'none',
+            }}
+          >
             {slide.title}
           </h1>
           {slide.content && Array.isArray(slide.content) && (
-            <ul className="text-xl space-y-2">
+            <ul className={`${config.contentSize} ${config.spacing}`}>
               {slide.content.map((item, i) => (
-                <li key={i} style={{ color: primaryColor }}>
+                <li 
+                  key={i} 
+                  className="flex items-center justify-center gap-3"
+                  style={{ color: '#202124' }}
+                >
+                  <span style={{ color: primaryColor }}>
+                    {config.bulletIcon}
+                  </span>
                   {item}
                 </li>
               ))}
@@ -42,16 +206,47 @@ const SlideRenderer = ({ slide, primaryColor, bgColor }) => {
           )}
         </div>
       ) : (
-        <div>
-          <h2 className="text-3xl font-bold mb-6" style={{ color: primaryColor }}>
-            {slide.title}
-          </h2>
+        <div className="relative z-10">
+          <div className={slideStyle === 'corporate' ? 'flex items-center gap-4 mb-6' : 'mb-6'}>
+            {slideStyle === 'corporate' && (
+              <div className="w-12 h-12 flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
+                <Layout className="w-6 h-6 text-white" />
+              </div>
+            )}
+            <h2 
+              className={`${config.titleSize} ${config.fontWeight}`}
+              style={{ 
+                color: primaryColor,
+                letterSpacing: slideStyle === 'modern' ? '-0.02em' : slideStyle === 'minimal' ? '0.03em' : 'normal',
+                textTransform: slideStyle === 'corporate' ? 'uppercase' : 'none',
+              }}
+            >
+              {slide.title}
+            </h2>
+          </div>
           {slide.content && Array.isArray(slide.content) && (
-            <ul className="space-y-3 text-lg">
+            <ul className={config.spacing}>
               {slide.content.map((item, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <span style={{ color: primaryColor }}>•</span>
-                  <span style={{ color: '#202124' }}>{item}</span>
+                <li 
+                  key={i} 
+                  className={`flex items-start gap-4 ${config.contentSize} ${
+                    slideStyle === 'minimal' ? 'pl-0' : 
+                    slideStyle === 'corporate' ? 'pl-8' : 
+                    'pl-2'
+                  }`}
+                >
+                  <span 
+                    className="mt-1 shrink-0"
+                    style={{ color: primaryColor }}
+                  >
+                    {config.bulletIcon}
+                  </span>
+                  <span 
+                    className={slideStyle === 'minimal' ? 'font-light' : slideStyle === 'corporate' ? 'font-medium' : ''}
+                    style={{ color: '#202124' }}
+                  >
+                    {item}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -102,11 +297,41 @@ export default function CreateSlidesAI({ onClose, onSave }: CreateSlidesAIProps)
   ];
 
   const slideStyleOptions = [
-    { value: "modern", label: "Moderno", icon: Sparkles, color: "#1967d2" },
-    { value: "minimal", label: "Minimalista", icon: Layout, color: "#5f6368" },
-    { value: "corporate", label: "Corporativo", icon: Settings, color: "#188038" },
-    { value: "educational", label: "Educacional", icon: Presentation, color: "#9334e6" },
-    { value: "creative", label: "Criativo", icon: Wand2, color: "#f9ab00" },
+    { 
+      value: "modern", 
+      label: "Moderno", 
+      icon: Sparkles, 
+      color: "#1967d2",
+      description: "Gradientes, sombras e tipografia ousada"
+    },
+    { 
+      value: "minimal", 
+      label: "Minimalista", 
+      icon: Layout, 
+      color: "#5f6368",
+      description: "Clean, espaços brancos e tipografia leve"
+    },
+    {
+      value: "corporate",
+      label: "Corporativo",
+      icon: Settings,
+      color: "#188038",
+      description: "Profissional com barras laterais e estrutura"
+    },
+    {
+      value: "educational",
+      label: "Educacional",
+      icon: Presentation,
+      color: "#9334e6",
+      description: "Colorido, didático com ícones e barras"
+    },
+    { 
+      value: "creative", 
+      label: "Criativo", 
+      icon: Wand2, 
+      color: "#f9ab00",
+      description: "Formas geométricas e layouts dinâmicos"
+    },
   ];
 
   const colorSchemeOptions = [
@@ -117,7 +342,6 @@ export default function CreateSlidesAI({ onClose, onSave }: CreateSlidesAIProps)
     { value: "dark", label: "Escuro", color: "#202124", bgColor: "#f1f3f4" },
   ];
 
-  // Formatos de exportação padrão
   const exportFormats = ["PDF", "PPTX", "Google Slides"];
 
   const handleChange = (field: string, value: any) => {
@@ -158,7 +382,6 @@ export default function CreateSlidesAI({ onClose, onSave }: CreateSlidesAIProps)
 
       const result = await response.json();
 
-      // Mapeia a resposta do backend/n8n para o formato esperado pelo frontend
       if (result.success && result.data && result.data.apresentacao) {
         const apiData = result.data.apresentacao;
 
@@ -172,7 +395,6 @@ export default function CreateSlidesAI({ onClose, onSave }: CreateSlidesAIProps)
           colorScheme: formData.colorScheme,
           slideCount: apiData.slides?.length || parseInt(formData.slideCount),
 
-          // Mapeia os slides vindos da IA
           slides: apiData.slides.map((slide: any, index: number) => ({
             id: index + 1,
             title: slide.titulo || `Slide ${index + 1}`,
@@ -347,12 +569,12 @@ export default function CreateSlidesAI({ onClose, onSave }: CreateSlidesAIProps)
                   </select>
                 </div>
 
-                {/* Estilo dos Slides */}
+                {/* Estilo dos Slides - MELHORADO */}
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium mb-2 text-gray-700">
+                  <label className="block text-sm font-medium mb-3 text-gray-700">
                     Estilo dos Slides *
                   </label>
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                     {slideStyleOptions.map((style) => {
                       const Icon = style.icon;
                       return (
@@ -360,26 +582,45 @@ export default function CreateSlidesAI({ onClose, onSave }: CreateSlidesAIProps)
                           key={style.value}
                           type="button"
                           onClick={() => handleChange("slideStyle", style.value)}
-                          className={`p-4 rounded-xl border-2 transition flex flex-col items-center gap-2 ${
+                          className={`p-5 rounded-xl border-2 transition flex flex-col items-center gap-3 relative overflow-hidden group ${
                             formData.slideStyle === style.value
-                              ? "border-blue-500 bg-blue-50"
-                              : "border-gray-200 hover:border-blue-500 bg-white"
+                              ? "border-blue-500 bg-blue-50 shadow-lg scale-105"
+                              : "border-gray-200 hover:border-blue-300 bg-white hover:shadow-md"
                           }`}
                         >
-                          <Icon
-                            className="w-5 h-5"
-                            style={{
-                              color: formData.slideStyle === style.value ? "#1967d2" : "#5f6368",
-                            }}
-                          />
-                          <span
-                            className="text-sm font-medium"
-                            style={{
-                              color: formData.slideStyle === style.value ? "#1967d2" : "#202124",
+                          <div 
+                            className={`w-12 h-12 rounded-full flex items-center justify-center transition-transform group-hover:scale-110 ${
+                              formData.slideStyle === style.value ? 'shadow-md' : ''
+                            }`}
+                            style={{ 
+                              backgroundColor: formData.slideStyle === style.value ? style.color : `${style.color}20`
                             }}
                           >
-                            {style.label}
-                          </span>
+                            <Icon
+                              className="w-6 h-6"
+                              style={{
+                                color: formData.slideStyle === style.value ? 'white' : style.color,
+                              }}
+                            />
+                          </div>
+                          <div className="text-center">
+                            <span
+                              className="text-sm font-bold block mb-1"
+                              style={{
+                                color: formData.slideStyle === style.value ? style.color : "#202124",
+                              }}
+                            >
+                              {style.label}
+                            </span>
+                            <span className="text-xs text-gray-500 leading-tight">
+                              {style.description}
+                            </span>
+                          </div>
+                          {formData.slideStyle === style.value && (
+                            <div className="absolute top-2 right-2">
+                              <CheckCircle className="w-5 h-5" style={{ color: style.color }} />
+                            </div>
+                          )}
                         </button>
                       );
                     })}
@@ -601,6 +842,7 @@ export default function CreateSlidesAI({ onClose, onSave }: CreateSlidesAIProps)
                           slide={generatedSlides.slides[selectedSlide]}
                           primaryColor={getSlideColor()}
                           bgColor={getSlideBgColor()}
+                          slideStyle={formData.slideStyle}
                         />
                       </div>
                       <div className="mt-3 text-sm text-gray-500">
@@ -841,3 +1083,4 @@ export default function CreateSlidesAI({ onClose, onSave }: CreateSlidesAIProps)
     </div>
   );
 }
+                
