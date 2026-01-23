@@ -35,14 +35,38 @@ const API_V1_PREFIX = "/api/v1";
 
 function resolveApiBaseUrl(): string {
   const fromEnv = import.meta.env?.BUN_PUBLIC_API_URL;
-  const base = (fromEnv && fromEnv.trim()) || DEFAULT_API_BASE_URL;
-  return base.replace(/\/+$/, "");
+  // Se a variável existe (mesmo vazia), usamos ela.
+  if (fromEnv !== undefined) {
+    return fromEnv.trim().replace(/\/+$/, "");
+  }
+
+  // Lógica Inteligente:
+  // Se estivermos rodando no navegador e o host NÃO for localhost,
+  // assumimos que é um acesso externo (ngrok/celular) e usamos path relativo
+  // para passar pelo Proxy.
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      console.log("🌍 Ambiente externo detectado: Usando API relativa");
+      return "";
+    }
+  }
+
+  return DEFAULT_API_BASE_URL;
 }
 
 function toUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
-  if (path.startsWith("/")) return `${resolveApiBaseUrl()}${path}`;
-  return `${resolveApiBaseUrl()}/${path}`;
+  
+  const base = resolveApiBaseUrl();
+  
+  // Se base for vazia (modo proxy/relativo), apenas retorna o path (garantindo que comece com /)
+  if (!base) {
+    return path.startsWith("/") ? path : `/${path}`;
+  }
+
+  if (path.startsWith("/")) return `${base}${path}`;
+  return `${base}/${path}`;
 }
 
 async function parseJsonOrText(res: Response): Promise<unknown> {
@@ -58,6 +82,8 @@ async function parseJsonOrText(res: Response): Promise<unknown> {
 async function request<T>(path: string, init: RequestInit = {}, options: RequestOptions = {}): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("accept", "application/json");
+  // Header mágico para pular o aviso do ngrok
+  headers.set("ngrok-skip-browser-warning", "true");
 
   if (options.token) {
     headers.set("authorization", `Bearer ${options.token}`);

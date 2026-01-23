@@ -1,0 +1,8 @@
+version: "2"
+authtoken: seu-authtoken (disponível em https://dashboard.ngrok.com/get-started/your-authtoken)
+tunnels:
+  app:
+    addr: 8080
+    proto: http
+    schemes:
+      - https
