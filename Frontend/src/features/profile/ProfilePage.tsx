@@ -27,7 +27,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
     school: user?.school || "",
     phone: "",
     city: "",
-    bio: "",
   });
 
   const handleSave = () => {
@@ -44,7 +43,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
       school: user?.school || "",
       phone: "",
       city: "",
-      bio: "",
     });
     setIsEditing(false);
   };
@@ -285,28 +283,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   ) : (
                     <p className="px-4 py-3 rounded-lg bg-(--bg-secondary) text-(--text-primary)">
                       {formData.city || "Não informado"}
-                    </p>
-                  )}
-                </div>
-
-                {/* Bio */}
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
-                    Sobre mim
-                  </label>
-                  {isEditing ? (
-                    <textarea
-                      value={formData.bio}
-                      onChange={(e) =>
-                        setFormData({ ...formData, bio: e.target.value })
-                      }
-                      placeholder="Conte um pouco sobre você e sua experiência como educador..."
-                      rows={4}
-                      className="w-full px-4 py-3 border border-(--border-color) rounded-lg focus:outline-none focus:ring-2 transition resize-none bg-(--input-bg) text-(--text-primary)"
-                    />
-                  ) : (
-                    <p className="px-4 py-3 rounded-lg bg-(--bg-secondary) text-(--text-primary)">
-                      {formData.bio || "Não informado"}
                     </p>
                   )}
                 </div>

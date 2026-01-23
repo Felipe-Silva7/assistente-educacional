@@ -5,6 +5,7 @@ import type { Student } from "../../turmas/components/StudentsManager";
 interface CheckInRecord {
   studentId: string;
   completed: boolean;
+  score?: string;
 }
 
 interface ActivityCheckInProps {
@@ -40,7 +41,9 @@ export default function ActivityCheckIn({
       setCheckIns(JSON.parse(saved));
     } else {
       // Initialize with all uncompleted
-      setCheckIns(students.map((s) => ({ studentId: s.id, completed: false })));
+      setCheckIns(
+        students.map((s) => ({ studentId: s.id, completed: false, score: "" })),
+      );
     }
   }, [activityId, students]);
 
@@ -49,7 +52,38 @@ export default function ActivityCheckIn({
       c.studentId === studentId ? { ...c, completed: !c.completed } : c,
     );
     setCheckIns(updated);
-    localStorage.setItem(`checkin-${activityId}`, JSON.stringify(updated));
+    saveCheckIns(updated);
+  };
+
+  const updateScore = (studentId: string, score: string) => {
+    // Permite vazio
+    if (score === "") {
+      const updated = checkIns.map((c) =>
+        c.studentId === studentId ? { ...c, score: "" } : c,
+      );
+      setCheckIns(updated);
+      saveCheckIns(updated);
+      return;
+    }
+
+    const numScore = parseFloat(score);
+
+    // Valida se é um número e se está no intervalo 0-10
+    if (!isNaN(numScore)) {
+      if (numScore < 0 || numScore > 10) return;
+    } else {
+      return;
+    }
+
+    const updated = checkIns.map((c) =>
+      c.studentId === studentId ? { ...c, score } : c,
+    );
+    setCheckIns(updated);
+    saveCheckIns(updated);
+  };
+
+  const saveCheckIns = (data: CheckInRecord[]) => {
+    localStorage.setItem(`checkin-${activityId}`, JSON.stringify(data));
   };
 
   const filteredStudents = students.filter((s) =>
@@ -65,7 +99,7 @@ export default function ActivityCheckIn({
           <div>
             <h2 className="text-xl font-bold text-(--text-primary) flex items-center gap-2">
               <ClipboardCheck className="w-6 h-6 text-green-600" />
-              Check-in de Atividade
+              Check-in e Notas
             </h2>
             <p className="text-sm text-(--text-tertiary)">
               {activityTitle} &bull;{" "}
@@ -101,21 +135,22 @@ export default function ActivityCheckIn({
 
       <div className="flex-1 overflow-y-auto p-4 space-y-2">
         {filteredStudents.map((student) => {
-          const isCompleted = checkIns.find(
-            (c) => c.studentId === student.id,
-          )?.completed;
+          const record = checkIns.find((c) => c.studentId === student.id);
+          const isCompleted = record?.completed;
 
           return (
             <div
               key={student.id}
-              onClick={() => toggleCheckIn(student.id)}
-              className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition ${
+              className={`flex items-center justify-between p-3 border rounded-lg transition ${
                 isCompleted
                   ? "bg-green-50/50 dark:bg-green-900/10 border-green-200 dark:border-green-800"
                   : "bg-transparent border-(--border-color) hover:bg-(--bg-accent)"
               }`}
             >
-              <div className="flex items-center gap-3">
+              <div
+                className="flex items-center gap-3 flex-1 cursor-pointer"
+                onClick={() => toggleCheckIn(student.id)}
+              >
                 <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
                     isCompleted
@@ -136,14 +171,34 @@ export default function ActivityCheckIn({
                   </p>
                 </div>
               </div>
-              <div
-                className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition ${
-                  isCompleted
-                    ? "bg-green-600 border-green-600 text-white"
-                    : "border-(--border-color)"
-                }`}
-              >
-                {isCompleted && <Check className="w-4 h-4" />}
+
+              <div className="flex items-center gap-4">
+                <div className="flex flex-col items-end">
+                  <span className="text-[10px] text-(--text-tertiary) uppercase font-bold px-1">
+                    Nota
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="0.1"
+                    placeholder="--"
+                    className="w-16 text-center py-1 border border-(--border-color) rounded bg-(--input-bg) text-(--text-primary) text-sm focus:ring-1 focus:ring-green-500 outline-none"
+                    value={record?.score || ""}
+                    onChange={(e) => updateScore(student.id, e.target.value)}
+                  />
+                </div>
+
+                <div
+                  onClick={() => toggleCheckIn(student.id)}
+                  className={`w-6 h-6 rounded-full border-2 flex items-center justify-center cursor-pointer transition ${
+                    isCompleted
+                      ? "bg-green-600 border-green-600 text-white"
+                      : "border-(--border-color)"
+                  }`}
+                >
+                  {isCompleted && <Check className="w-4 h-4" />}
+                </div>
               </div>
             </div>
           );

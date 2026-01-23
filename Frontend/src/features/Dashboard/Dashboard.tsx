@@ -23,6 +23,7 @@ import CreateSlidesAI from "./components/CreateSlidesAI";
 import EvaluationActivityCreator from "./components/EvaluationActivityCreator";
 import AIActivityCreator from "./components/AIActivityCreator";
 import ReportsManager from "./components/ReportsManager";
+import StudentPerformanceManager from "../reports/components/StudentPerformanceManager";
 import ClassesManager from "../turmas/components/ClassesManager";
 import ActivitiesManager from "../activities/components/ActivitiesManager";
 import FilesManager from "./components/FilesManager";
@@ -51,7 +52,7 @@ export default function Dashboard({
   const [showEvaluationCreator, setShowEvaluationCreator] = useState(false);
   const [showAICreator, setShowAICreator] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "overview" | "files" | "classes" | "activities" | "reports"
+    "overview" | "files" | "classes" | "activities" | "reports" | "performance"
   >("overview");
   const [selectedClassFilter, setSelectedClassFilter] = useState<string | null>(
     null,
@@ -148,6 +149,7 @@ export default function Dashboard({
       title: "Análise de desempenho",
       description: "5 alunos precisam de atenção especial",
       icon: Target,
+      action: () => setActiveTab("performance"),
     },
   ];
 
@@ -184,6 +186,10 @@ export default function Dashboard({
       title.includes("atividade") ||
       title.includes("análise")
     ) {
+      if (suggestion.action) {
+        suggestion.action();
+        return;
+      }
       setInitialSuggestionData({
         title: suggestion.title,
         description: `Gere uma atividade baseada em: ${description}`,
@@ -196,35 +202,36 @@ export default function Dashboard({
     <div className="min-h-screen bg-(--bg-secondary)">
       {/* Header */}
       <header className="bg-(--header-bg) shadow-sm border-b border-(--border-color) sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <img
                 src={LogoCleanRebg}
                 alt="Logo"
-                className="h-15 sm:h-20 w-auto object-contain"
+                className="h-8 sm:h-20 w-auto object-contain shrink-0"
               />
 
-              <div>
-                <h1 className="text-base sm:text-xl font-semibold text-(--text-secondary)">
+              <div className="min-w-0">
+                <h1 className="text-[15px] sm:text-lg md:text-xl font-bold text-(--text-secondary) leading-none whitespace-nowrap overflow-hidden text-ellipsis tracking-tight">
                   SIGA - Sistema Inteligente de Geração de Aulas
                 </h1>
-
-                <p className="text-xs text-(--text-tertiary)">Dashboard</p>
+                <p className="hidden md:block text-xs text-(--text-tertiary)">
+                  Dashboard
+                </p>
               </div>
             </div>
 
             {/* Right Section */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1 sm:gap-4 shrink-0">
               <button
-                className="p-2 hover:bg-(--bg-accent) rounded-lg transition"
+                className="hidden md:block p-2 hover:bg-(--bg-accent) rounded-lg transition"
                 onClick={onSettingsClick}
               >
                 <Settings className="w-5 h-5 text-(--text-tertiary)" />
               </button>
 
-              <div className="h-8 w-px bg-(--border-color)"></div>
+              <div className="hidden md:block h-8 w-px bg-(--border-color)"></div>
 
               <ProfileMenu
                 onLogout={onLogout}
@@ -355,6 +362,27 @@ export default function Dashboard({
             >
               <BarChart3 className="w-4 h-4" />
               Ver Relatórios
+            </button>
+            <button
+              onClick={() => setActiveTab("performance")}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "performance"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
+              style={{
+                borderColor:
+                  activeTab === "performance"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "performance"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
+              }}
+            >
+              <TrendingUp className="w-4 h-4" />
+              Desempenho
             </button>
           </div>
         </div>
@@ -550,10 +578,10 @@ export default function Dashboard({
             </div>
 
             {/* Quick Actions */}
-            <div className="mt-8 grid md:grid-cols-4 gap-4">
+            <div className="mt-8 grid md:grid-cols-2 lg:grid-cols-5 gap-4">
               <button
                 onClick={() => setShowCreateSlides(true)}
-                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed hover:shadow-md transition text-left h-full"
                 style={{ borderColor: "var(--border-color)" }}
               >
                 <div
@@ -578,9 +606,10 @@ export default function Dashboard({
                   Apresentações profissionais em minutos
                 </p>
               </button>
+
               <button
                 onClick={() => setShowCreateLesson(true)}
-                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left"
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left h-full"
               >
                 <div
                   className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
@@ -601,7 +630,7 @@ export default function Dashboard({
 
               <button
                 onClick={() => setShowEvaluationCreator(true)}
-                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left"
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left h-full"
               >
                 <div
                   className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
@@ -622,19 +651,37 @@ export default function Dashboard({
 
               <button
                 onClick={() => setShowAICreator(true)}
-                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left"
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left h-full"
               >
                 <div
                   className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
-                  style={{ backgroundColor: "rgba(219, 39, 119, 0.1)" }}
+                  style={{ backgroundColor: "rgba(234, 88, 12, 0.1)" }}
                 >
-                  <Sparkles className="w-6 h-6" style={{ color: "#db2777" }} />
+                  <Sparkles className="w-6 h-6" style={{ color: "#ea580c" }} />
                 </div>
                 <h4 className="font-semibold mb-1 text-(--text-primary)">
                   Criar Atividades com IA
                 </h4>
                 <p className="text-sm text-(--text-tertiary)">
-                  Gere exercícios e tarefas personalizadas
+                  Exercícios e tarefas personalizadas
+                </p>
+              </button>
+
+              <button
+                onClick={() => setActiveTab("performance")}
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left h-full"
+              >
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
+                  style={{ backgroundColor: "rgba(16, 185, 129, 0.1)" }}
+                >
+                  <Users className="w-6 h-6" style={{ color: "#10b981" }} />
+                </div>
+                <h4 className="font-semibold mb-1 text-(--text-primary)">
+                  Situação dos Alunos
+                </h4>
+                <p className="text-sm text-(--text-tertiary)">
+                  Análise detalhada de desempenho
                 </p>
               </button>
             </div>
@@ -653,6 +700,9 @@ export default function Dashboard({
 
         {/* Reports Tab Content */}
         {activeTab === "reports" && <ReportsManager mode="tab" />}
+
+        {/* Performance Tab Content */}
+        {activeTab === "performance" && <StudentPerformanceManager />}
 
         {/* Files Tab Content */}
         {/* Files Tab Content */}

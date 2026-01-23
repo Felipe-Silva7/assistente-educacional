@@ -1,13 +1,10 @@
 import { useState } from "react";
 import {
   ArrowLeft,
-  Bell,
   Lock,
   Moon,
   Sun,
   Monitor,
-  Mail,
-  Smartphone,
   Trash2,
   AlertTriangle,
 } from "lucide-react";
@@ -21,24 +18,10 @@ interface SettingsPageProps {
 export default function SettingsPage({ onBackClick }: SettingsPageProps) {
   const { user } = useAuth();
 
-  // Estados de configurações
-  const [notifications, setNotifications] = useState({
-    email: true,
-    push: false,
-    newActivity: true,
-    studentSubmission: true,
-    weeklyReport: false,
-  });
-
   const { theme, setTheme } = useTheme();
   const [language, setLanguage] = useState("pt-BR");
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-
-  const handleSaveNotifications = () => {
-    console.log("Salvando configurações de notificações:", notifications);
-    alert("Configurações de notificações salvas!");
-  };
 
   const handleChangePassword = () => {
     // Navegar para página de trocar senha
@@ -76,166 +59,6 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
       {/* Main Content */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="space-y-6">
-          {/* Notificações */}
-          <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-(--bg-accent)">
-                <Bell className="w-5 h-5 text-(--primary-color)" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-(--text-primary)">
-                  Notificações
-                </h3>
-                <p className="text-sm text-(--text-tertiary)">
-                  Configure como deseja receber notificações
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between py-3 border-b border-(--border-color)">
-                <div className="flex items-center gap-3">
-                  <Mail className="w-5 h-5 text-(--text-tertiary)" />
-                  <div>
-                    <p className="font-medium text-(--text-primary)">
-                      Notificações por Email
-                    </p>
-                    <p className="text-sm text-(--text-tertiary)">
-                      Receber notificações no email
-                    </p>
-                  </div>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={notifications.email}
-                    onChange={(e) =>
-                      setNotifications({
-                        ...notifications,
-                        email: e.target.checked,
-                      })
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between py-3 border-b border-(--border-color)">
-                <div className="flex items-center gap-3">
-                  <Smartphone className="w-5 h-5 text-(--text-tertiary)" />
-                  <div>
-                    <p className="font-medium text-(--text-primary)">
-                      Notificações Push
-                    </p>
-                    <p className="text-sm text-(--text-tertiary)">
-                      Receber notificações no navegador
-                    </p>
-                  </div>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={notifications.push}
-                    onChange={(e) =>
-                      setNotifications({
-                        ...notifications,
-                        push: e.target.checked,
-                      })
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between py-3 border-b border-(--border-color)">
-                <div>
-                  <p className="font-medium text-(--text-primary)">
-                    Nova Atividade Atribuída
-                  </p>
-                  <p className="text-sm text-(--text-tertiary)">
-                    Quando uma nova atividade for criada
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={notifications.newActivity}
-                    onChange={(e) =>
-                      setNotifications({
-                        ...notifications,
-                        newActivity: e.target.checked,
-                      })
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between py-3 border-b border-(--border-color)">
-                <div>
-                  <p className="font-medium text-(--text-primary)">
-                    Envio de Aluno
-                  </p>
-                  <p className="text-sm text-(--text-tertiary)">
-                    Quando um aluno enviar uma atividade
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={notifications.studentSubmission}
-                    onChange={(e) =>
-                      setNotifications({
-                        ...notifications,
-                        studentSubmission: e.target.checked,
-                      })
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between py-3">
-                <div>
-                  <p className="font-medium text-(--text-primary)">
-                    Relatório Semanal
-                  </p>
-                  <p className="text-sm text-(--text-tertiary)">
-                    Resumo semanal de atividades
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={notifications.weeklyReport}
-                    onChange={(e) =>
-                      setNotifications({
-                        ...notifications,
-                        weeklyReport: e.target.checked,
-                      })
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                </label>
-              </div>
-            </div>
-
-            <div className="mt-6">
-              <button
-                onClick={handleSaveNotifications}
-                className="px-6 py-2.5 rounded-lg font-medium text-white transition shadow-sm hover:shadow-md"
-                style={{ backgroundColor: "#1967d2" }}
-              >
-                Salvar Notificações
-              </button>
-            </div>
-          </div>
-
           {/* Aparência */}
           <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) p-6">
             <div className="flex items-center gap-3 mb-6">
@@ -320,12 +143,18 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
                 </label>
                 <select
                   value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
+                  onChange={(e) => {
+                    if (e.target.value === "pt-BR") setLanguage(e.target.value);
+                  }}
                   className="w-full px-4 py-3 border border-(--border-color) rounded-lg focus:outline-none focus:ring-2 bg-(--input-bg) text-(--text-primary) transition"
                 >
                   <option value="pt-BR">Português (Brasil)</option>
-                  <option value="en-US">English (US)</option>
-                  <option value="es-ES">Español</option>
+                  <option value="en-US" disabled>
+                    English (US) - em breve
+                  </option>
+                  <option value="es-ES" disabled>
+                    Español - em breve
+                  </option>
                 </select>
               </div>
             </div>
@@ -385,7 +214,7 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
                   Zona de Perigo
                 </h3>
                 <p className="text-sm text-(--text-tertiary)">
-                  Ações irreversíveis
+                  Ações irreversíveis (recuperação disponível por 30 dias)
                 </p>
               </div>
             </div>
@@ -415,8 +244,9 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
             </div>
 
             <p className="mb-6 text-(--text-tertiary)">
-              Tem certeza que deseja deletar sua conta? Esta ação é{" "}
-              <strong>irreversível</strong> e todos os seus dados serão
+              Tem certeza que deseja deletar sua conta? Sua conta pode ser{" "}
+              <strong>recuperada em até 30 dias</strong>. Após este período,
+              esta ação tornas-se irreversível e todos os seus dados serão
               permanentemente apagados.
             </p>
 
