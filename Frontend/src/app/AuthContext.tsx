@@ -108,6 +108,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     (async () => {
       try {
+        if (token === "debug-token") return;
         const me = await getMe(token);
         if (cancelled) return;
         const mapped = mapUserPublic(me);

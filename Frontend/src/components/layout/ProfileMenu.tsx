@@ -4,9 +4,9 @@ import {
   User,
   Settings,
   LogOut,
-  HelpCircle,
   BookOpen,
   Award,
+  Github,
 } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 
@@ -92,16 +92,18 @@ export default function ProfileMenu({
       {/* Profile Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 hover:bg-(--bg-accent) rounded-lg px-3 py-2 transition"
+        className="flex items-center gap-1 sm:gap-2 hover:bg-(--bg-accent) rounded-lg px-2 sm:px-3 py-2 transition relative group"
       >
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-sm"
+          className="w-8 h-8 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs sm:text-sm ring-2 ring-transparent sm:ring-0 active:ring-(--primary-color) sm:active:ring-0 shadow-sm sm:shadow-none"
           style={{ backgroundColor: "var(--primary-color)" }}
         >
           {getInitials()}
+          {/* Mobile indicator for clickability */}
+          <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border-2 border-(--card-bg) rounded-full sm:hidden"></div>
         </div>
         <ChevronDown
-          className={`w-4 h-4 transition-transform text-(--text-tertiary) ${
+          className={`hidden sm:block w-4 h-4 transition-transform text-(--text-tertiary) ${
             isOpen ? "rotate-180" : ""
           }`}
         />
@@ -192,17 +194,20 @@ export default function ProfileMenu({
             <button
               onClick={() => {
                 setIsOpen(false);
-                // Abrir central de ajuda
+                window.open(
+                  "https://github.com/Felipe-Silva7/assistente-educacional",
+                  "_blank",
+                );
               }}
               className="w-full px-4 py-3 flex items-center gap-3 hover:bg-(--bg-accent) transition text-left"
             >
-              <HelpCircle className="w-5 h-5 text-(--text-tertiary)" />
+              <Github className="w-5 h-5 text-(--text-tertiary)" />
               <div>
                 <p className="font-medium text-sm text-(--text-primary)">
-                  Central de Ajuda
+                  Repositório do Projeto
                 </p>
                 <p className="text-xs text-(--text-tertiary)">
-                  Tutoriais e suporte
+                  Ver código fonte no GitHub
                 </p>
               </div>
             </button>
