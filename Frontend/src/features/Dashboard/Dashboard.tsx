@@ -1,252 +1,243 @@
-import { useState } from 'react';
-import { 
-  Brain, 
-  BookOpen, 
-  Users, 
-  FileText, 
-  BarChart3, 
+import { useState } from "react";
+import {
+  BookOpen,
+  Users,
+  FileText,
+  BarChart3,
   TrendingUp,
   Sparkles,
   Plus,
-  Search,
-  Bell,
   Settings,
   BookMarked,
   PenTool,
   Target,
   Presentation,
   Folder,
-  Download,
-  Trash2,
-  Edit,
-  FileImage,
-  FileVideo
-} from 'lucide-react';
-import ProfileMenu from '../../components/layout/ProfileMenu';
-import CreateLessonAI from './components/CreateLessonAI';
-import CreateSlidesAI from './components/CreateSlidesAI'; 
-import CorrectActivitiesAI from './components/CorrectActivitiesAI';
-import ViewReportsAI from './components/ViewReportsAI';
+  GraduationCap,
+} from "lucide-react";
+
+import LogoCleanRebg from "../../assets/images/logo-clean-removebg.png";
+import ProfileMenu from "../../components/layout/ProfileMenu";
+import CreateLessonAI from "./components/CreateLessonPlanAI";
+import CreateSlidesAI from "./components/CreateSlidesAI";
+import EvaluationActivityCreator from "./components/EvaluationActivityCreator";
+import AIActivityCreator from "./components/AIActivityCreator";
+import ReportsManager from "./components/ReportsManager";
+import StudentPerformanceManager from "../reports/components/StudentPerformanceManager";
+import ClassesManager from "../turmas/components/ClassesManager";
+import ActivitiesManager from "../activities/components/ActivitiesManager";
+import FilesManager from "./components/FilesManager";
+import { useAuth } from "../../app/AuthContext";
+import { useTheme } from "../../app/ThemeContext";
 
 interface DashboardProps {
   onLogout?: () => void;
   onProfileClick?: () => void;
   onSettingsClick?: () => void;
+  onClassesClick?: () => void;
+  onActivitiesClick?: () => void;
 }
 
-export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }: DashboardProps) {  
-  const [showViewReports, setShowViewReports] = useState(false);
-  const [showCorrectActivities, setShowCorrectActivities] = useState(false);  
+export default function Dashboard({
+  onLogout,
+  onProfileClick,
+  onSettingsClick,
+  onClassesClick,
+  onActivitiesClick,
+}: DashboardProps) {
+  const { user } = useAuth();
+  const { theme } = useTheme();
   const [showCreateSlides, setShowCreateSlides] = useState(false);
   const [showCreateLesson, setShowCreateLesson] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'files'>('overview');
-  const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [showEvaluationCreator, setShowEvaluationCreator] = useState(false);
+  const [showAICreator, setShowAICreator] = useState(false);
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "files" | "classes" | "activities" | "reports" | "performance"
+  >("overview");
+  const [selectedClassFilter, setSelectedClassFilter] = useState<string | null>(
+    null,
+  );
+
+  const handleClassClick = (className: string) => {
+    setSelectedClassFilter(className);
+    setActiveTab("activities");
+  };
 
   // Dados mockados
   const stats = [
-    { label: 'Total de Alunos', value: '248', icon: Users, color: '#1967d2', bgColor: '#e8f0fe' },
-    { label: 'Turmas Ativas', value: '8', icon: BookOpen, color: '#188038', bgColor: '#e6f4ea' },
-    { label: 'Atividades Criadas', value: '124', icon: FileText, color: '#f9ab00', bgColor: '#fef7e0' },
-    { label: 'Taxa de Conclusão', value: '87%', icon: TrendingUp, color: '#d93025', bgColor: '#fce8e6' },
+    {
+      label: "Total de Alunos",
+      value: "248",
+      icon: Users,
+      color: "#1967d2",
+      bgColor: "#e8f0fe",
+    },
+    {
+      label: "Turmas Ativas",
+      value: "8",
+      icon: BookOpen,
+      color: "#188038",
+      bgColor: "#e6f4ea",
+    },
+    {
+      label: "Atividades Criadas",
+      value: "124",
+      icon: FileText,
+      color: "#f9ab00",
+      bgColor: "#fef7e0",
+    },
+    {
+      label: "Taxa de Conclusão",
+      value: "87%",
+      icon: TrendingUp,
+      color: "#d93025",
+      bgColor: "#fce8e6",
+    },
   ];
 
   const recentClasses = [
-    { name: '9º Ano A', subject: 'Matemática', students: 32, color: '#1967d2' },
-    { name: '8º Ano B', subject: 'Português', students: 28, color: '#188038' },
-    { name: '7º Ano C', subject: 'Ciências', students: 30, color: '#f9ab00' },
-    { name: '9º Ano B', subject: 'História', students: 29, color: '#d93025' },
+    { name: "9º Ano A", subject: "Matemática", students: 32, color: "#1967d2" },
+    { name: "8º Ano B", subject: "Português", students: 28, color: "#188038" },
+    { name: "7º Ano C", subject: "Ciências", students: 30, color: "#f9ab00" },
+    { name: "9º Ano B", subject: "História", students: 29, color: "#d93025" },
   ];
 
   const recentActivities = [
-    { title: 'Prova de Geometria', class: '9º Ano A', dueDate: 'Hoje', status: 'pending', submissions: 12, total: 32 },
-    { title: 'Redação sobre Literatura', class: '8º Ano B', dueDate: 'Amanhã', status: 'active', submissions: 28, total: 28 },
-    { title: 'Exercícios de Química', class: '7º Ano C', dueDate: '3 dias', status: 'active', submissions: 15, total: 30 },
+    {
+      title: "Prova de Geometria",
+      class: "9º Ano A",
+      dueDate: "Hoje",
+      status: "pending",
+      submissions: 12,
+      total: 32,
+    },
+    {
+      title: "Redação sobre Literatura",
+      class: "8º Ano B",
+      dueDate: "Amanhã",
+      status: "active",
+      submissions: 28,
+      total: 28,
+    },
+    {
+      title: "Exercícios de Química",
+      class: "7º Ano C",
+      dueDate: "3 dias",
+      status: "active",
+      submissions: 15,
+      total: 30,
+    },
   ];
 
   const aiSuggestions = [
-    { 
-      title: 'Criar slides sobre frações',
-      description: 'Apresentação interativa para 9º Ano A',
-      icon: Presentation
-    },
-    { 
-      title: 'Criar plano de aula',
-      description: 'Baseado no desempenho da turma',
-      icon: BookMarked
-    },
-    { 
-      title: 'Gerar exercícios de revisão',
-      description: 'Para os tópicos com menor aproveitamento',
-      icon: PenTool
-    },
-    { 
-      title: 'Análise de desempenho',
-      description: '5 alunos precisam de atenção especial',
-      icon: Target
-    },
-  ];
-
-  // Dados mockados de arquivos
-  const files = [
-    { 
-      id: '1', 
-      name: 'Prova de Matemática - 9º Ano.pdf', 
-      type: 'pdf', 
-      size: '2.4 MB', 
-      date: '15/01/2025',
-      class: '9º Ano A',
-      icon: BarChart3,
-      color: '#d93025'
-    },
-    { 
-      id: '2', 
-      name: 'Exercícios de Geometria.docx', 
-      type: 'document', 
-      size: '1.2 MB', 
-      date: '14/01/2025',
-      class: '9º Ano B',
-      icon: FileText,
-      color: '#1967d2'
-    },
-    { 
-      id: '3', 
-      name: 'Apresentação Frações.pptx', 
-      type: 'presentation', 
-      size: '5.8 MB', 
-      date: '13/01/2025',
-      class: '8º Ano A',
+    {
+      title: "Criar slides sobre frações",
+      description: "Apresentação interativa para 9º Ano A",
       icon: Presentation,
-      color: '#f9ab00'
     },
-    { 
-      id: '4', 
-      name: 'Video Aula - Equações.mp4', 
-      type: 'video', 
-      size: '45.2 MB', 
-      date: '12/01/2025',
-      class: '9º Ano A',
-      icon: FileVideo,
-      color: '#9334e6'
+    {
+      title: "Criar plano de aula",
+      description: "Baseado no desempenho da turma",
+      icon: BookMarked,
     },
-    { 
-      id: '5', 
-      name: 'Diagrama Teorema de Pitágoras.png', 
-      type: 'image', 
-      size: '856 KB', 
-      date: '11/01/2025',
-      class: '8º Ano B',
-      icon: FileImage,
-      color: '#188038'
+    {
+      title: "Gerar exercícios de revisão",
+      description: "Para os tópicos com menor aproveitamento",
+      icon: PenTool,
     },
-    { 
-      id: '6', 
-      name: 'Lista de Exercícios - Álgebra.pdf', 
-      type: 'pdf', 
-      size: '1.8 MB', 
-      date: '10/01/2025',
-      class: '9º Ano A',
-      icon: BarChart3,
-      color: '#d93025'
+    {
+      title: "Análise de desempenho",
+      description: "5 alunos precisam de atenção especial",
+      icon: Target,
+      action: () => setActiveTab("performance"),
     },
   ];
 
-  // Funções de manipulação de arquivos
-  const handleFileSelect = (fileId: string) => {
-    if (selectedFiles.includes(fileId)) {
-      setSelectedFiles(selectedFiles.filter(id => id !== fileId));
-    } else {
-      setSelectedFiles([...selectedFiles, fileId]);
+  const [initialSuggestionData, setInitialSuggestionData] = useState<any>(null);
+
+  const handleSuggestionClick = (suggestion: any) => {
+    const title = suggestion.title.toLowerCase();
+    const description = suggestion.description;
+
+    // Parser simples para extrair tópico
+    // "Criar slides sobre frações" -> topic: "frações"
+    let topic = "";
+    if (title.includes("sobre ")) {
+      topic = title.split("sobre ")[1];
+    } else if (title.includes("de ")) {
+      topic = title.split("de ")[1];
+    }
+
+    if (title.includes("slides")) {
+      setInitialSuggestionData({
+        title: suggestion.title, // Use title as presentation title
+        topic: topic,
+        subject: "", // Could try to infer from description but keep empty for now
+      });
+      setShowCreateSlides(true);
+    } else if (title.includes("plano de aula")) {
+      setInitialSuggestionData({
+        title: `Aula sobre ${topic || "Novo Tópico"}`,
+        topic: topic,
+      });
+      setShowCreateLesson(true);
+    } else if (
+      title.includes("exercícios") ||
+      title.includes("atividade") ||
+      title.includes("análise")
+    ) {
+      if (suggestion.action) {
+        suggestion.action();
+        return;
+      }
+      setInitialSuggestionData({
+        title: suggestion.title,
+        description: `Gere uma atividade baseada em: ${description}`,
+      });
+      setShowAICreator(true);
     }
   };
-
-  const handleDeleteFiles = () => {
-    if (selectedFiles.length === 0) return;
-    const confirm = window.confirm(`Deseja deletar ${selectedFiles.length} arquivo(s)?`);
-    if (confirm) {
-      console.log('Deletando arquivos:', selectedFiles);
-      setSelectedFiles([]);
-    }
-  };
-
-  const handleDownloadFile = (fileName: string) => {
-    console.log('Baixando arquivo:', fileName);
-    alert(`Download iniciado: ${fileName}`);
-  };
-
-  const handleEditFile = (fileName: string) => {
-    console.log('Editando arquivo:', fileName);
-    alert(`Editar: ${fileName}`);
-  };
-
-  const handleDeleteFile = (fileName: string) => {
-    const confirm = window.confirm(`Deseja deletar "${fileName}"?`);
-    if (confirm) {
-      console.log('Deletando arquivo:', fileName);
-    }
-  };
-
-  const handleSelectAllFiles = () => {
-    if (selectedFiles.length === files.length) {
-      setSelectedFiles([]);
-    } else {
-      setSelectedFiles(files.map(file => file.id));
-    }
-  };
-
-  // Filtrar arquivos baseado na busca
-  const filteredFiles = files.filter(file =>
-    file.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    file.class.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#f8f9fa' }}>
+    <div className="min-h-screen bg-(--bg-secondary)">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b sticky top-0 z-50" style={{ borderColor: '#e0e0e0' }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <header className="bg-(--header-bg) shadow-sm border-b border-(--border-color) sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#1967d2' }}>
-                <Brain className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-lg font-semibold" style={{ color: '#202124' }}>EduAI Professor</h1>
-                <p className="text-xs" style={{ color: '#5f6368' }}>Dashboard</p>
-              </div>
-            </div>
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <img
+                src={LogoCleanRebg}
+                alt="Logo"
+                className="h-8 sm:h-20 w-auto object-contain shrink-0"
+              />
 
-            {/* Search Bar */}
-            <div className="hidden md:flex flex-1 max-w-xl mx-8">
-              <div className="relative w-full">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: '#5f6368' }} />
-                <input
-                  type="text"
-                  placeholder="Buscar turmas, alunos ou atividades..."
-                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition"
-                  style={{ borderColor: '#dadce0', color: '#202124' }}
-                />
+              <div className="min-w-0">
+                <h1 className="text-[15px] sm:text-lg md:text-xl font-bold text-(--text-secondary) leading-none whitespace-nowrap overflow-hidden text-ellipsis tracking-tight">
+                  SIGA - Sistema Inteligente de Geração de Aulas
+                </h1>
+                <p className="hidden md:block text-xs text-(--text-tertiary)">
+                  Dashboard
+                </p>
               </div>
             </div>
 
             {/* Right Section */}
-            <div className="flex items-center gap-4">
-              <button className="p-2 hover:bg-gray-100 rounded-lg transition relative">
-                <Bell className="w-5 h-5" style={{ color: '#5f6368' }} />
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ backgroundColor: '#d93025' }}></span>
-              </button>
-              
-              <button className="p-2 hover:bg-gray-100 rounded-lg transition" onClick={onSettingsClick}>
-                <Settings className="w-5 h-5" style={{ color: '#5f6368' }} />
+            <div className="flex items-center gap-1 sm:gap-4 shrink-0">
+              <button
+                className="hidden md:block p-2 hover:bg-(--bg-accent) rounded-lg transition"
+                onClick={onSettingsClick}
+              >
+                <Settings className="w-5 h-5 text-(--text-tertiary)" />
               </button>
 
-              <div className="h-8 w-px" style={{ backgroundColor: '#e0e0e0' }}></div>
+              <div className="hidden md:block h-8 w-px bg-(--border-color)"></div>
 
-              <ProfileMenu 
+              <ProfileMenu
                 onLogout={onLogout}
                 onProfileClick={onProfileClick}
                 onSettingsClick={onSettingsClick}
+                onClassesClick={() => setActiveTab("classes")}
               />
             </div>
           </div>
@@ -257,63 +248,166 @@ export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }:
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome Section */}
         <div className="mb-8">
-          <h2 className="text-3xl font-bold mb-2" style={{ color: '#202124' }}>
-            Olá, Professor! 👋
+          <h2 className="text-3xl font-bold mb-2 text-(--text-primary)">
+            Olá, {user?.name || "Professor"}!
           </h2>
-          <p className="text-lg" style={{ color: '#5f6368' }}>
-            Aqui está um resumo das suas atividades hoje
+          <p className="text-lg text-(--text-tertiary)">
+            Aqui está um resumo das suas atividades.
           </p>
         </div>
 
         {/* Tabs Navigation */}
-        <div className="mb-8 border-b" style={{ borderColor: '#e0e0e0' }}>
+        <div className="mb-8 border-b border-(--border-color)">
           <div className="flex gap-6 overflow-x-auto">
             <button
-              onClick={() => setActiveTab('overview')}
+              onClick={() => setActiveTab("overview")}
               className={`pb-4 px-2 font-medium transition whitespace-nowrap ${
-                activeTab === 'overview' 
-                  ? 'border-b-2' 
-                  : 'text-gray-600 hover:text-gray-900'
+                activeTab === "overview"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
               }`}
-              style={{ 
-                borderColor: activeTab === 'overview' ? '#1967d2' : 'transparent',
-                color: activeTab === 'overview' ? '#1967d2' : '#5f6368'
+              style={{
+                borderColor:
+                  activeTab === "overview"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "overview"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
               }}
             >
               Visão Geral
             </button>
             <button
-              onClick={() => setActiveTab('files')}
+              onClick={() => setActiveTab("files")}
               className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === 'files' 
-                  ? 'border-b-2' 
-                  : 'hover:text-gray-900'
+                activeTab === "files"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
               }`}
-              style={{ 
-                borderColor: activeTab === 'files' ? '#1967d2' : 'transparent',
-                color: activeTab === 'files' ? '#1967d2' : '#5f6368'
+              style={{
+                borderColor:
+                  activeTab === "files"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "files"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
               }}
             >
               <Folder className="w-4 h-4" />
               Meus Arquivos
             </button>
+            <button
+              onClick={() => setActiveTab("classes")}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "classes"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
+              style={{
+                borderColor:
+                  activeTab === "classes"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "classes"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
+              }}
+            >
+              <BookOpen className="w-4 h-4" />
+              Gerenciar Turmas
+            </button>
+            <button
+              onClick={() => setActiveTab("activities")}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "activities"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
+              style={{
+                borderColor:
+                  activeTab === "activities"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "activities"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
+              }}
+            >
+              <FileText className="w-4 h-4" />
+              Gerenciar Atividades
+            </button>
+            <button
+              onClick={() => setActiveTab("reports")}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "reports"
+                  ? "border-b-2"
+                  : "hover:text-(--text-secondary)"
+              }`}
+              style={{
+                borderColor:
+                  activeTab === "reports"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "reports"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
+              }}
+            >
+              <BarChart3 className="w-4 h-4" />
+              Ver Relatórios
+            </button>
+            <button
+              onClick={() => setActiveTab("performance")}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "performance"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
+              style={{
+                borderColor:
+                  activeTab === "performance"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "performance"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
+              }}
+            >
+              <TrendingUp className="w-4 h-4" />
+              Desempenho
+            </button>
           </div>
         </div>
 
         {/* Overview Tab Content */}
-        {activeTab === 'overview' && (
+        {activeTab === "overview" && (
           <>
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               {stats.map((stat, index) => (
-                <div key={index} className="bg-white rounded-xl p-6 shadow-sm border hover:shadow-md transition" style={{ borderColor: '#e0e0e0' }}>
+                <div
+                  key={index}
+                  className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color) hover:shadow-md transition"
+                >
                   <div className="flex items-start justify-between mb-4">
-                    <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: stat.bgColor }}>
-                      <stat.icon className="w-6 h-6" style={{ color: stat.color }} />
+                    <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-(--bg-accent)">
+                      <stat.icon className="w-6 h-6 text-(--primary-color)" />
                     </div>
                   </div>
-                  <p className="text-sm mb-1" style={{ color: '#5f6368' }}>{stat.label}</p>
-                  <p className="text-3xl font-bold" style={{ color: '#202124' }}>{stat.value}</p>
+                  <p className="text-sm mb-1 text-(--text-tertiary)">
+                    {stat.label}
+                  </p>
+                  <p className="text-3xl font-bold text-(--text-primary)">
+                    {stat.value}
+                  </p>
                 </div>
               ))}
             </div>
@@ -321,21 +415,34 @@ export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }:
             <div className="grid lg:grid-cols-3 gap-6 mb-8">
               {/* AI Suggestions */}
               <div className="lg:col-span-1">
-                <div className="bg-white rounded-xl p-6 shadow-sm border" style={{ borderColor: '#e0e0e0' }}>
+                <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
                   <div className="flex items-center gap-2 mb-4">
-                    <Sparkles className="w-5 h-5" style={{ color: '#1967d2' }} />
-                    <h3 className="text-lg font-semibold" style={{ color: '#202124' }}>Sugestões IA</h3>
+                    <Sparkles
+                      className="w-5 h-5"
+                      style={{ color: "var(--primary-color)" }}
+                    />
+                    <h3 className="text-lg font-semibold text-(--text-primary)">
+                      Sugestões IA
+                    </h3>
                   </div>
                   <div className="space-y-4">
                     {aiSuggestions.map((suggestion, index) => (
-                      <div key={index} className="p-4 rounded-lg hover:shadow-sm transition cursor-pointer" style={{ backgroundColor: '#f8f9fa' }}>
+                      <div
+                        key={index}
+                        onClick={() => handleSuggestionClick(suggestion)}
+                        className="p-4 rounded-lg hover:shadow-sm transition cursor-pointer bg-(--bg-secondary) hover:bg-(--bg-accent)"
+                      >
                         <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#e8f0fe' }}>
-                            <suggestion.icon className="w-5 h-5" style={{ color: '#1967d2' }} />
+                          <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-(--bg-accent)">
+                            <suggestion.icon className="w-5 h-5 text-(--primary-color)" />
                           </div>
                           <div className="flex-1">
-                            <h4 className="font-semibold text-sm mb-1" style={{ color: '#202124' }}>{suggestion.title}</h4>
-                            <p className="text-xs" style={{ color: '#5f6368' }}>{suggestion.description}</p>
+                            <h4 className="font-semibold text-sm mb-1 text-(--text-primary)">
+                              {suggestion.title}
+                            </h4>
+                            <p className="text-xs text-(--text-tertiary)">
+                              {suggestion.description}
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -346,40 +453,69 @@ export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }:
 
               {/* Recent Activities */}
               <div className="lg:col-span-2">
-                <div className="bg-white rounded-xl p-6 shadow-sm border" style={{ borderColor: '#e0e0e0' }}>
+                <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold" style={{ color: '#202124' }}>Atividades Recentes</h3>
-                    <button className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition hover:shadow-md" style={{ backgroundColor: '#1967d2' }}>
+                    <h3 className="text-lg font-semibold text-(--text-primary)">
+                      Atividades Recentes
+                    </h3>
+                    <button
+                      onClick={() => setShowEvaluationCreator(true)}
+                      className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition hover:shadow-md bg-(--primary-color)"
+                    >
                       <Plus className="w-4 h-4" />
                       Nova Atividade
                     </button>
                   </div>
                   <div className="space-y-4">
                     {recentActivities.map((activity, index) => (
-                      <div key={index} className="p-4 rounded-lg border hover:shadow-sm transition" style={{ borderColor: '#e0e0e0' }}>
+                      <div
+                        key={index}
+                        className="p-4 rounded-lg border border-(--border-color) hover:shadow-sm transition"
+                      >
                         <div className="flex items-start justify-between mb-3">
                           <div className="flex-1">
-                            <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>{activity.title}</h4>
-                            <p className="text-sm" style={{ color: '#5f6368' }}>{activity.class}</p>
+                            <h4
+                              className="font-semibold mb-1"
+                              style={{ color: "var(--text-primary)" }}
+                            >
+                              {activity.title}
+                            </h4>
+                            <p className="text-sm text-(--text-tertiary)">
+                              {activity.class}
+                            </p>
                           </div>
-                          <span className="px-3 py-1 rounded-full text-xs font-medium" style={{ 
-                            backgroundColor: activity.status === 'pending' ? '#fef7e0' : '#e6f4ea',
-                            color: activity.status === 'pending' ? '#f9ab00' : '#188038'
-                          }}>
+                          <span
+                            className="px-3 py-1 rounded-full text-xs font-medium"
+                            style={{
+                              backgroundColor:
+                                activity.status === "pending"
+                                  ? "#fef7e0"
+                                  : "#e6f4ea",
+                              color:
+                                activity.status === "pending"
+                                  ? "#f9ab00"
+                                  : "#188038",
+                            }}
+                          >
                             Entrega: {activity.dueDate}
                           </span>
                         </div>
                         <div className="flex items-center gap-4">
                           <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
-                            <div 
-                              className="h-full rounded-full transition-all" 
-                              style={{ 
-                                width: `${(activity.submissions / activity.total) * 100}%`,
-                                backgroundColor: '#1967d2'
+                            <div
+                              className="h-full rounded-full transition-all"
+                              style={{
+                                width: `${
+                                  (activity.submissions / activity.total) * 100
+                                }%`,
+                                backgroundColor: "var(--primary-color)",
                               }}
                             ></div>
                           </div>
-                          <span className="text-sm font-medium whitespace-nowrap" style={{ color: '#5f6368' }}>
+                          <span
+                            className="text-sm font-medium whitespace-nowrap"
+                            style={{ color: "var(--text-tertiary)" }}
+                          >
                             {activity.submissions}/{activity.total}
                           </span>
                         </div>
@@ -391,289 +527,243 @@ export default function Dashboard({ onLogout, onProfileClick, onSettingsClick }:
             </div>
 
             {/* Classes Grid */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border" style={{ borderColor: '#e0e0e0' }}>
+            <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold" style={{ color: '#202124' }}>Minhas Turmas</h3>
-                <button className="text-sm font-medium hover:opacity-75 transition" style={{ color: '#1967d2' }}>
+                <h3 className="text-lg font-semibold text-(--text-primary)">
+                  Minhas Turmas
+                </h3>
+                <button
+                  onClick={() => setActiveTab("classes")}
+                  className="text-sm font-medium hover:opacity-75 transition"
+                  style={{ color: "var(--primary-color)" }}
+                >
                   Ver todas
                 </button>
               </div>
               <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {recentClasses.map((classItem, index) => (
-                  <div 
-                    key={index} 
+                  <div
+                    key={index}
+                    onClick={() => handleClassClick(classItem.name)}
                     className="p-5 rounded-xl cursor-pointer hover:shadow-md transition border-2"
-                    style={{ borderColor: classItem.color, backgroundColor: `${classItem.color}10` }}
+                    style={{
+                      borderColor: classItem.color,
+                      backgroundColor:
+                        "color-mix(in srgb, var(--card-bg), transparent 90%)",
+                    }}
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: classItem.color }}>
+                      <div
+                        className="w-10 h-10 rounded-lg flex items-center justify-center"
+                        style={{ backgroundColor: classItem.color }}
+                      >
                         <BookOpen className="w-5 h-5 text-white" />
                       </div>
-                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-white" style={{ color: classItem.color }}>
+                      <span
+                        className="text-xs font-medium px-2 py-1 rounded-full bg-(--card-bg)"
+                        style={{ color: classItem.color }}
+                      >
                         {classItem.students} alunos
                       </span>
                     </div>
-                    <h4 className="font-bold text-lg mb-1" style={{ color: '#202124' }}>{classItem.name}</h4>
-                    <p className="text-sm" style={{ color: '#5f6368' }}>{classItem.subject}</p>
+                    <h4 className="font-bold text-lg mb-1 text-(--text-primary)">
+                      {classItem.name}
+                    </h4>
+                    <p className="text-sm text-(--text-tertiary)">
+                      {classItem.subject}
+                    </p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Quick Actions */}
-            <div className="mt-8 grid md:grid-cols-4 gap-4">
-              <button 
-  onClick={() => setShowCreateSlides(true)}
-  className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
-  style={{ borderColor: '#dadce0' }}
->
-  <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-3" style={{ backgroundColor: '#f3e8ff' }}>
-    <Presentation className="w-6 h-6" style={{ color: '#9334e6' }} />
-  </div>
-  <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Criar Slides com IA</h4>
-  <p className="text-sm" style={{ color: '#5f6368' }}>Apresentações profissionais em minutos</p>
-</button>
-              <button onClick={() => setShowCreateLesson(true)} className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left" style={{ borderColor: '#dadce0' }}>
-                <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-3" style={{ backgroundColor: '#e8f0fe' }}>
-                  <Plus className="w-6 h-6" style={{ color: '#1967d2' }} />
+            <div className="mt-8 grid md:grid-cols-2 lg:grid-cols-5 gap-4">
+              <button
+                onClick={() => setShowCreateSlides(true)}
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed hover:shadow-md transition text-left h-full"
+                style={{ borderColor: "var(--border-color)" }}
+              >
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
+                  style={{ backgroundColor: "rgba(147, 52, 230, 0.1)" }}
+                >
+                  <Presentation
+                    className="w-6 h-6"
+                    style={{ color: "var(--purple-color)" }}
+                  />
                 </div>
-                <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Criar Plano de Aula</h4>
-                <p className="text-sm" style={{ color: '#5f6368' }}>Use IA para gerar planos personalizados</p>
+                <h4
+                  className="font-semibold mb-1"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Criar Slides com IA
+                </h4>
+                <p
+                  className="text-sm"
+                  style={{ color: "var(--text-tertiary)" }}
+                >
+                  Apresentações profissionais em minutos
+                </p>
               </button>
 
-              <button 
-  onClick={() => setShowCorrectActivities(true)}
-  className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
-  style={{ borderColor: '#dadce0' }}
->
-  <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-3" style={{ backgroundColor: '#e6f4ea' }}>
-    <FileText className="w-6 h-6" style={{ color: '#188038' }} />
-  </div>
-  <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Corrigir Atividades</h4>
-  <p className="text-sm" style={{ color: '#5f6368' }}>Correção automática com feedback</p>
-</button>
+              <button
+                onClick={() => setShowCreateLesson(true)}
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left h-full"
+              >
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
+                  style={{ backgroundColor: "rgba(25, 103, 210, 0.1)" }}
+                >
+                  <Plus
+                    className="w-6 h-6"
+                    style={{ color: "var(--primary-color)" }}
+                  />
+                </div>
+                <h4 className="font-semibold mb-1 text-(--text-primary)">
+                  Criar Plano de Aula
+                </h4>
+                <p className="text-sm text-(--text-tertiary)">
+                  Use IA para gerar planos personalizados
+                </p>
+              </button>
 
-              <button 
-  onClick={() => setShowViewReports(true)}
-  className="p-6 bg-white rounded-xl border-2 border-dashed hover:shadow-md transition text-left"
-  style={{ borderColor: '#dadce0' }}
->
-  <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-3" style={{ backgroundColor: '#fef7e0' }}>
-    <BarChart3 className="w-6 h-6" style={{ color: '#f9ab00' }} />
-  </div>
-  <h4 className="font-semibold mb-1" style={{ color: '#202124' }}>Ver Relatórios</h4>
-  <p className="text-sm" style={{ color: '#5f6368' }}>Análise detalhada de desempenho</p>
-</button>
+              <button
+                onClick={() => setShowEvaluationCreator(true)}
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left h-full"
+              >
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
+                  style={{ backgroundColor: "rgba(79, 70, 229, 0.1)" }}
+                >
+                  <GraduationCap
+                    className="w-6 h-6"
+                    style={{ color: "#4f46e5" }}
+                  />
+                </div>
+                <h4 className="font-semibold mb-1 text-(--text-primary)">
+                  Criar Atividades Avaliativas
+                </h4>
+                <p className="text-sm text-(--text-tertiary)">
+                  Gerar provas e avaliações completas
+                </p>
+              </button>
+
+              <button
+                onClick={() => setShowAICreator(true)}
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left h-full"
+              >
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
+                  style={{ backgroundColor: "rgba(234, 88, 12, 0.1)" }}
+                >
+                  <Sparkles className="w-6 h-6" style={{ color: "#ea580c" }} />
+                </div>
+                <h4 className="font-semibold mb-1 text-(--text-primary)">
+                  Criar Atividades com IA
+                </h4>
+                <p className="text-sm text-(--text-tertiary)">
+                  Exercícios e tarefas personalizadas
+                </p>
+              </button>
+
+              <button
+                onClick={() => setActiveTab("performance")}
+                className="p-6 bg-(--card-bg) rounded-xl border-2 border-dashed border-(--border-color) hover:shadow-md transition text-left h-full"
+              >
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
+                  style={{ backgroundColor: "rgba(16, 185, 129, 0.1)" }}
+                >
+                  <Users className="w-6 h-6" style={{ color: "#10b981" }} />
+                </div>
+                <h4 className="font-semibold mb-1 text-(--text-primary)">
+                  Situação dos Alunos
+                </h4>
+                <p className="text-sm text-(--text-tertiary)">
+                  Análise detalhada de desempenho
+                </p>
+              </button>
             </div>
           </>
         )}
 
-        {/* Files Tab Content */}
-        {activeTab === 'files' && (
-          <div className="bg-white rounded-xl shadow-sm border" style={{ borderColor: '#e0e0e0' }}>
-            {/* Files Header */}
-            <div className="p-6 border-b" style={{ borderColor: '#e0e0e0' }}>
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-lg font-semibold" style={{ color: '#202124' }}>Meus Arquivos</h3>
-                  <p className="text-sm" style={{ color: '#5f6368' }}>Gerencie todos os seus arquivos em um só lugar</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  {selectedFiles.length > 0 && (
-                    <button
-                      onClick={handleDeleteFiles}
-                      className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition hover:shadow-md"
-                      style={{ backgroundColor: '#fce8e6', color: '#d93025' }}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Deletar ({selectedFiles.length})
-                    </button>
-                  )}
-                  <button className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white transition hover:shadow-md" style={{ backgroundColor: '#1967d2' }}>
-                    <Plus className="w-4 h-4" />
-                    Novo Arquivo
-                  </button>
-                </div>
-              </div>
-              
-              {/* Search Bar */}
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: '#5f6368' }} />
-                <input
-                  type="text"
-                  placeholder="Buscar arquivos..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition"
-                  style={{ borderColor: '#dadce0', color: '#202124' }}
-                />
-              </div>
-            </div>
-
-            {/* Files List */}
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="text-left text-sm" style={{ backgroundColor: '#f8f9fa', color: '#5f6368' }}>
-                    <th className="py-3 px-6 font-medium">
-                      <input
-                        type="checkbox"
-                        checked={selectedFiles.length === filteredFiles.length && filteredFiles.length > 0}
-                        onChange={handleSelectAllFiles}
-                        className="w-4 h-4 rounded"
-                      />
-                    </th>
-                    <th className="py-3 px-6 font-medium">Nome</th>
-                    <th className="py-3 px-6 font-medium">Turma</th>
-                    <th className="py-3 px-6 font-medium">Tamanho</th>
-                    <th className="py-3 px-6 font-medium">Data</th>
-                    <th className="py-3 px-6 font-medium text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredFiles.map((file) => (
-                    <tr 
-                      key={file.id} 
-                      className="border-b hover:bg-gray-50 transition" 
-                      style={{ borderColor: '#f0f0f0' }}
-                    >
-                      <td className="py-3 px-6">
-                        <input
-                          type="checkbox"
-                          checked={selectedFiles.includes(file.id)}
-                          onChange={() => handleFileSelect(file.id)}
-                          className="w-4 h-4 rounded"
-                        />
-                      </td>
-                      <td className="py-3 px-6">
-                        <div className="flex items-center gap-3">
-                          <div 
-                            className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: `${file.color}20` }}
-                          >
-                            <file.icon className="w-5 h-5" style={{ color: file.color }} />
-                          </div>
-                          <div>
-                            <p className="font-medium" style={{ color: '#202124' }}>{file.name}</p>
-                            <p className="text-xs" style={{ color: '#5f6368' }}>Arquivo .{file.type}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-6">
-                        <span className="px-3 py-1 rounded-full text-xs font-medium bg-gray-100" style={{ color: '#5f6368' }}>
-                          {file.class}
-                        </span>
-                      </td>
-                      <td className="py-3 px-6" style={{ color: '#5f6368' }}>{file.size}</td>
-                      <td className="py-3 px-6" style={{ color: '#5f6368' }}>{file.date}</td>
-                      <td className="py-3 px-6">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => handleDownloadFile(file.name)}
-                            className="p-2 hover:bg-gray-100 rounded-lg transition"
-                            title="Download"
-                          >
-                            <Download className="w-4 h-4" style={{ color: '#5f6368' }} />
-                          </button>
-                          <button
-                            onClick={() => handleEditFile(file.name)}
-                            className="p-2 hover:bg-gray-100 rounded-lg transition"
-                            title="Editar"
-                          >
-                            <Edit className="w-4 h-4" style={{ color: '#5f6368' }} />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteFile(file.name)}
-                            className="p-2 hover:bg-gray-100 rounded-lg transition"
-                            title="Deletar"
-                          >
-                            <Trash2 className="w-4 h-4" style={{ color: '#5f6368' }} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              {/* Empty State */}
-              {filteredFiles.length === 0 && (
-                <div className="text-center py-12">
-                  <Folder className="w-16 h-16 mx-auto mb-4" style={{ color: '#dadce0' }} />
-                  <h4 className="text-lg font-medium mb-2" style={{ color: '#202124' }}>
-                    {searchTerm ? 'Nenhum arquivo encontrado' : 'Nenhum arquivo encontrado'}
-                  </h4>
-                  <p className="text-sm mb-6" style={{ color: '#5f6368' }}>
-                    {searchTerm ? 'Tente uma busca diferente' : 'Comece adicionando seu primeiro arquivo'}
-                  </p>
-                  <button className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white mx-auto" style={{ backgroundColor: '#1967d2' }}>
-                    <Plus className="w-4 h-4" />
-                    Adicionar Arquivo
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Files Summary */}
-            <div className="p-4 border-t flex items-center justify-between text-sm" style={{ borderColor: '#e0e0e0', color: '#5f6368' }}>
-              <div>
-                {selectedFiles.length > 0 ? (
-                  <span>{selectedFiles.length} de {files.length} arquivos selecionados</span>
-                ) : (
-                  <span>{files.length} arquivos encontrados</span>
-                )}
-              </div>
-              <div className="flex items-center gap-4">
-                <button 
-                  className="flex items-center gap-1 hover:text-gray-900 transition"
-                  onClick={() => window.print()}
-                >
-                  <FileText className="w-4 h-4" />
-                  Exportar Lista
-                </button>
-              </div>
-            </div>
-          </div>
+        {/* Classes Tab Content */}
+        {activeTab === "classes" && (
+          <ClassesManager onClassClick={handleClassClick} />
         )}
+
+        {/* Activities Tab Content */}
+        {activeTab === "activities" && (
+          <ActivitiesManager initialFilter={selectedClassFilter} />
+        )}
+
+        {/* Reports Tab Content */}
+        {activeTab === "reports" && <ReportsManager mode="tab" />}
+
+        {/* Performance Tab Content */}
+        {activeTab === "performance" && <StudentPerformanceManager />}
+
+        {/* Files Tab Content */}
+        {/* Files Tab Content */}
+        {activeTab === "files" && <FilesManager />}
       </main>
 
-      {showViewReports && (
-  <ViewReportsAI onClose={() => setShowViewReports(false)} />
-)}
+      {showEvaluationCreator && (
+        <EvaluationActivityCreator
+          onClose={() => setShowEvaluationCreator(false)}
+          onSave={(activity: any) => {
+            console.log("Nova atividade avaliativa criada:", activity);
+            setShowEvaluationCreator(false);
+          }}
+        />
+      )}
 
-{showCorrectActivities && (
-  <CorrectActivitiesAI
-    onClose={() => setShowCorrectActivities(false)}
-    onSave={(correction) => {
-      console.log('Correção salva:', correction);
-      setShowCorrectActivities(false);
-    }}
-  />
-)}
+      {showAICreator && (
+        <AIActivityCreator
+          initialData={initialSuggestionData}
+          onClose={() => {
+            setShowAICreator(false);
+            setInitialSuggestionData(null);
+          }}
+          onSave={(activity: any) => {
+            console.log("Atividade com IA criada:", activity);
+            setShowAICreator(false);
+            setInitialSuggestionData(null);
+          }}
+        />
+      )}
 
-
-
-{showCreateSlides && (
-  <CreateSlidesAI
-    onClose={() => setShowCreateSlides(false)}
-    onSave={(slides) => {
-      console.log('Slides salvos:', slides);
-      setShowCreateSlides(false);
-    }}
-  />
-)}
-
+      {showCreateSlides && (
+        <CreateSlidesAI
+          initialData={initialSuggestionData}
+          onClose={() => {
+            setShowCreateSlides(false);
+            setInitialSuggestionData(null);
+          }}
+          onSave={(slides) => {
+            console.log("Slides salvos:", slides);
+            setShowCreateSlides(false);
+            setInitialSuggestionData(null);
+          }}
+        />
+      )}
 
       {showCreateLesson && (
-  <CreateLessonAI
-    onClose={() => setShowCreateLesson(false)}
-    onSave={(lesson) => {
-      console.log('Aula salva:', lesson);
-      // Aqui você pode implementar a lógica para salvar a aula
-      setShowCreateLesson(false);
-    }}
-  />
-)}
+        <CreateLessonAI
+          initialData={initialSuggestionData}
+          onClose={() => {
+            setShowCreateLesson(false);
+            setInitialSuggestionData(null);
+          }}
+          onSave={(lesson) => {
+            console.log("Aula salva:", lesson);
+            // Aqui você pode implementar a lógica para salvar a aula
+            setShowCreateLesson(false);
+            setInitialSuggestionData(null);
+          }}
+        />
+      )}
     </div>
   );
 }

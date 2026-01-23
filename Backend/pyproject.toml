@@ -17,6 +17,7 @@ dependencies = [
     "python-multipart>=0.0.9",
     "llama-index>=0.9.40",
     "sqlalchemy>=2.0.0",
+    "reportlab>=3.6.12",
 ]
 
 [dependency-groups]

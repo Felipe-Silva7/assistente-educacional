@@ -1,7 +1,15 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-import type { ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import {
+  ApiError,
+  createUser,
+  getMe,
+  loginAccessToken,
+  type UserPublic,
+} from "../lib/api";
 
 interface User {
+  id?: string;
   email: string;
   name?: string;
   school?: string;
@@ -10,8 +18,17 @@ interface User {
 interface AuthContextType {
   isAuthenticated: boolean;
   user: User | null;
-  login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, school: string, password: string) => Promise<boolean>;
+  login: (
+    email: string,
+    password: string,
+    rememberMe?: boolean,
+  ) => Promise<boolean>;
+  register: (
+    name: string,
+    email: string,
+    school: string,
+    password: string,
+  ) => Promise<boolean>;
   logout: () => void;
 }
 
@@ -21,92 +38,169 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+const STORAGE_KEYS = {
+  isAuthenticated: "isAuthenticated",
+  userData: "userData",
+  accessToken: "accessToken",
+} as const;
+
+function readStoredUser(): User | null {
+  const raw =
+    localStorage.getItem(STORAGE_KEYS.userData) ||
+    sessionStorage.getItem(STORAGE_KEYS.userData);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as User;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredUser(user: User | null, persist: boolean = true) {
+  const storage = persist ? localStorage : sessionStorage;
+  if (!user) {
+    localStorage.removeItem(STORAGE_KEYS.userData);
+    sessionStorage.removeItem(STORAGE_KEYS.userData);
+    return;
+  }
+  storage.setItem(STORAGE_KEYS.userData, JSON.stringify(user));
+}
+
+function readStoredToken(): string | null {
+  const token =
+    localStorage.getItem(STORAGE_KEYS.accessToken) ||
+    sessionStorage.getItem(STORAGE_KEYS.accessToken);
+  return token && token.trim() ? token : null;
+}
+
+function writeStoredToken(token: string | null, persist: boolean = true) {
+  const storage = persist ? localStorage : sessionStorage;
+  if (!token) {
+    localStorage.removeItem(STORAGE_KEYS.accessToken);
+    sessionStorage.removeItem(STORAGE_KEYS.accessToken);
+    return;
+  }
+  storage.setItem(STORAGE_KEYS.accessToken, token);
+}
+
+function mapUserPublic(user: UserPublic): User {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.full_name ?? undefined,
+    school: user.institution ?? undefined,
+  };
+}
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [user, setUser] = useState<User | null>(null);
 
-  // Verifica autenticação ao carregar a aplicação
   useEffect(() => {
-    const authStatus = localStorage.getItem('isAuthenticated') === 'true';
-    const userData = localStorage.getItem('userData');
-    
-    if (authStatus && userData) {
-      setIsAuthenticated(true);
-      setUser(JSON.parse(userData));
-    }
+    let cancelled = false;
+
+    const token = readStoredToken();
+    if (!token) return;
+
+    const storedUser = readStoredUser();
+    setIsAuthenticated(true);
+    if (storedUser) setUser(storedUser);
+
+    (async () => {
+      try {
+        if (token === "debug-token") return;
+        const me = await getMe(token);
+        if (cancelled) return;
+        const mapped = mapUserPublic(me);
+        const isPersistent = !!localStorage.getItem(
+          STORAGE_KEYS.isAuthenticated,
+        );
+        writeStoredUser(mapped, isPersistent);
+
+        if (isPersistent) {
+          localStorage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+        } else {
+          sessionStorage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+        }
+
+        setUser(mapped);
+      } catch {
+        if (cancelled) return;
+        writeStoredToken(null);
+        writeStoredUser(null);
+        localStorage.removeItem(STORAGE_KEYS.isAuthenticated);
+        sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
+        setIsAuthenticated(false);
+        setUser(null);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
-    // Aqui você faria a chamada à API real
-    // Por enquanto, simulamos uma autenticação
-    
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        // Simula validação bem-sucedida
-        const userData: User = {
-          email,
-          name: 'Professor',
-        };
-        
-        localStorage.setItem('isAuthenticated', 'true');
-        localStorage.setItem('userData', JSON.stringify(userData));
-        
-        setIsAuthenticated(true);
-        setUser(userData);
-        
-        resolve(true);
-      }, 500);
-    });
-  };
-
-  const register = async (
-    name: string, 
-    email: string, 
-    school: string, 
-    password: string
-  ): Promise<boolean> => {
-    // Aqui você faria a chamada à API real
-    
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const userData: User = {
-          email,
-          name,
-          school,
-        };
-        
-        localStorage.setItem('isAuthenticated', 'true');
-        localStorage.setItem('userData', JSON.stringify(userData));
-        
-        setIsAuthenticated(true);
-        setUser(userData);
-        
-        resolve(true);
-      }, 500);
-    });
-  };
-
   const logout = () => {
-    localStorage.removeItem('isAuthenticated');
-    localStorage.removeItem('userData');
+    writeStoredToken(null);
+    writeStoredUser(null);
+    localStorage.removeItem(STORAGE_KEYS.isAuthenticated);
+    sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
     setIsAuthenticated(false);
     setUser(null);
   };
 
+  const login = async (
+    email: string,
+    password: string,
+    rememberMe: boolean = false,
+  ): Promise<boolean> => {
+    const token = await loginAccessToken(email, password);
+    const storage = rememberMe ? localStorage : sessionStorage;
+
+    writeStoredToken(token.access_token, rememberMe);
+    storage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+
+    const me = await getMe(token.access_token);
+    const mapped = mapUserPublic(me);
+    writeStoredUser(mapped, rememberMe);
+
+    setIsAuthenticated(true);
+    setUser(mapped);
+    return true;
+  };
+
+  const register = async (
+    name: string,
+    email: string,
+    school: string,
+    password: string,
+  ): Promise<boolean> => {
+    try {
+      await createUser({ name, email, school, password });
+      return await login(email, password);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        return false;
+      }
+      throw error;
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ isAuthenticated, user, login, register, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );
 }
 
-// Hook customizado para usar o contexto de autenticação
 export function useAuth() {
   const context = useContext(AuthContext);
-  
+
   if (context === undefined) {
-    throw new Error('useAuth deve ser usado dentro de um AuthProvider');
+    throw new Error("useAuth deve ser usado dentro de um AuthProvider");
   }
-  
+
   return context;
 }

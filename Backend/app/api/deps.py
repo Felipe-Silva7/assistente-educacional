@@ -64,15 +64,25 @@ async def get_current_user(
         )
 
     user_client = get_supabase_user_client(token)
+    service_client = get_supabase_service_client()
 
     def _get_profile():
-        return (
-            user_client.table("users")
-            .select("*")
-            .eq("id", str(user_id))
-            .limit(1)
-            .execute()
-        )
+        try:
+            return (
+                user_client.table("users")
+                .select("*")
+                .eq("id", str(user_id))
+                .limit(1)
+                .execute()
+            )
+        except Exception:
+            return (
+                service_client.table("users")
+                .select("*")
+                .eq("id", str(user_id))
+                .limit(1)
+                .execute()
+            )
 
     profile_resp = await to_thread.run_sync(_get_profile)
     rows = getattr(profile_resp, "data", None) or []
