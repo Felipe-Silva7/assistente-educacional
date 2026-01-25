@@ -16,6 +16,8 @@ interface FormErrors {
   school?: string;
   password?: string;
   confirmPassword?: string;
+  acceptTerms?: string;
+  form?: string;
 }
 
 interface RegisterPageProps {
@@ -40,63 +42,83 @@ export default function RegisterPage({
   const [errors, setErrors] = useState<FormErrors>({});
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { register } = useAuth();
+  const [didSubmit, setDidSubmit] = useState<boolean>(false);
 
-  const validateForm = (): boolean => {
+  const getValidationErrors = (values: {
+    name: string;
+    email: string;
+    school: string;
+    password: string;
+    confirmPassword: string;
+    acceptTerms: boolean;
+  }): FormErrors => {
     const newErrors: FormErrors = {};
 
-    if (!name || name.trim().length < 3) {
+    if (!values.name || values.name.trim().length < 3) {
       newErrors.name = "Nome completo é obrigatório (mínimo 3 caracteres)";
     }
 
-    if (!email) {
+    if (!values.email) {
       newErrors.email = "Email é obrigatório";
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
+    } else if (!/\S+@\S+\.\S+/.test(values.email)) {
       newErrors.email = "Email inválido";
     }
 
-    if (!school || school.trim().length < 3) {
+    if (!values.school || values.school.trim().length < 3) {
       newErrors.school = "Nome da escola é obrigatório";
     }
 
-    if (!password) {
+    if (!values.password) {
       newErrors.password = "Senha é obrigatória";
-    } else if (password.length < 8) {
+    } else if (values.password.length < 8) {
       newErrors.password = "Senha deve ter no mínimo 8 caracteres";
-    } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
+    } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(values.password)) {
       newErrors.password =
         "Senha deve conter letras maiúsculas, minúsculas e números";
     }
 
-    if (!confirmPassword) {
+    if (!values.confirmPassword) {
       newErrors.confirmPassword = "Confirmação de senha é obrigatória";
-    } else if (password !== confirmPassword) {
+    } else if (values.password !== values.confirmPassword) {
       newErrors.confirmPassword = "As senhas não coincidem";
     }
 
+    if (!values.acceptTerms) {
+      newErrors.acceptTerms = "Você precisa aceitar os termos para continuar";
+    }
+
+    return newErrors;
+  };
+
+  const validateForm = (): boolean => {
+    const newErrors = getValidationErrors({
+      name,
+      email,
+      school,
+      password,
+      confirmPassword,
+      acceptTerms,
+    });
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-
-    if (!acceptTerms) {
-      alert("Você precisa aceitar os termos de uso e política de privacidade");
-      return;
-    }
+    setDidSubmit(true);
 
     if (validateForm()) {
       setIsLoading(true);
       try {
+        setErrors({});
         const success = await register(name, email, school, password);
 
         if (success) {
-          alert("Conta criada com sucesso!");
           if (onRegisterSuccess) onRegisterSuccess();
         } else {
-          alert(
-            "Conta criada, mas houve um erro no login automático. Tente fazer login manualmente.",
-          );
+          setErrors({
+            form: "Conta criada, mas houve um erro no login automático. Tente fazer login manualmente.",
+          });
           if (onLoginClick) onLoginClick();
         }
       } catch (error) {
@@ -105,8 +127,7 @@ export default function RegisterPage({
         if (error instanceof Error) {
           errorMessage += ` Detalhe: ${error.message}`;
         }
-        setErrors({ email: errorMessage });
-        alert(errorMessage);
+        setErrors({ form: errorMessage });
       } finally {
         setIsLoading(false);
       }
@@ -191,6 +212,18 @@ export default function RegisterPage({
 
             {/* Form */}
             <div className="space-y-3">
+              {errors.form && (
+                <div
+                  className="px-3 py-2 rounded-lg text-xs border"
+                  style={{
+                    borderColor: "var(--danger-color)",
+                    color: "var(--danger-color)",
+                    backgroundColor: "var(--input-bg)",
+                  }}
+                >
+                  {errors.form}
+                </div>
+              )}
               {/* Name Input */}
               <div>
                 <label
@@ -211,7 +244,22 @@ export default function RegisterPage({
                     id="name"
                     type="text"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      const nextName = e.target.value;
+                      setName(nextName);
+                      if (didSubmit) {
+                        setErrors(
+                          getValidationErrors({
+                            name: nextName,
+                            email,
+                            school,
+                            password,
+                            confirmPassword,
+                            acceptTerms,
+                          }),
+                        );
+                      }
+                    }}
                     disabled={isLoading}
                     className="block w-full pl-9 pr-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition disabled:opacity-50 placeholder-(--text-tertiary)"
                     style={{
@@ -254,7 +302,22 @@ export default function RegisterPage({
                     id="email"
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      const nextEmail = e.target.value;
+                      setEmail(nextEmail);
+                      if (didSubmit) {
+                        setErrors(
+                          getValidationErrors({
+                            name,
+                            email: nextEmail,
+                            school,
+                            password,
+                            confirmPassword,
+                            acceptTerms,
+                          }),
+                        );
+                      }
+                    }}
                     disabled={isLoading}
                     className="block w-full pl-9 pr-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition disabled:opacity-50 placeholder-(--text-tertiary)"
                     style={{
@@ -297,7 +360,22 @@ export default function RegisterPage({
                     id="school"
                     type="text"
                     value={school}
-                    onChange={(e) => setSchool(e.target.value)}
+                    onChange={(e) => {
+                      const nextSchool = e.target.value;
+                      setSchool(nextSchool);
+                      if (didSubmit) {
+                        setErrors(
+                          getValidationErrors({
+                            name,
+                            email,
+                            school: nextSchool,
+                            password,
+                            confirmPassword,
+                            acceptTerms,
+                          }),
+                        );
+                      }
+                    }}
                     disabled={isLoading}
                     className="block w-full pl-9 pr-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition disabled:opacity-50 placeholder-(--text-tertiary)"
                     style={{
@@ -342,7 +420,22 @@ export default function RegisterPage({
                       id="password"
                       type={showPassword ? "text" : "password"}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        const nextPassword = e.target.value;
+                        setPassword(nextPassword);
+                        if (didSubmit) {
+                          setErrors(
+                            getValidationErrors({
+                              name,
+                              email,
+                              school,
+                              password: nextPassword,
+                              confirmPassword,
+                              acceptTerms,
+                            }),
+                          );
+                        }
+                      }}
                       disabled={isLoading}
                       className="block w-full pl-9 pr-10 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition disabled:opacity-50 placeholder-(--text-tertiary)"
                       style={{
@@ -403,7 +496,22 @@ export default function RegisterPage({
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
                       value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onChange={(e) => {
+                        const nextConfirm = e.target.value;
+                        setConfirmPassword(nextConfirm);
+                        if (didSubmit) {
+                          setErrors(
+                            getValidationErrors({
+                              name,
+                              email,
+                              school,
+                              password,
+                              confirmPassword: nextConfirm,
+                              acceptTerms,
+                            }),
+                          );
+                        }
+                      }}
                       disabled={isLoading}
                       className="block w-full pl-9 pr-10 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition disabled:opacity-50 placeholder-(--text-tertiary)"
                       style={{
@@ -453,7 +561,22 @@ export default function RegisterPage({
                   <input
                     type="checkbox"
                     checked={acceptTerms}
-                    onChange={(e) => setAcceptTerms(e.target.checked)}
+                    onChange={(e) => {
+                      const nextAccept = e.target.checked;
+                      setAcceptTerms(nextAccept);
+                      if (didSubmit) {
+                        setErrors(
+                          getValidationErrors({
+                            name,
+                            email,
+                            school,
+                            password,
+                            confirmPassword,
+                            acceptTerms: nextAccept,
+                          }),
+                        );
+                      }
+                    }}
                     disabled={isLoading}
                     className="h-4 w-4 mt-0.5 border-gray-300 rounded"
                     style={{ accentColor: "var(--primary-color)" }}
@@ -480,13 +603,21 @@ export default function RegisterPage({
                     </a>
                   </span>
                 </label>
+                {errors.acceptTerms && (
+                  <p
+                    className="mt-1 text-xs"
+                    style={{ color: "var(--danger-color)" }}
+                  >
+                    {errors.acceptTerms}
+                  </p>
+                )}
               </div>
 
               {/* Submit Button */}
               <button
                 onClick={handleSubmit}
                 disabled={isLoading}
-                className="w-full text-white py-2.5 px-4 rounded-lg text-sm font-semibold hover:shadow-lg focus:outline-none focus:ring-2 transition-all shadow-md disabled:opacity-50"
+                className="w-full text-white py-2.5 px-4 rounded-lg text-sm font-semibold hover:shadow-lg focus:outline-none focus:ring-2 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ backgroundColor: "var(--primary-color)" }}
               >
                 {isLoading ? "Criando..." : "Criar Conta"}

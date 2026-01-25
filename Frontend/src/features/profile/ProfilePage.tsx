@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   User,
@@ -13,27 +13,64 @@ import {
   Camera,
 } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
+import { getActivities, getClasses, getStudents } from "../../lib/api";
 
 interface ProfilePageProps {
   onBackClick?: () => void;
 }
 
 export default function ProfilePage({ onBackClick }: ProfilePageProps) {
-  const { user } = useAuth();
+  const { user, token, updateProfile } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || "",
     email: user?.email || "",
     school: user?.school || "",
-    phone: "",
-    city: "",
+    phone: user?.phone || "",
+    city: user?.city || "",
+    avatarUrl: user?.avatarUrl || "",
+    bio: user?.bio || "",
+  });
+  const [metrics, setMetrics] = useState({
+    classes: 0,
+    students: 0,
+    activities: 0,
+    loading: false,
   });
 
-  const handleSave = () => {
-    // Aqui você salvaria os dados na API
-    console.log("Salvando dados:", formData);
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        setMetrics((m) => ({ ...m, loading: true }));
+        const [classes, students, activities] = await Promise.all([
+          getClasses(token),
+          getStudents(token),
+          getActivities(token),
+        ]);
+        if (cancelled) return;
+        setMetrics({ classes: classes.length, students: students.length, activities: activities.length, loading: false });
+      } catch {
+        if (cancelled) return;
+        setMetrics((m) => ({ ...m, loading: false }));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const handleSave = async () => {
+    await updateProfile({
+      name: formData.name.trim() || undefined,
+      school: formData.school.trim() || undefined,
+      phone: formData.phone.trim() || undefined,
+      city: formData.city.trim() || undefined,
+      avatarUrl: formData.avatarUrl.trim() || undefined,
+      bio: formData.bio.trim() || undefined,
+    });
     setIsEditing(false);
-    // TODO: Atualizar contexto com novos dados
   };
 
   const handleCancel = () => {
@@ -41,8 +78,10 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
       name: user?.name || "",
       email: user?.email || "",
       school: user?.school || "",
-      phone: "",
-      city: "",
+      phone: user?.phone || "",
+      city: user?.city || "",
+      avatarUrl: user?.avatarUrl || "",
+      bio: user?.bio || "",
     });
     setIsEditing(false);
   };
@@ -98,9 +137,17 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
           <div className="lg:col-span-1">
             <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) p-6 text-center">
               <div className="relative inline-block mb-4">
-                <div className="w-32 h-32 rounded-full flex items-center justify-center text-white font-bold text-4xl mx-auto bg-(--primary-color)">
-                  {getInitials()}
-                </div>
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt="Avatar"
+                    className="w-32 h-32 rounded-full object-cover mx-auto bg-(--bg-accent)"
+                  />
+                ) : (
+                  <div className="w-32 h-32 rounded-full flex items-center justify-center text-white font-bold text-4xl mx-auto bg-(--primary-color)">
+                    {getInitials()}
+                  </div>
+                )}
                 <button className="absolute bottom-0 right-0 w-10 h-10 rounded-full flex items-center justify-center shadow-lg hover:opacity-90 transition bg-(--primary-color)">
                   <Camera className="w-5 h-5 text-white" />
                 </button>
@@ -127,14 +174,16 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   <span className="text-sm text-(--text-tertiary)">
                     Turmas Ativas
                   </span>
-                  <span className="font-semibold text-(--text-primary)">8</span>
+                  <span className="font-semibold text-(--text-primary)">
+                    {metrics.loading ? "—" : metrics.classes}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-(--text-tertiary)">
                     Total de Alunos
                   </span>
                   <span className="font-semibold text-(--text-primary)">
-                    248
+                    {metrics.loading ? "—" : metrics.students}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -142,7 +191,7 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                     Atividades Criadas
                   </span>
                   <span className="font-semibold text-(--text-primary)">
-                    124
+                    {metrics.loading ? "—" : metrics.activities}
                   </span>
                 </div>
               </div>
@@ -264,6 +313,51 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   )}
                 </div>
 
+                {/* Avatar URL */}
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
+                    <Camera className="w-4 h-4" />
+                    Avatar (URL)
+                  </label>
+                  {isEditing ? (
+                    <input
+                      type="url"
+                      value={formData.avatarUrl}
+                      onChange={(e) =>
+                        setFormData({ ...formData, avatarUrl: e.target.value })
+                      }
+                      placeholder="https://..."
+                      className="w-full px-4 py-3 border border-(--border-color) rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg) text-(--text-primary)"
+                    />
+                  ) : (
+                    <p className="px-4 py-3 rounded-lg bg-(--bg-secondary) text-(--text-primary)">
+                      {formData.avatarUrl || "Não informado"}
+                    </p>
+                  )}
+                </div>
+
+                {/* Bio */}
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
+                    <Edit2 className="w-4 h-4" />
+                    Bio
+                  </label>
+                  {isEditing ? (
+                    <textarea
+                      value={formData.bio}
+                      onChange={(e) =>
+                        setFormData({ ...formData, bio: e.target.value })
+                      }
+                      rows={4}
+                      className="w-full px-4 py-3 border border-(--border-color) rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg) text-(--text-primary)"
+                    />
+                  ) : (
+                    <p className="px-4 py-3 rounded-lg bg-(--bg-secondary) text-(--text-primary) whitespace-pre-wrap">
+                      {formData.bio || "Não informado"}
+                    </p>
+                  )}
+                </div>
+
                 {/* Cidade */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
@@ -293,10 +387,21 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   <Calendar className="w-4 h-4" />
                   <span>
                     Membro desde{" "}
-                    {new Date().toLocaleDateString("pt-BR", {
-                      month: "long",
-                      year: "numeric",
-                    })}
+                    {user?.createdAt
+                      ? new Date(user.createdAt).toLocaleString("pt-BR", {
+                          day: "2-digit",
+                          month: "long",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : new Date().toLocaleString("pt-BR", {
+                          day: "2-digit",
+                          month: "long",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
                   </span>
                 </div>
               </div>

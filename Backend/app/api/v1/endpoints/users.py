@@ -1,8 +1,13 @@
 from typing import Any
 
 from anyio import to_thread
-from app.api.deps import get_current_user, get_supabase_anon, get_supabase_service
-from app.domain.schemas import UserCreate, UserPublic
+from app.api.deps import (
+    get_current_user,
+    get_supabase_anon,
+    get_supabase_service,
+    get_supabase_user,
+)
+from app.domain.schemas import UserCreate, UserProfileUpdate, UserPublic
 from fastapi import APIRouter, Depends, HTTPException, status
 from supabase import Client
 
@@ -77,3 +82,32 @@ async def create_user(
 @router.get("/me", response_model=UserPublic)
 async def read_me(current_user: UserPublic = Depends(get_current_user)) -> Any:
     return current_user
+
+
+@router.put("/me", response_model=UserPublic)
+async def update_me(
+    payload: UserProfileUpdate,
+    current_user: UserPublic = Depends(get_current_user),
+    client: Client = Depends(get_supabase_user),
+) -> Any:
+    update_data = payload.model_dump(mode="json", exclude_unset=True, exclude_none=True)
+    if not update_data:
+        return current_user
+
+    def _upsert_profile():
+        upsert_payload: dict[str, Any] = {
+            "id": str(current_user.id),
+            "email": str(current_user.email),
+            **update_data,
+        }
+        return client.table("users").upsert(upsert_payload).execute()
+
+    try:
+        resp = await to_thread.run_sync(_upsert_profile)
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+    rows = getattr(resp, "data", None) or []
+    if not rows:
+        return current_user
+    return UserPublic.model_validate(rows[0])

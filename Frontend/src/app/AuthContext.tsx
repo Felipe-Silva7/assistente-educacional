@@ -5,6 +5,7 @@ import {
   createUser,
   getMe,
   loginAccessToken,
+  updateMe,
   type UserPublic,
 } from "../lib/api";
 
@@ -13,11 +14,18 @@ interface User {
   email: string;
   name?: string;
   school?: string;
+  phone?: string;
+  city?: string;
+  avatarUrl?: string;
+  bio?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 interface AuthContextType {
   isAuthenticated: boolean;
   user: User | null;
+  token: string | null; // Added token to interface
   login: (
     email: string,
     password: string,
@@ -29,6 +37,14 @@ interface AuthContextType {
     school: string,
     password: string,
   ) => Promise<boolean>;
+  updateProfile: (data: {
+    name?: string;
+    school?: string;
+    phone?: string;
+    city?: string;
+    avatarUrl?: string;
+    bio?: string;
+  }) => Promise<boolean>;
   logout: () => void;
 }
 
@@ -89,17 +105,25 @@ function mapUserPublic(user: UserPublic): User {
     email: user.email,
     name: user.full_name ?? undefined,
     school: user.institution ?? undefined,
+    phone: user.phone ?? undefined,
+    city: user.city ?? undefined,
+    avatarUrl: user.avatar_url ?? undefined,
+    bio: user.bio ?? undefined,
+    createdAt: user.created_at ?? undefined,
+    updatedAt: user.updated_at ?? undefined,
   };
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     const token = readStoredToken();
+    setToken(token);
     if (!token) return;
 
     const storedUser = readStoredUser();
@@ -132,6 +156,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
         setIsAuthenticated(false);
         setUser(null);
+        setToken(null);
       }
     })();
 
@@ -147,6 +172,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
     setIsAuthenticated(false);
     setUser(null);
+    setToken(null);
   };
 
   const login = async (
@@ -166,6 +192,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     setIsAuthenticated(true);
     setUser(mapped);
+    setToken(token.access_token);
     return true;
   };
 
@@ -175,8 +202,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     school: string,
     password: string,
   ): Promise<boolean> => {
+    await createUser({ name, email, school, password });
     try {
-      await createUser({ name, email, school, password });
       return await login(email, password);
     } catch (error) {
       if (error instanceof ApiError) {
@@ -186,9 +213,36 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  const updateProfile = async (data: {
+    name?: string;
+    school?: string;
+    phone?: string;
+    city?: string;
+    avatarUrl?: string;
+    bio?: string;
+  }): Promise<boolean> => {
+    if (!token) return false;
+    const isPersistent = !!localStorage.getItem(STORAGE_KEYS.accessToken);
+    const updated = await updateMe(
+      {
+        full_name: data.name,
+        institution: data.school,
+        phone: data.phone,
+        city: data.city,
+        avatar_url: data.avatarUrl,
+        bio: data.bio,
+      },
+      token,
+    );
+    const mapped = mapUserPublic(updated);
+    writeStoredUser(mapped, isPersistent);
+    setUser(mapped);
+    return true;
+  };
+
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated, user, login, register, logout }}
+      value={{ isAuthenticated, user, token, login, register, updateProfile, logout }}
     >
       {children}
     </AuthContext.Provider>

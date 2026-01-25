@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../../app/AuthContext";
 import {
   Plus,
   Search,
   MoreVertical,
   Users,
-  BookOpen,
   Trash2,
   Edit,
   GraduationCap,
@@ -12,15 +12,14 @@ import {
   X,
 } from "lucide-react";
 import StudentsManager from "./StudentsManager";
-
-interface ClassData {
-  id: string;
-  name: string;
-  subject: string;
-  studentsCount: number;
-  schedule: string;
-  color: string;
-}
+import {
+  createClass,
+  deleteClass,
+  getClasses,
+  getEnrollments,
+  updateClass,
+  type ClassData,
+} from "../../../lib/api";
 
 const COLORS = [
   "#1967d2", // Blue
@@ -38,32 +37,12 @@ interface ClassesManagerProps {
 }
 
 export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
-  const [classes, setClasses] = useState<ClassData[]>([
-    {
-      id: "1",
-      name: "9º Ano A",
-      subject: "Matemática",
-      studentsCount: 32,
-      schedule: "Seg, Qua - 08:00",
-      color: "#1967d2",
-    },
-    {
-      id: "2",
-      name: "8º Ano B",
-      subject: "Português",
-      studentsCount: 28,
-      schedule: "Ter, Qui - 10:00",
-      color: "#188038",
-    },
-    {
-      id: "3",
-      name: "7º Ano C",
-      subject: "Ciências",
-      studentsCount: 30,
-      schedule: "Sex - 08:00",
-      color: "#f9ab00",
-    },
-  ]);
+  const { token } = useAuth();
+  const [classes, setClasses] = useState<ClassData[]>([]);
+  const [enrollmentCountByClassId, setEnrollmentCountByClassId] = useState<
+    Record<string, number>
+  >({});
+  const [loading, setLoading] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -72,7 +51,6 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
     useState<ClassData | null>(null);
   const [editingclass, setEditingClass] = useState<ClassData | null>(null);
 
-  // Form State
   const [formData, setFormData] = useState<{
     name: string;
     subject: string;
@@ -85,20 +63,49 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
     color: COLORS[0] || "#1967d2",
   });
 
-  const filteredClasses = classes.filter(
-    (c) =>
-      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.subject.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+  const fetchData = async () => {
+    if (!token) return;
+    try {
+      setLoading(true);
+      const [cls, enrollments] = await Promise.all([
+        getClasses(token),
+        getEnrollments(token),
+      ]);
+      const counts: Record<string, number> = {};
+      enrollments.forEach((e) => {
+        counts[e.class_id] = (counts[e.class_id] || 0) + 1;
+      });
+      setEnrollmentCountByClassId(counts);
+      setClasses(cls);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [token]);
+
+  const filteredClasses = useMemo(() => {
+    return classes.filter((c) => {
+      const subject = c.subject || "";
+      return (
+        c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        subject.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    });
+  }, [classes, searchTerm]);
 
   const handleOpenModal = (cls?: ClassData) => {
     if (cls) {
       setEditingClass(cls);
       setFormData({
         name: cls.name,
-        subject: cls.subject,
-        schedule: cls.schedule,
-        color: cls.color,
+        subject: cls.subject || "",
+        schedule: cls.schedule || "",
+        color: cls.color || (COLORS[0] || "#1967d2"),
       });
     } else {
       setEditingClass(null);
@@ -112,31 +119,76 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
     setIsModalOpen(true);
   };
 
-  const handleSave = () => {
-    if (editingclass) {
-      setClasses(
-        classes.map((c) =>
-          c.id === editingclass.id ? { ...c, ...formData } : c,
-        ),
-      );
-    } else {
-      const newClass: ClassData = {
-        id: Date.now().toString(),
-        name: formData.name,
-        subject: formData.subject,
-        schedule: formData.schedule,
-        studentsCount: 0,
+  const inferGradeYear = (name: string) => {
+    const match = name.match(/(\d+)/);
+    if (!match) return 1;
+    const n = Number(match[1]);
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  };
+
+  const inferSchoolLevel = (gradeYear: number) => {
+    return gradeYear <= 9 ? "fundamental" : "medio";
+  };
+
+  const handleSave = async () => {
+    if (!token) return;
+    try {
+      setLoading(true);
+      const subject = formData.subject.trim();
+      const schedule = formData.schedule.trim();
+      const payload = {
+        name: formData.name.trim(),
+        subject: subject || undefined,
+        schedule: schedule || undefined,
         color: formData.color,
       };
-      setClasses([...classes, newClass]);
+      if (editingclass) {
+        const updated = await updateClass(
+          editingclass.id,
+          payload,
+          token,
+        );
+        setClasses((prev) =>
+          prev.map((c) => (c.id === editingclass.id ? updated : c)),
+        );
+      } else {
+        const gradeYear = inferGradeYear(formData.name);
+        const created = await createClass(
+          {
+            ...payload,
+            grade_year: gradeYear,
+            school_level: inferSchoolLevel(gradeYear),
+            school_year: new Date().getFullYear(),
+          },
+          token,
+        );
+        setClasses((prev) => [...prev, created]);
+      }
+      setIsModalOpen(false);
+      fetchData();
+    } catch (e) {
+      console.error(e);
+      alert("Erro ao salvar turma.");
+    } finally {
+      setLoading(false);
     }
-    setIsModalOpen(false);
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm("Tem certeza que deseja excluir esta turma?")) {
-      setClasses(classes.filter((c) => c.id !== id));
-    }
+    if (!window.confirm("Tem certeza que deseja excluir esta turma?")) return;
+    if (!token) return;
+    (async () => {
+      try {
+        setLoading(true);
+        await deleteClass(id, token);
+        setClasses((prev) => prev.filter((c) => c.id !== id));
+      } catch (e) {
+        console.error(e);
+        alert("Erro ao excluir turma.");
+      } finally {
+        setLoading(false);
+      }
+    })();
   };
 
   return (
@@ -185,7 +237,7 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
               className="bg-(--card-bg) rounded-xl shadow-sm border overflow-hidden hover:shadow-md transition group cursor-pointer"
               style={{ borderColor: "var(--border-color)" }}
             >
-              <div className="h-2" style={{ backgroundColor: cls.color }}></div>
+              <div className="h-2" style={{ backgroundColor: cls.color || "var(--primary-color)" }}></div>
               <div className="p-6">
                 <div className="flex justify-between items-start mb-4">
                   <div>
@@ -197,9 +249,9 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
                     </h3>
                     <p
                       className="text-sm font-medium"
-                      style={{ color: cls.color }}
+                      style={{ color: cls.color || "var(--primary-color)" }}
                     >
-                      {cls.subject}
+                      {cls.subject || ""}
                     </p>
                   </div>
                   <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
@@ -227,11 +279,11 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 text-sm text-(--text-tertiary)">
                     <Users className="w-4 h-4" />
-                    <span>{cls.studentsCount} Alunos</span>
+                    <span>{enrollmentCountByClassId[cls.id] || 0} Alunos</span>
                   </div>
                   <div className="flex items-center gap-3 text-sm text-(--text-tertiary)">
                     <Calendar className="w-4 h-4" />
-                    <span>{cls.schedule}</span>
+                    <span>{cls.schedule || "Sem horário"}</span>
                   </div>
                 </div>
 
@@ -256,7 +308,7 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
                       onClassClick && onClassClick(cls.name);
                     }}
                     className="text-sm font-medium hover:underline flex items-center gap-1"
-                    style={{ color: cls.color }}
+                    style={{ color: cls.color || "var(--primary-color)" }}
                   >
                     Ver Atividades <MoreVertical className="w-4 h-4" />
                   </button>
@@ -394,7 +446,7 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
               </button>
               <button
                 onClick={handleSave}
-                disabled={!formData.name || !formData.subject}
+                disabled={!formData.name.trim()}
                 className="px-4 py-2 text-white font-medium rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ backgroundColor: formData.color }}
               >

@@ -3,10 +3,12 @@ from app.core.config import settings
 from app.core.logging import setup_logging
 from fastapi import FastAPI, HTTPException, BackgroundTasks  # <-- add BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from typing import Optional
 import httpx
 from datetime import datetime
+from postgrest.exceptions import APIError as PostgrestAPIError
 
 # Configurar logging
 setup_logging()
@@ -29,6 +31,17 @@ if settings.BACKEND_CORS_ORIGINS:
     )
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+
+@app.exception_handler(PostgrestAPIError)
+async def postgrest_api_error_handler(request, exc: PostgrestAPIError):
+    payload = exc.args[0] if exc.args and isinstance(exc.args[0], dict) else {"message": str(exc)}
+    message = payload.get("message") if isinstance(payload, dict) else str(payload)
+    code = payload.get("code") if isinstance(payload, dict) else None
+    return JSONResponse(
+        status_code=400,
+        content={"detail": message, "code": code, "supabase": payload},
+    )
 
 # ADD: import the lesson generator and request model
 from app.rag.CreateLessonAI import CreateLessonAI, LessonRequest  # <-- new import
