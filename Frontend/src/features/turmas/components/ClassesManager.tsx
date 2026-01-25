@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import StudentsManager from "./StudentsManager";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import {
   createClass,
   deleteClass,
@@ -34,10 +35,15 @@ const COLORS = [
 
 interface ClassesManagerProps {
   onClassClick?: (className: string) => void;
+  onRefresh?: () => void;
 }
 
-export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
+export default function ClassesManager({
+  onClassClick,
+  onRefresh,
+}: ClassesManagerProps) {
   const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const [classes, setClasses] = useState<ClassData[]>([]);
   const [enrollmentCountByClassId, setEnrollmentCountByClassId] = useState<
     Record<string, number>
@@ -53,13 +59,13 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
 
   const [formData, setFormData] = useState<{
     name: string;
-    subject: string;
-    schedule: string;
+    schedules: Array<{ dayOfWeek: string; startTime: string; endTime: string }>;
     color: string;
   }>({
     name: "",
-    subject: "",
-    schedule: "",
+    schedules: [
+      { dayOfWeek: "Segunda-feira", startTime: "08:00", endTime: "10:00" },
+    ],
     color: COLORS[0] || "#1967d2",
   });
 
@@ -101,18 +107,49 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
   const handleOpenModal = (cls?: ClassData) => {
     if (cls) {
       setEditingClass(cls);
+
+      let parsedSchedules: Array<{
+        dayOfWeek: string;
+        startTime: string;
+        endTime: string;
+      }> = [];
+
+      if (cls.schedule) {
+        const slots = cls.schedule.split(" | ");
+        slots.forEach((slot) => {
+          if (slot.includes(" - ") && slot.includes(" às ")) {
+            const parts = slot.split(" - ");
+            const day = parts[0] || "Segunda-feira";
+            if (parts[1]) {
+              const times = parts[1].split(" às ");
+              parsedSchedules.push({
+                dayOfWeek: day,
+                startTime: times[0] || "08:00",
+                endTime: times[1] || "10:00",
+              });
+            }
+          }
+        });
+      }
+
+      if (parsedSchedules.length === 0) {
+        parsedSchedules = [
+          { dayOfWeek: "Segunda-feira", startTime: "08:00", endTime: "10:00" },
+        ];
+      }
+
       setFormData({
         name: cls.name,
-        subject: cls.subject || "",
-        schedule: cls.schedule || "",
-        color: cls.color || (COLORS[0] || "#1967d2"),
+        schedules: parsedSchedules,
+        color: cls.color || COLORS[0] || "#1967d2",
       });
     } else {
       setEditingClass(null);
       setFormData({
         name: "",
-        subject: "",
-        schedule: "",
+        schedules: [
+          { dayOfWeek: "Segunda-feira", startTime: "08:00", endTime: "10:00" },
+        ],
         color: COLORS[0] || "#1967d2",
       });
     }
@@ -130,24 +167,46 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
     return gradeYear <= 9 ? "fundamental" : "medio";
   };
 
+  const addSchedule = () => {
+    setFormData((prev) => ({
+      ...prev,
+      schedules: [
+        ...prev.schedules,
+        { dayOfWeek: "Segunda-feira", startTime: "08:00", endTime: "10:00" },
+      ],
+    }));
+  };
+
+  const removeSchedule = (index: number) => {
+    if (formData.schedules.length <= 1) return;
+    setFormData((prev) => ({
+      ...prev,
+      schedules: prev.schedules.filter((_, i) => i !== index),
+    }));
+  };
+
   const handleSave = async () => {
     if (!token) return;
     try {
       setLoading(true);
-      const subject = formData.subject.trim();
-      const schedule = formData.schedule.trim();
-      const payload = {
-        name: formData.name.trim(),
-        subject: subject || undefined,
-        schedule: schedule || undefined,
-        color: formData.color,
-      };
+      const scheduleString = formData.schedules
+        .map((s) => `${s.dayOfWeek} - ${s.startTime} às ${s.endTime}`)
+        .join(" | ");
+
       if (editingclass) {
-        const updated = await updateClass(
-          editingclass.id,
-          payload,
-          token,
-        );
+        // Prune read-only fields
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { id, created_at, updated_at, studentsCount, ...writableData } =
+          editingclass as any;
+
+        const payload = {
+          ...writableData,
+          name: formData.name.trim(),
+          schedule: scheduleString,
+          color: formData.color,
+          subject: writableData.subject || "",
+        };
+        const updated = await updateClass(editingclass.id, payload, token);
         setClasses((prev) =>
           prev.map((c) => (c.id === editingclass.id ? updated : c)),
         );
@@ -155,10 +214,13 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
         const gradeYear = inferGradeYear(formData.name);
         const created = await createClass(
           {
-            ...payload,
+            name: formData.name.trim(),
+            schedule: scheduleString,
+            color: formData.color,
             grade_year: gradeYear,
             school_level: inferSchoolLevel(gradeYear),
             school_year: new Date().getFullYear(),
+            school_profile_id: activeProfile?.id,
           },
           token,
         );
@@ -166,6 +228,7 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
       }
       setIsModalOpen(false);
       fetchData();
+      if (onRefresh) onRefresh();
     } catch (e) {
       console.error(e);
       alert("Erro ao salvar turma.");
@@ -182,6 +245,7 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
         setLoading(true);
         await deleteClass(id, token);
         setClasses((prev) => prev.filter((c) => c.id !== id));
+        if (onRefresh) onRefresh();
       } catch (e) {
         console.error(e);
         alert("Erro ao excluir turma.");
@@ -237,7 +301,10 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
               className="bg-(--card-bg) rounded-xl shadow-sm border overflow-hidden hover:shadow-md transition group cursor-pointer"
               style={{ borderColor: "var(--border-color)" }}
             >
-              <div className="h-2" style={{ backgroundColor: cls.color || "var(--primary-color)" }}></div>
+              <div
+                className="h-2"
+                style={{ backgroundColor: cls.color || "var(--primary-color)" }}
+              ></div>
               <div className="p-6">
                 <div className="flex justify-between items-start mb-4">
                   <div>
@@ -281,9 +348,19 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
                     <Users className="w-4 h-4" />
                     <span>{enrollmentCountByClassId[cls.id] || 0} Alunos</span>
                   </div>
-                  <div className="flex items-center gap-3 text-sm text-(--text-tertiary)">
-                    <Calendar className="w-4 h-4" />
-                    <span>{cls.schedule || "Sem horário"}</span>
+                  <div className="flex items-start gap-3 text-sm text-(--text-tertiary)">
+                    <Calendar className="w-4 h-4 mt-0.5 shrink-0" />
+                    <div className="flex flex-col gap-1">
+                      {cls.schedule ? (
+                        cls.schedule.split(" | ").map((slot, i) => (
+                          <span key={i} className="leading-tight">
+                            {slot}
+                          </span>
+                        ))
+                      ) : (
+                        <span>Sem horário</span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -374,46 +451,116 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
-                  Matéria
-                </label>
-                <input
-                  type="text"
-                  value={formData.subject}
-                  onChange={(e) =>
-                    setFormData({ ...formData, subject: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 outline-none bg-(--input-bg) text-(--text-primary)"
-                  style={
-                    {
-                      borderColor: "var(--border-color)",
-                      "--tw-ring-color": formData.color,
-                    } as any
-                  }
-                  placeholder="Ex: Matemática"
-                />
-              </div>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <label className="block text-sm font-medium text-(--text-secondary)">
+                    Horários da Turma
+                  </label>
+                  <button
+                    onClick={addSchedule}
+                    className="flex items-center gap-1 text-xs font-medium text-(--primary-color) hover:bg-(--bg-accent) px-2 py-1 rounded-md transition"
+                  >
+                    <Plus className="w-3 h-3" /> Adicionar Dia
+                  </button>
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
-                  Horário
-                </label>
-                <input
-                  type="text"
-                  value={formData.schedule}
-                  onChange={(e) =>
-                    setFormData({ ...formData, schedule: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 outline-none bg-(--input-bg) text-(--text-primary)"
-                  style={
-                    {
-                      borderColor: "var(--border-color)",
-                      "--tw-ring-color": formData.color,
-                    } as any
-                  }
-                  placeholder="Ex: Seg, Qua - 08:00"
-                />
+                <div className="space-y-4 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+                  {formData.schedules.map((schedule, index) => (
+                    <div
+                      key={index}
+                      className="p-3 bg-(--bg-secondary) rounded-xl border border-(--border-color) relative group"
+                    >
+                      {formData.schedules.length > 1 && (
+                        <button
+                          onClick={() => removeSchedule(index)}
+                          className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow-sm z-10"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-(--text-tertiary) mb-1">
+                            Dia da Semana
+                          </label>
+                          <select
+                            value={schedule.dayOfWeek}
+                            onChange={(e) => {
+                              const newSchedules = [...formData.schedules];
+                              if (newSchedules[index]) {
+                                newSchedules[index].dayOfWeek = e.target.value;
+                                setFormData({
+                                  ...formData,
+                                  schedules: newSchedules,
+                                });
+                              }
+                            }}
+                            className="w-full px-3 py-1.5 text-sm border rounded-lg outline-none bg-(--input-bg) border-(--border-color) text-(--text-primary)"
+                          >
+                            {[
+                              "Segunda-feira",
+                              "Terça-feira",
+                              "Quarta-feira",
+                              "Quinta-feira",
+                              "Sexta-feira",
+                              "Sábado",
+                              "Domingo",
+                            ].map((day) => (
+                              <option key={day} value={day}>
+                                {day}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-(--text-tertiary) mb-1">
+                              Início
+                            </label>
+                            <input
+                              type="time"
+                              value={schedule.startTime}
+                              onChange={(e) => {
+                                const newSchedules = [...formData.schedules];
+                                if (newSchedules[index]) {
+                                  newSchedules[index].startTime =
+                                    e.target.value;
+                                  setFormData({
+                                    ...formData,
+                                    schedules: newSchedules,
+                                  });
+                                }
+                              }}
+                              className="w-full px-3 py-1.5 text-sm border rounded-lg outline-none bg-(--input-bg) border-(--border-color) text-(--text-primary)"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-(--text-tertiary) mb-1">
+                              Término
+                            </label>
+                            <input
+                              type="time"
+                              value={schedule.endTime}
+                              onChange={(e) => {
+                                const newSchedules = [...formData.schedules];
+                                if (newSchedules[index]) {
+                                  newSchedules[index].endTime = e.target.value;
+                                  setFormData({
+                                    ...formData,
+                                    schedules: newSchedules,
+                                  });
+                                }
+                              }}
+                              className="w-full px-3 py-1.5 text-sm border rounded-lg outline-none bg-(--input-bg) border-(--border-color) text-(--text-primary)"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               <div>

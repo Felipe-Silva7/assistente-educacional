@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Plus, Trash2, User, X, Search } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import {
   getStudents,
   createStudent,
@@ -8,7 +9,10 @@ import {
   enrollStudent,
   getEnrollments,
 } from "../../../lib/api";
-import type { EnrollmentData, StudentData as ApiStudentData } from "../../../lib/api";
+import type {
+  EnrollmentData,
+  StudentData as ApiStudentData,
+} from "../../../lib/api";
 
 export interface Student extends ApiStudentData {
   name: string; // Map full_name to name
@@ -26,6 +30,7 @@ export default function StudentsManager({
   onClose,
 }: StudentsManagerProps) {
   const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -34,15 +39,21 @@ export default function StudentsManager({
     try {
       setLoading(true);
       // 1. Fetch all students
-      const allStudents = await getStudents(token);
+      const allStudents = await getStudents(token, activeProfile?.id);
       // 2. Fetch enrollments
-      const enrollments = await getEnrollments(token);
-      
+      const enrollments = await getEnrollments(token, activeProfile?.id);
+
       // 3. Filter students that are enrolled in this class
-      const classEnrollments = enrollments.filter(e => e.class_id === classId);
-      const enrolledStudentIds = new Set(classEnrollments.map(e => e.student_id));
-      
-      const classStudents = allStudents.filter(s => enrolledStudentIds.has(s.id));
+      const classEnrollments = enrollments.filter(
+        (e) => e.class_id === classId,
+      );
+      const enrolledStudentIds = new Set(
+        classEnrollments.map((e) => e.student_id),
+      );
+
+      const classStudents = allStudents.filter((s) =>
+        enrolledStudentIds.has(s.id),
+      );
 
       const mappedStudents = classStudents.map((s) => ({
         ...s,
@@ -58,7 +69,7 @@ export default function StudentsManager({
 
   useEffect(() => {
     fetchStudents();
-  }, [token, classId]); // Add classId dependency
+  }, [token, classId, activeProfile?.id]); // Add classId and activeProfile?.id dependency
 
   const [searchTerm, setSearchTerm] = useState("");
   const [newStudentName, setNewStudentName] = useState("");
@@ -74,12 +85,13 @@ export default function StudentsManager({
         full_name: newStudentName,
         email: trimmedEmail || undefined,
         registration_code: Date.now().toString(), // Auto-generate or ask input
+        school_profile_id: activeProfile?.id,
       };
 
       const created = await createStudent(payload, token);
-      
+
       // Automatically enroll student in the current class
-      await enrollStudent(classId, created.id, token);
+      await enrollStudent(classId, created.id, token, activeProfile?.id);
 
       const newStudent: Student = { ...created, name: created.full_name };
 
@@ -144,7 +156,9 @@ export default function StudentsManager({
 
       <div className="flex-1 overflow-y-auto p-4 space-y-2">
         {loading ? (
-          <div className="text-center py-10 text-(--text-tertiary)">Carregando alunos...</div>
+          <div className="text-center py-10 text-(--text-tertiary)">
+            Carregando alunos...
+          </div>
         ) : (
           <>
             {isAdding && (

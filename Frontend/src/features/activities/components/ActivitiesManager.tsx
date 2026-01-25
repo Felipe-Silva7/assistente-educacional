@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import ActivityCheckIn from "./ActivityCheckIn";
 import { useAuth } from "../../../app/AuthContext";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import {
   getActivities,
   createActivity,
@@ -40,6 +41,7 @@ export default function ActivitiesManager({
   initialFilter,
 }: ActivitiesManagerProps) {
   const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const [activities, setActivities] = useState<ActivityData[]>([]);
   const [classes, setClasses] = useState<ClassData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,8 +51,8 @@ export default function ActivitiesManager({
     try {
       setLoading(true);
       const [activitiesData, classesData] = await Promise.all([
-        getActivities(token),
-        getClasses(token),
+        getActivities(token, activeProfile?.id),
+        getClasses(token, activeProfile?.id),
       ]);
 
       // Enrich activities with class names
@@ -60,7 +62,7 @@ export default function ActivitiesManager({
           ...act,
           class: cls ? cls.name : "Turma Desconhecida",
           subject: act.subject || cls?.subject || "",
-          school: "Escola Padrão", // Placeholder or fetch from class -> school relation
+          school: activeProfile?.name || "Sem escola",
         };
       });
 
@@ -75,7 +77,7 @@ export default function ActivitiesManager({
 
   useEffect(() => {
     fetchData();
-  }, [token]);
+  }, [token, activeProfile?.id]);
 
   const [searchTerm, setSearchTerm] = useState(initialFilter || "");
 
@@ -153,12 +155,19 @@ export default function ActivitiesManager({
         subject: formData.subject,
         school: formData.school,
         class_id: formData.class_id,
-        due_date: formData.dueDate ? new Date(formData.dueDate).toISOString() : undefined,
+        due_date: formData.dueDate
+          ? new Date(formData.dueDate).toISOString()
+          : undefined,
         status: "active",
+        school_profile_id: activeProfile?.id,
       };
 
       if (editingActivity) {
-        const updated = await updateActivity(editingActivity.id, payload, token);
+        const updated = await updateActivity(
+          editingActivity.id,
+          payload,
+          token,
+        );
         // Re-enrich
         const cls = classes.find((c) => c.id === updated.class_id);
         const enriched = {
@@ -168,9 +177,7 @@ export default function ActivitiesManager({
         };
 
         setActivities(
-          activities.map((a) =>
-            a.id === editingActivity.id ? enriched : a,
-          ),
+          activities.map((a) => (a.id === editingActivity.id ? enriched : a)),
         );
       } else {
         const created = await createActivity(payload, token);
@@ -329,7 +336,12 @@ export default function ActivitiesManager({
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-(--text-tertiary)" />
-                    <span>Entrega: {activity.due_date ? new Date(activity.due_date).toLocaleDateString() : "Sem data"}</span>
+                    <span>
+                      Entrega:{" "}
+                      {activity.due_date
+                        ? new Date(activity.due_date).toLocaleDateString()
+                        : "Sem data"}
+                    </span>
                   </div>
                 </div>
 
@@ -412,7 +424,9 @@ export default function ActivitiesManager({
                   <span className="text-(--text-primary) font-medium flex items-center gap-2">
                     <Calendar className="w-4 h-4" />
                     {viewingActivity.due_date
-                      ? new Date(viewingActivity.due_date).toLocaleDateString("pt-BR")
+                      ? new Date(viewingActivity.due_date).toLocaleDateString(
+                          "pt-BR",
+                        )
                       : "Sem data"}
                   </span>
                 </div>
@@ -620,9 +634,7 @@ export default function ActivitiesManager({
               <button
                 onClick={handleSave}
                 disabled={
-                  !formData.title ||
-                  !formData.class_id ||
-                  !formData.subject
+                  !formData.title || !formData.class_id || !formData.subject
                 }
                 className="px-4 py-2 text-white font-medium rounded-lg transition hover:bg-orange-700 bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
               >

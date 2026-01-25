@@ -42,6 +42,7 @@ export interface ClassData {
   schedule?: string;
   color?: string;
   description?: string;
+  school_profile_id?: string;
 }
 
 export interface ActivityData {
@@ -56,6 +57,7 @@ export interface ActivityData {
   description?: string;
   created_at?: string;
   updated_at?: string;
+  school_profile_id?: string;
 }
 
 export interface StudentData {
@@ -63,6 +65,7 @@ export interface StudentData {
   full_name: string;
   email?: string;
   registration_code?: string;
+  school_profile_id?: string;
 }
 
 export interface EnrollmentData {
@@ -70,6 +73,7 @@ export interface EnrollmentData {
   class_id: string;
   student_id: string;
   status?: string;
+  school_profile_id?: string;
 }
 
 export interface ActivityGradeData {
@@ -79,6 +83,7 @@ export interface ActivityGradeData {
   score?: number;
   feedback?: string;
   status: string;
+  school_profile_id?: string;
 }
 
 export interface MaterialData {
@@ -89,6 +94,7 @@ export interface MaterialData {
   unit_id?: string | null;
   created_at?: string;
   updated_at?: string;
+  school_profile_id?: string;
 }
 
 export interface ReportData {
@@ -99,6 +105,19 @@ export interface ReportData {
   discipline_id?: string | null;
   unit_id?: string | null;
   kind?: string;
+  created_at?: string;
+  updated_at?: string;
+  school_profile_id?: string;
+}
+
+export interface SchoolProfileData {
+  id: string;
+  name: string;
+  institution?: string | null;
+  city?: string | null;
+  is_default: boolean;
+  color?: string | null;
+  user_id?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -248,11 +267,15 @@ export async function createUser(
 }
 
 // --- Classes API ---
-export async function getClasses(token: string): Promise<ClassData[]> {
-  return request<ClassData[]>(`${API_V1_PREFIX}/classes/`, { method: "GET" }, { token });
+export async function getClasses(token: string, schoolProfileId?: string): Promise<ClassData[]> {
+  const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
+  return request<ClassData[]>(`${API_V1_PREFIX}/classes/${query}`, { method: "GET" }, { token });
 }
 
-export async function createClass(data: Omit<ClassData, "id">, token: string): Promise<ClassData> {
+export async function createClass(
+  data: Omit<ClassData, "id">,
+  token: string,
+): Promise<ClassData> {
   return request<ClassData>(
     `${API_V1_PREFIX}/classes/`,
     {
@@ -260,7 +283,7 @@ export async function createClass(data: Omit<ClassData, "id">, token: string): P
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     },
-    { token }
+    { token },
   );
 }
 
@@ -281,11 +304,15 @@ export async function deleteClass(id: string, token: string): Promise<boolean> {
 }
 
 // --- Activities API ---
-export async function getActivities(token: string): Promise<ActivityData[]> {
-  return request<ActivityData[]>(`${API_V1_PREFIX}/activities/`, { method: "GET" }, { token });
+export async function getActivities(token: string, schoolProfileId?: string): Promise<ActivityData[]> {
+  const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
+  return request<ActivityData[]>(`${API_V1_PREFIX}/activities/${query}`, { method: "GET" }, { token });
 }
 
-export async function createActivity(data: Omit<ActivityData, "id">, token: string): Promise<ActivityData> {
+export async function createActivity(
+  data: Omit<ActivityData, "id">,
+  token: string,
+): Promise<ActivityData> {
   return request<ActivityData>(
     `${API_V1_PREFIX}/activities/`,
     {
@@ -293,7 +320,7 @@ export async function createActivity(data: Omit<ActivityData, "id">, token: stri
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     },
-    { token }
+    { token },
   );
 }
 
@@ -314,11 +341,15 @@ export async function deleteActivity(id: string, token: string): Promise<boolean
 }
 
 // --- Students API ---
-export async function getStudents(token: string): Promise<StudentData[]> {
-  return request<StudentData[]>(`${API_V1_PREFIX}/students/`, { method: "GET" }, { token });
+export async function getStudents(token: string, schoolProfileId?: string): Promise<StudentData[]> {
+  const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
+  return request<StudentData[]>(`${API_V1_PREFIX}/students/${query}`, { method: "GET" }, { token });
 }
 
-export async function createStudent(data: Omit<StudentData, "id">, token: string): Promise<StudentData> {
+export async function createStudent(
+  data: Omit<StudentData, "id">,
+  token: string,
+): Promise<StudentData> {
   return request<StudentData>(
     `${API_V1_PREFIX}/students/`,
     {
@@ -326,7 +357,7 @@ export async function createStudent(data: Omit<StudentData, "id">, token: string
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     },
-    { token }
+    { token },
   );
 }
 
@@ -335,20 +366,31 @@ export async function deleteStudent(id: string, token: string): Promise<boolean>
 }
 
 // --- Enrollments API ---
-export async function enrollStudent(classId: string, studentId: string, token: string): Promise<EnrollmentData> {
+export async function enrollStudent(
+  classId: string,
+  studentId: string,
+  token: string,
+  schoolProfileId?: string,
+): Promise<EnrollmentData> {
   return request<EnrollmentData>(
     `${API_V1_PREFIX}/enrollments/`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ class_id: classId, student_id: studentId, status: "active" }),
+      body: JSON.stringify({
+        class_id: classId,
+        student_id: studentId,
+        status: "active",
+        school_profile_id: schoolProfileId,
+      }),
     },
-    { token }
+    { token },
   );
 }
 
-export async function getEnrollments(token: string): Promise<EnrollmentData[]> {
-  return request<EnrollmentData[]>(`${API_V1_PREFIX}/enrollments/`, { method: "GET" }, { token });
+export async function getEnrollments(token: string, schoolProfileId?: string): Promise<EnrollmentData[]> {
+  const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
+  return request<EnrollmentData[]>(`${API_V1_PREFIX}/enrollments/${query}`, { method: "GET" }, { token });
 }
 
 // --- Grades API ---
@@ -361,7 +403,10 @@ export async function getGrades(token: string, activityId?: string, studentId?: 
   return request<ActivityGradeData[]>(`${API_V1_PREFIX}/activity-grades/${queryString}`, { method: "GET" }, { token });
 }
 
-export async function saveGrade(data: Omit<ActivityGradeData, "id">, token: string): Promise<ActivityGradeData> {
+export async function saveGrade(
+  data: Omit<ActivityGradeData, "id">,
+  token: string,
+): Promise<ActivityGradeData> {
   return request<ActivityGradeData>(
     `${API_V1_PREFIX}/activity-grades/`,
     {
@@ -369,7 +414,7 @@ export async function saveGrade(data: Omit<ActivityGradeData, "id">, token: stri
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     },
-    { token }
+    { token },
   );
 }
 
@@ -386,12 +431,15 @@ export async function updateGrade(id: string, data: Partial<ActivityGradeData>, 
 }
 
 // --- Materials API ---
-export async function getMaterials(token: string): Promise<MaterialData[]> {
-  return request<MaterialData[]>(`${API_V1_PREFIX}/materials/`, { method: "GET" }, { token });
+export async function getMaterials(token: string, schoolProfileId?: string): Promise<MaterialData[]> {
+  const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
+  return request<MaterialData[]>(`${API_V1_PREFIX}/materials/${query}`, { method: "GET" }, { token });
 }
 
 export async function createMaterial(
-  data: Pick<MaterialData, "title" | "content" | "type"> & { unit_id?: string | null },
+  data: Pick<MaterialData, "title" | "content" | "type" | "school_profile_id"> & {
+    unit_id?: string | null;
+  },
   token: string,
 ): Promise<MaterialData> {
   return request<MaterialData>(
@@ -426,6 +474,47 @@ export async function deleteMaterial(id: string, token: string): Promise<boolean
 }
 
 // --- Reports API ---
-export async function getReports(token: string): Promise<ReportData[]> {
-  return request<ReportData[]>(`${API_V1_PREFIX}/reports/`, { method: "GET" }, { token });
+export async function getReports(token: string, schoolProfileId?: string): Promise<ReportData[]> {
+  const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
+  return request<ReportData[]>(`${API_V1_PREFIX}/reports/${query}`, { method: "GET" }, { token });
+}
+
+// --- School Profiles API ---
+export async function getSchoolProfiles(token: string): Promise<SchoolProfileData[]> {
+  return request<SchoolProfileData[]>(`${API_V1_PREFIX}/school-profiles/`, { method: "GET" }, { token });
+}
+
+export async function createSchoolProfile(
+  data: Pick<SchoolProfileData, "name"> & Partial<Pick<SchoolProfileData, "institution" | "city" | "is_default" | "color">>,
+  token: string,
+): Promise<SchoolProfileData> {
+  return request<SchoolProfileData>(
+    `${API_V1_PREFIX}/school-profiles/`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    },
+    { token },
+  );
+}
+
+export async function updateSchoolProfile(
+  id: string,
+  data: Partial<Pick<SchoolProfileData, "name" | "institution" | "city" | "is_default" | "color">>,
+  token: string,
+): Promise<SchoolProfileData> {
+  return request<SchoolProfileData>(
+    `${API_V1_PREFIX}/school-profiles/${id}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    },
+    { token },
+  );
+}
+
+export async function deleteSchoolProfile(id: string, token: string): Promise<boolean> {
+  return request<boolean>(`${API_V1_PREFIX}/school-profiles/${id}`, { method: "DELETE" }, { token });
 }

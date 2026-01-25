@@ -16,12 +16,16 @@ interface AIActivityCreatorProps {
     title?: string;
     description?: string;
   };
+  classes?: string[];
+  subjects?: string[];
 }
 
 export default function AIActivityCreator({
   onClose,
   onSave,
   initialData,
+  classes = [],
+  subjects = [],
 }: AIActivityCreatorProps) {
   const [loading, setLoading] = useState(false);
   const [generated, setGenerated] = useState(false);
@@ -42,7 +46,6 @@ export default function AIActivityCreator({
     }
   }, [initialData]);
 
-  const classes = ["9º Ano A", "8º Ano B", "7º Ano C", "9º Ano B"];
   const types = [
     { id: "homework", label: "Tarefa de Casa", icon: FileText },
     { id: "exam", label: "Prova", icon: AlertCircle },

@@ -12,6 +12,7 @@ from app.api.deps import (
     get_unit_service,
     get_activity_service,
     get_activity_grade_service,
+    get_school_profile_service,
 )
 from app.domain.schemas import (
     Class,
@@ -42,6 +43,9 @@ from app.domain.schemas import (
     ActivityGradeCreate,
     ActivityGradeUpdate,
     UserPublic,
+    SchoolProfile,
+    SchoolProfileCreate,
+    SchoolProfileUpdate,
 )
 from app.services.crud_service import CrudService
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -53,10 +57,13 @@ router = APIRouter()
 async def read_disciplines(
     skip: int = 0,
     limit: int = 100,
+    school_profile_id: Optional[UUID] = None,
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_discipline_service),
 ) -> Any:
-    return await service.repository.get_all_owned(current_user.id, skip=skip, limit=limit)
+    return await service.repository.get_all_owned(
+        current_user.id, skip=skip, limit=limit, school_profile_id=school_profile_id
+    )
 
 
 @router.post(
@@ -111,10 +118,13 @@ async def delete_discipline(
 async def read_units(
     skip: int = 0,
     limit: int = 100,
+    school_profile_id: Optional[UUID] = None,
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_unit_service),
 ) -> Any:
-    return await service.repository.get_all_owned(current_user.id, skip=skip, limit=limit)
+    return await service.repository.get_all_owned(
+        current_user.id, skip=skip, limit=limit, school_profile_id=school_profile_id
+    )
 
 
 @router.post("/units/", response_model=Unit, status_code=status.HTTP_201_CREATED)
@@ -167,10 +177,13 @@ async def delete_unit(
 async def read_unit_materials(
     skip: int = 0,
     limit: int = 100,
+    school_profile_id: Optional[UUID] = None,
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_unit_material_service),
 ) -> Any:
-    return await service.repository.get_all_owned(current_user.id, skip=skip, limit=limit)
+    return await service.repository.get_all_owned(
+        current_user.id, skip=skip, limit=limit, school_profile_id=school_profile_id
+    )
 
 
 @router.post(
@@ -227,10 +240,13 @@ async def delete_unit_material(
 async def read_classes(
     skip: int = 0,
     limit: int = 100,
+    school_profile_id: Optional[UUID] = None,
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_class_service),
 ) -> Any:
-    return await service.repository.get_all_owned(current_user.id, skip=skip, limit=limit)
+    return await service.repository.get_all_owned(
+        current_user.id, skip=skip, limit=limit, school_profile_id=school_profile_id
+    )
 
 
 @router.post("/classes/", response_model=Class, status_code=status.HTTP_201_CREATED)
@@ -283,10 +299,13 @@ async def delete_class(
 async def read_students(
     skip: int = 0,
     limit: int = 100,
+    school_profile_id: Optional[UUID] = None,
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_student_service),
 ) -> Any:
-    return await service.repository.get_all_owned(current_user.id, skip=skip, limit=limit)
+    return await service.repository.get_all_owned(
+        current_user.id, skip=skip, limit=limit, school_profile_id=school_profile_id
+    )
 
 
 @router.post("/students/", response_model=Student, status_code=status.HTTP_201_CREATED)
@@ -339,10 +358,13 @@ async def delete_student(
 async def read_enrollments(
     skip: int = 0,
     limit: int = 100,
+    school_profile_id: Optional[UUID] = None,
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_enrollment_service),
 ) -> Any:
-    return await service.repository.get_all_owned(current_user.id, skip=skip, limit=limit)
+    return await service.repository.get_all_owned(
+        current_user.id, skip=skip, limit=limit, school_profile_id=school_profile_id
+    )
 
 
 @router.post(
@@ -399,10 +421,13 @@ async def delete_enrollment(
 async def read_reports(
     skip: int = 0,
     limit: int = 100,
+    school_profile_id: Optional[UUID] = None,
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_report_service),
 ) -> Any:
-    return await service.repository.get_all_owned(current_user.id, skip=skip, limit=limit)
+    return await service.repository.get_all_owned(
+        current_user.id, skip=skip, limit=limit, school_profile_id=school_profile_id
+    )
 
 
 @router.post("/reports/", response_model=Report, status_code=status.HTTP_201_CREATED)
@@ -455,10 +480,13 @@ async def delete_report(
 async def read_activities(
     skip: int = 0,
     limit: int = 100,
+    school_profile_id: Optional[UUID] = None,
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_activity_service),
 ) -> Any:
-    return await service.repository.get_all_owned(current_user.id, skip=skip, limit=limit)
+    return await service.repository.get_all_owned(
+        current_user.id, skip=skip, limit=limit, school_profile_id=school_profile_id
+    )
 
 
 @router.post("/activities/", response_model=Activity, status_code=status.HTTP_201_CREATED)
@@ -568,3 +596,63 @@ async def delete_activity_grade(
     if not success:
         raise HTTPException(status_code=404, detail="Activity grade not found")
     return success
+
+
+# ==================== SCHOOL PROFILE ENDPOINTS ====================
+
+
+@router.get("/school-profiles/", response_model=List[SchoolProfile])
+async def read_school_profiles(
+    skip: int = 0,
+    limit: int = 100,
+    current_user: UserPublic = Depends(get_current_user),
+    service: CrudService = Depends(get_school_profile_service),
+) -> Any:
+    return await service.repository.get_all_owned(current_user.id, skip=skip, limit=limit)
+
+
+@router.post("/school-profiles/", response_model=SchoolProfile, status_code=status.HTTP_201_CREATED)
+async def create_school_profile(
+    item_in: SchoolProfileCreate,
+    current_user: UserPublic = Depends(get_current_user),
+    service: CrudService = Depends(get_school_profile_service),
+) -> Any:
+    return await service.create(item_in.model_copy(update={"user_id": current_user.id}))
+
+
+@router.get("/school-profiles/{id}", response_model=SchoolProfile)
+async def read_school_profile(
+    id: UUID,
+    current_user: UserPublic = Depends(get_current_user),
+    service: CrudService = Depends(get_school_profile_service),
+) -> Any:
+    item = await service.repository.get_owned(id, current_user.id)
+    if not item:
+        raise HTTPException(status_code=404, detail="School profile not found")
+    return item
+
+
+@router.put("/school-profiles/{id}", response_model=SchoolProfile)
+async def update_school_profile(
+    id: UUID,
+    item_in: SchoolProfileUpdate,
+    current_user: UserPublic = Depends(get_current_user),
+    service: CrudService = Depends(get_school_profile_service),
+) -> Any:
+    item = await service.repository.update_owned(id, item_in, current_user.id)
+    if not item:
+        raise HTTPException(status_code=404, detail="School profile not found")
+    return item
+
+
+@router.delete("/school-profiles/{id}", response_model=bool)
+async def delete_school_profile(
+    id: UUID,
+    current_user: UserPublic = Depends(get_current_user),
+    service: CrudService = Depends(get_school_profile_service),
+) -> Any:
+    success = await service.repository.delete_owned(id, current_user.id)
+    if not success:
+        raise HTTPException(status_code=404, detail="School profile not found")
+    return success
+

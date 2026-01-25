@@ -175,6 +175,8 @@ interface CreateSlidesAIProps {
     subject?: string;
     audience?: string;
   };
+  classes?: string[];
+  subjects?: string[];
 }
 
 type ColorScheme = "blue" | "green" | "purple" | "red" | "dark";
@@ -186,6 +188,8 @@ export default function CreateSlidesAI({
   onClose,
   onSave,
   initialData,
+  classes = [],
+  subjects = [],
 }: CreateSlidesAIProps) {
   const [step, setStep] = useState<"form" | "loading" | "result" | "saved">(
     "form",
@@ -208,22 +212,6 @@ export default function CreateSlidesAI({
     includeSummary: true,
     customInstructions: "",
   });
-
-  const subjectOptions = [
-    "Matemática",
-    "Português",
-    "Ciências",
-    "História",
-    "Geografia",
-    "Física",
-    "Química",
-    "Biologia",
-    "Inglês",
-    "Artes",
-    "Educação Física",
-    "Filosofia",
-    "Sociologia",
-  ];
 
   const audienceOptions = [
     "Estudantes",
@@ -432,7 +420,7 @@ export default function CreateSlidesAI({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
-      <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden border border-(--border-color)">
+      <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden border border-(--border-color) flex flex-col">
         {/* Header */}
         <div className="p-6 border-b border-(--border-color) flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -471,7 +459,7 @@ export default function CreateSlidesAI({
         </div>
 
         {/* Content */}
-        <div className="overflow-y-auto max-h-[calc(90vh-140px)]">
+        <div className="overflow-y-auto flex-1">
           {step === "saved" && (
             <div className="p-6">
               <div className="flex justify-between mb-6">
@@ -544,7 +532,7 @@ export default function CreateSlidesAI({
                     className="w-full p-3 border border-(--border-color) rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition bg-(--input-bg) text-(--text-primary)"
                   >
                     <option value="">Selecione uma matéria</option>
-                    {subjectOptions.map((subject) => (
+                    {subjects.map((subject) => (
                       <option key={subject} value={subject}>
                         {subject}
                       </option>
@@ -1141,7 +1129,7 @@ export default function CreateSlidesAI({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-(--border-color) flex justify-between items-center">
+        <div className="p-4 border-t border-(--border-color) flex justify-between items-center shrink-0">
           <div className="flex items-center gap-2">
             <div
               className="w-8 h-8 rounded-lg flex items-center justify-center"

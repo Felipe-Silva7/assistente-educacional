@@ -16,11 +16,15 @@ import {
 interface EvaluationActivityCreatorProps {
   onClose: () => void;
   onSave?: (activity: any) => void;
+  classes?: string[];
+  subjects?: string[];
 }
 
 export default function EvaluationActivityCreator({
   onClose,
   onSave,
+  classes = [],
+  subjects = [],
 }: EvaluationActivityCreatorProps) {
   const [formData, setFormData] = useState({
     title: "",
@@ -31,19 +35,6 @@ export default function EvaluationActivityCreator({
     dueDate: "",
     description: "",
   });
-
-  const subjects = [
-    "Matemática",
-    "Português",
-    "História",
-    "Geografia",
-    "Ciências",
-    "Inglês",
-    "Artes",
-    "Educação Física",
-  ];
-
-  const classes = ["9º Ano A", "8º Ano B", "7º Ano C", "9º Ano B"];
 
   const types = [
     { id: "monthly_exam", label: "Prova Mensal", icon: FileText },

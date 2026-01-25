@@ -26,6 +26,8 @@ interface CreateLessonAIProps {
     subject?: string;
     grade?: string;
   };
+  classes?: string[];
+  subjects?: string[];
 }
 
 type LessonType =
@@ -41,6 +43,8 @@ export default function CreateLessonAI({
   onClose,
   onSave,
   initialData,
+  classes = [],
+  subjects = [],
 }: CreateLessonAIProps) {
   const [step, setStep] = useState<"form" | "loading" | "result" | "error">(
     "form",
@@ -68,29 +72,6 @@ export default function CreateLessonAI({
   });
 
   // Effect to apply initialData
-  const gradeOptions = [
-    "6º Ano",
-    "7º Ano",
-    "8º Ano",
-    "9º Ano",
-    "1º EM",
-    "2º EM",
-    "3º EM",
-  ];
-
-  const subjectOptions = [
-    "Matemática",
-    "Português",
-    "Ciências",
-    "História",
-    "Geografia",
-    "Física",
-    "Química",
-    "Biologia",
-    "Inglês",
-    "Artes",
-    "Educação Física",
-  ];
 
   const lessonTypeOptions = [
     { value: "expository", label: "Expositiva", icon: FileText },
@@ -593,7 +574,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
-      <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border border-(--border-color)">
+      <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border border-(--border-color) flex flex-col">
         {/* Header */}
         <div
           className="p-6 border-b flex items-center justify-between"
@@ -630,7 +611,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
         </div>
 
         {/* Content */}
-        <div className="overflow-y-auto max-h-[calc(90vh-140px)]">
+        <div className="overflow-y-auto flex-1">
           {step === "form" && (
             <div className="p-6">
               <div className="grid md:grid-cols-2 gap-6 mb-6">
@@ -672,7 +653,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                     }}
                   >
                     <option value="">Selecione uma matéria</option>
-                    {subjectOptions.map((subject) => (
+                    {subjects.map((subject) => (
                       <option key={subject} value={subject}>
                         {subject}
                       </option>
@@ -697,7 +678,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
                       color: "var(--text-primary)",
                     }}
                   >
-                    {gradeOptions.map((grade) => (
+                    {classes.map((grade) => (
                       <option key={grade} value={grade}>
                         {grade}
                       </option>
@@ -1395,7 +1376,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
 
         {/* Footer */}
         <div
-          className="p-4 pb-6 border-t flex justify-between items-center"
+          className="p-4 pb-6 border-t flex justify-between items-center shrink-0"
           style={{ borderColor: "var(--border-color)" }}
         >
           <div className="flex items-center gap-2">

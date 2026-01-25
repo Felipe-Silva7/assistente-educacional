@@ -19,6 +19,7 @@ import {
   Clock,
 } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import {
   getActivities,
   getClasses,
@@ -116,6 +117,7 @@ export default function ReportsManager({
   mode = "modal",
 }: ReportsManagerProps) {
   const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const [timeRange, setTimeRange] = useState<TimeRange>("month");
   const [reportType, setReportType] = useState<ReportType>("performance");
   const [selectedClass, setSelectedClass] = useState<string>("all");
@@ -136,10 +138,10 @@ export default function ReportsManager({
       try {
         setLoading(true);
         const [cls, sts, acts, enr] = await Promise.all([
-          getClasses(token),
-          getStudents(token),
-          getActivities(token),
-          getEnrollments(token),
+          getClasses(token, activeProfile?.id),
+          getStudents(token, activeProfile?.id),
+          getActivities(token, activeProfile?.id),
+          getEnrollments(token, activeProfile?.id),
         ]);
 
         let gr: ActivityGradeData[] = [];
@@ -165,11 +167,16 @@ export default function ReportsManager({
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, activeProfile?.id]);
 
   const classes = useMemo(() => {
     const opts = [{ id: "all", name: "Todas as Turmas" }];
-    apiClasses.forEach((c) => opts.push({ id: c.id, name: c.subject ? `${c.name} - ${c.subject}` : c.name }));
+    apiClasses.forEach((c) =>
+      opts.push({
+        id: c.id,
+        name: c.subject ? `${c.name} - ${c.subject}` : c.name,
+      }),
+    );
     return opts;
   }, [apiClasses]);
 
@@ -225,13 +232,20 @@ export default function ReportsManager({
       (g) => g.status === "submitted" || g.status === "graded",
     );
 
-    const expectedSubmissions = scopedEnrollments.length * scopedActivities.length;
-    const completionRate = expectedSubmissions > 0 ? submittedGrades.length / expectedSubmissions : 0;
+    const expectedSubmissions =
+      scopedEnrollments.length * scopedActivities.length;
+    const completionRate =
+      expectedSubmissions > 0
+        ? submittedGrades.length / expectedSubmissions
+        : 0;
 
-    const scored = scopedGrades.filter((g) => g.score !== undefined && g.score !== null);
+    const scored = scopedGrades.filter(
+      (g) => g.score !== undefined && g.score !== null,
+    );
     const averageScore =
       scored.length > 0
-        ? scored.reduce((acc, g) => acc + (g.score as number), 0) / scored.length
+        ? scored.reduce((acc, g) => acc + (g.score as number), 0) /
+          scored.length
         : 0;
 
     return {
@@ -250,7 +264,14 @@ export default function ReportsManager({
     const completionRateStr = `${Math.round(scoped.completionRate * 100)}%`;
     const trend = "—";
 
-    const subjectPalette = ["#1967d2", "#d93025", "#188038", "#f9ab00", "#9334e6", "#ea580c"];
+    const subjectPalette = [
+      "#1967d2",
+      "#d93025",
+      "#188038",
+      "#f9ab00",
+      "#9334e6",
+      "#ea580c",
+    ];
     const activityById = new Map(activities.map((a) => [a.id, a]));
     const classById = new Map(apiClasses.map((c) => [c.id, c]));
 
@@ -258,19 +279,24 @@ export default function ReportsManager({
     scoped.scopedGrades.forEach((g) => {
       if (g.score === undefined || g.score === null) return;
       const act = activityById.get(g.activity_id);
-      const subject = act?.subject || (act ? classById.get(act.class_id)?.subject : undefined) || "Sem matéria";
+      const subject =
+        act?.subject ||
+        (act ? classById.get(act.class_id)?.subject : undefined) ||
+        "Sem matéria";
       (scoresBySubject[subject] ||= []).push(g.score as number);
     });
 
-    const bySubject = Object.entries(scoresBySubject).map(([subject, scores], idx) => {
-      const avg = scores.reduce((a, b) => a + b, 0) / (scores.length || 1);
-      return {
-        subject,
-        score: avg,
-        trend: "—",
-        color: subjectPalette[idx % subjectPalette.length] || "#1967d2",
-      };
-    });
+    const bySubject = Object.entries(scoresBySubject).map(
+      ([subject, scores], idx) => {
+        const avg = scores.reduce((a, b) => a + b, 0) / (scores.length || 1);
+        return {
+          subject,
+          score: avg,
+          trend: "—",
+          color: subjectPalette[idx % subjectPalette.length] || "#1967d2",
+        };
+      },
+    );
 
     const trends = (() => {
       const sortedActs = [...scoped.scopedActivities].sort((a, b) => {
@@ -280,10 +306,16 @@ export default function ReportsManager({
       });
       const last = sortedActs.slice(-4);
       return last.map((act, idx) => {
-        const actGrades = scoped.scopedGrades.filter((g) => g.activity_id === act.id && g.score !== undefined && g.score !== null);
+        const actGrades = scoped.scopedGrades.filter(
+          (g) =>
+            g.activity_id === act.id &&
+            g.score !== undefined &&
+            g.score !== null,
+        );
         const avg =
           actGrades.length > 0
-            ? actGrades.reduce((a, g) => a + (g.score as number), 0) / actGrades.length
+            ? actGrades.reduce((a, g) => a + (g.score as number), 0) /
+              actGrades.length
             : 0;
         return { week: `Sem ${idx + 1}`, score: avg };
       });
@@ -295,13 +327,24 @@ export default function ReportsManager({
       const sorted = [...bySubject].sort((a, b) => a.score - b.score);
       const weakest = sorted[0];
       const strongest = sorted[sorted.length - 1];
-      if (weakest) insights.push(`Menor média em ${weakest.subject}: ${weakest.score.toFixed(1)}`);
-      if (strongest) insights.push(`Maior média em ${strongest.subject}: ${strongest.score.toFixed(1)}`);
-      if (weakest) recommendations.push(`Reforçar conteúdos de ${weakest.subject} com atividades extras`);
+      if (weakest)
+        insights.push(
+          `Menor média em ${weakest.subject}: ${weakest.score.toFixed(1)}`,
+        );
+      if (strongest)
+        insights.push(
+          `Maior média em ${strongest.subject}: ${strongest.score.toFixed(1)}`,
+        );
+      if (weakest)
+        recommendations.push(
+          `Reforçar conteúdos de ${weakest.subject} com atividades extras`,
+        );
     }
     if (scoped.expectedSubmissions > 0) {
-      const missing = scoped.expectedSubmissions - scoped.submittedGrades.length;
-      if (missing > 0) insights.push(`${missing} entregas pendentes no período selecionado`);
+      const missing =
+        scoped.expectedSubmissions - scoped.submittedGrades.length;
+      if (missing > 0)
+        insights.push(`${missing} entregas pendentes no período selecionado`);
     }
 
     const studentParticipation = (() => {
@@ -333,8 +376,12 @@ export default function ReportsManager({
       },
       bySubject,
       trends,
-      insights: insights.length ? insights : ["Sem dados suficientes para gerar insights."],
-      recommendations: recommendations.length ? recommendations : ["Crie mais atividades para alimentar relatórios automáticos."],
+      insights: insights.length
+        ? insights
+        : ["Sem dados suficientes para gerar insights."],
+      recommendations: recommendations.length
+        ? recommendations
+        : ["Crie mais atividades para alimentar relatórios automáticos."],
     };
 
     const engagementData: EngagementData = {
@@ -356,7 +403,10 @@ export default function ReportsManager({
       })),
     };
 
-    const absences = Math.max(scoped.expectedSubmissions - scoped.submittedGrades.length, 0);
+    const absences = Math.max(
+      scoped.expectedSubmissions - scoped.submittedGrades.length,
+      0,
+    );
     const attendanceData: AttendanceData = {
       overall: {
         attendanceRate: completionRateStr,

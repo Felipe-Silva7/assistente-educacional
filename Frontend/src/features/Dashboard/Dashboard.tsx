@@ -23,11 +23,15 @@ import CreateSlidesAI from "./components/CreateSlidesAI";
 import EvaluationActivityCreator from "./components/EvaluationActivityCreator";
 import AIActivityCreator from "./components/AIActivityCreator";
 import ReportsManager from "./components/ReportsManager";
+import SubjectsManager from "./components/SubjectsManager";
 import StudentPerformanceManager from "../reports/components/StudentPerformanceManager";
 import ClassesManager from "../turmas/components/ClassesManager";
 import ActivitiesManager from "../activities/components/ActivitiesManager";
 import FilesManager from "./components/FilesManager";
+import SchoolProfileSwitcher from "./components/SchoolProfileSwitcher";
+import SchoolProfileManager from "./components/SchoolProfileManager";
 import { useAuth } from "../../app/AuthContext";
+import { useSchoolProfile } from "../../app/SchoolProfileContext";
 import { useTheme } from "../../app/ThemeContext";
 import {
   getActivities,
@@ -57,16 +61,26 @@ export default function Dashboard({
 }: DashboardProps) {
   const { user, token } = useAuth();
   const { theme } = useTheme();
+  const { activeProfile } = useSchoolProfile();
+  const [showProfileManager, setShowProfileManager] = useState(false);
   const [showCreateSlides, setShowCreateSlides] = useState(false);
   const [showCreateLesson, setShowCreateLesson] = useState(false);
   const [showEvaluationCreator, setShowEvaluationCreator] = useState(false);
   const [showAICreator, setShowAICreator] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "overview" | "files" | "classes" | "activities" | "reports" | "performance"
+    | "overview"
+    | "files"
+    | "classes"
+    | "activities"
+    | "reports"
+    | "performance"
+    | "subjects"
   >("overview");
   const [selectedClassFilter, setSelectedClassFilter] = useState<string | null>(
     null,
   );
+  const [allClasses, setAllClasses] = useState<ClassData[]>([]);
+  const [customSubjects, setCustomSubjects] = useState<string[]>([]);
 
   const handleClassClick = (className: string) => {
     setSelectedClassFilter(className);
@@ -82,7 +96,13 @@ export default function Dashboard({
   });
 
   const [recentClasses, setRecentClasses] = useState<
-    Array<{ id: string; name: string; subject: string; students: number; color: string }>
+    Array<{
+      id: string;
+      name: string;
+      subject: string;
+      students: number;
+      color: string;
+    }>
   >([]);
 
   const [recentActivities, setRecentActivities] = useState<
@@ -102,13 +122,115 @@ export default function Dashboard({
     const due = new Date(iso);
     if (Number.isNaN(due.getTime())) return "Sem prazo";
     const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const startOfDue = new Date(due.getFullYear(), due.getMonth(), due.getDate());
-    const diffDays = Math.round((startOfDue.getTime() - startOfToday.getTime()) / 86400000);
+    const startOfToday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    );
+    const startOfDue = new Date(
+      due.getFullYear(),
+      due.getMonth(),
+      due.getDate(),
+    );
+    const diffDays = Math.round(
+      (startOfDue.getTime() - startOfToday.getTime()) / 86400000,
+    );
     if (diffDays === 0) return "Hoje";
     if (diffDays === 1) return "Amanhã";
     if (diffDays < 0) return "Atrasado";
     return `${diffDays} dias`;
+  };
+
+  const refreshData = async () => {
+    if (!token) return;
+    try {
+      const [classes, students, activities, enrollments] = await Promise.all([
+        getClasses(token, activeProfile?.id),
+        getStudents(token, activeProfile?.id),
+        getActivities(token, activeProfile?.id),
+        getEnrollments(token, activeProfile?.id),
+      ]);
+
+      let grades: ActivityGradeData[] = [];
+      try {
+        grades = await getGrades(token);
+      } catch {
+        grades = [];
+      }
+
+      const completed = activities.filter(
+        (a) => a.status === "completed",
+      ).length;
+      const completionRatePct =
+        activities.length > 0
+          ? Math.round((completed / activities.length) * 100)
+          : 0;
+
+      const enrollmentCountByClassId = new Map<string, number>();
+      for (const e of enrollments) {
+        enrollmentCountByClassId.set(
+          e.class_id,
+          (enrollmentCountByClassId.get(e.class_id) ?? 0) + 1,
+        );
+      }
+
+      const topClasses = [...classes].slice(0, 4).map((c: ClassData) => ({
+        id: c.id,
+        name: c.name,
+        subject: c.subject || "",
+        students: enrollmentCountByClassId.get(c.id) ?? 0,
+        color: c.color || "var(--primary-color)",
+      }));
+
+      const classNameById = new Map(classes.map((c) => [c.id, c.name]));
+
+      const sortedActivities = [...activities].sort(
+        (a: ActivityData, b: ActivityData) => {
+          const aTime = a.due_date ? new Date(a.due_date).getTime() : 0;
+          const bTime = b.due_date ? new Date(b.due_date).getTime() : 0;
+          return bTime - aTime;
+        },
+      );
+
+      const deliveredByActivityId = new Map<string, Set<string>>();
+      for (const g of grades) {
+        const delivered =
+          g.status === "submitted" ||
+          g.status === "graded" ||
+          (g.score !== undefined && g.score !== null);
+        if (!delivered) continue;
+        if (!deliveredByActivityId.has(g.activity_id)) {
+          deliveredByActivityId.set(g.activity_id, new Set());
+        }
+        deliveredByActivityId.get(g.activity_id)!.add(g.student_id);
+      }
+
+      const topActivities = sortedActivities.slice(0, 3).map((a) => {
+        const total = enrollmentCountByClassId.get(a.class_id) ?? 0;
+        const submissions = deliveredByActivityId.get(a.id)?.size ?? 0;
+        return {
+          id: a.id,
+          title: a.title,
+          class: classNameById.get(a.class_id) ?? "Turma Desconhecida",
+          dueDate: formatDueLabel(a.due_date),
+          status: a.status,
+          submissions,
+          total,
+        };
+      });
+
+      setOverviewTotals({
+        students: students.length,
+        classes: classes.length,
+        activities: activities.length,
+        completionRatePct,
+      });
+      setAllClasses(classes);
+      setRecentClasses(topClasses);
+      setRecentActivities(topActivities);
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   useEffect(() => {
@@ -118,87 +240,7 @@ export default function Dashboard({
     (async () => {
       try {
         setOverviewLoading(true);
-        const [classes, students, activities, enrollments] = await Promise.all([
-          getClasses(token),
-          getStudents(token),
-          getActivities(token),
-          getEnrollments(token),
-        ]);
-
-        let grades: ActivityGradeData[] = [];
-        try {
-          grades = await getGrades(token);
-        } catch {
-          grades = [];
-        }
-
-        if (cancelled) return;
-
-        const completed = activities.filter((a) => a.status === "completed").length;
-        const completionRatePct =
-          activities.length > 0 ? Math.round((completed / activities.length) * 100) : 0;
-
-        const enrollmentCountByClassId = new Map<string, number>();
-        for (const e of enrollments) {
-          enrollmentCountByClassId.set(
-            e.class_id,
-            (enrollmentCountByClassId.get(e.class_id) ?? 0) + 1,
-          );
-        }
-
-        const topClasses = [...classes]
-          .slice(0, 4)
-          .map((c: ClassData) => ({
-            id: c.id,
-            name: c.name,
-            subject: c.subject || "",
-            students: enrollmentCountByClassId.get(c.id) ?? 0,
-            color: c.color || "var(--primary-color)",
-          }));
-
-        const classNameById = new Map(classes.map((c) => [c.id, c.name]));
-
-        const sortedActivities = [...activities].sort((a: ActivityData, b: ActivityData) => {
-          const aTime = a.due_date ? new Date(a.due_date).getTime() : 0;
-          const bTime = b.due_date ? new Date(b.due_date).getTime() : 0;
-          return bTime - aTime;
-        });
-
-        const deliveredByActivityId = new Map<string, Set<string>>();
-        for (const g of grades) {
-          const delivered =
-            g.status === "submitted" ||
-            g.status === "graded" ||
-            (g.score !== undefined && g.score !== null);
-          if (!delivered) continue;
-          if (!deliveredByActivityId.has(g.activity_id)) {
-            deliveredByActivityId.set(g.activity_id, new Set());
-          }
-          deliveredByActivityId.get(g.activity_id)!.add(g.student_id);
-        }
-
-        const topActivities = sortedActivities.slice(0, 3).map((a) => {
-          const total = enrollmentCountByClassId.get(a.class_id) ?? 0;
-          const submissions = deliveredByActivityId.get(a.id)?.size ?? 0;
-          return {
-            id: a.id,
-            title: a.title,
-            class: classNameById.get(a.class_id) ?? "Turma Desconhecida",
-            dueDate: formatDueLabel(a.due_date),
-            status: a.status,
-            submissions,
-            total,
-          };
-        });
-
-        setOverviewTotals({
-          students: students.length,
-          classes: classes.length,
-          activities: activities.length,
-          completionRatePct,
-        });
-        setRecentClasses(topClasses);
-        setRecentActivities(topActivities);
+        await refreshData();
       } catch (e) {
         console.error(e);
       } finally {
@@ -210,6 +252,24 @@ export default function Dashboard({
       cancelled = true;
     };
   }, [token]);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("custom_subjects");
+    if (saved) {
+      try {
+        setCustomSubjects(JSON.parse(saved));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, [activeTab]); // Refresh when switching tabs to stay in sync
+
+  const subjects = Array.from(
+    new Set([
+      ...allClasses.map((c) => c.subject).filter(Boolean),
+      ...customSubjects,
+    ]),
+  ).sort() as string[];
 
   const stats = [
     {
@@ -337,6 +397,10 @@ export default function Dashboard({
 
             {/* Right Section */}
             <div className="flex items-center gap-1 sm:gap-4 shrink-0">
+              <SchoolProfileSwitcher
+                onOpenManagement={() => setShowProfileManager(true)}
+              />
+
               <button
                 className="hidden md:block p-2 hover:bg-(--bg-accent) rounded-lg transition"
                 onClick={onSettingsClick}
@@ -350,7 +414,7 @@ export default function Dashboard({
                 onLogout={onLogout}
                 onProfileClick={onProfileClick}
                 onSettingsClick={onSettingsClick}
-                onClassesClick={() => setActiveTab("classes")}
+                onSchoolProfileClick={() => setShowProfileManager(true)}
               />
             </div>
           </div>
@@ -475,6 +539,27 @@ export default function Dashboard({
             >
               <BarChart3 className="w-4 h-4" />
               Ver Relatórios
+            </button>
+            <button
+              onClick={() => setActiveTab("subjects")}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "subjects"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
+              style={{
+                borderColor:
+                  activeTab === "subjects"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "subjects"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
+              }}
+            >
+              <BookMarked className="w-4 h-4" />
+              Gerenciar Matérias
             </button>
             <button
               onClick={() => setActiveTab("performance")}
@@ -803,7 +888,10 @@ export default function Dashboard({
 
         {/* Classes Tab Content */}
         {activeTab === "classes" && (
-          <ClassesManager onClassClick={handleClassClick} />
+          <ClassesManager
+            onClassClick={handleClassClick}
+            onRefresh={refreshData}
+          />
         )}
 
         {/* Activities Tab Content */}
@@ -818,12 +906,18 @@ export default function Dashboard({
         {activeTab === "performance" && <StudentPerformanceManager />}
 
         {/* Files Tab Content */}
-        {/* Files Tab Content */}
         {activeTab === "files" && <FilesManager />}
+
+        {/* Subjects Tab Content */}
+        {activeTab === "subjects" && (
+          <SubjectsManager classes={allClasses} onRefresh={refreshData} />
+        )}
       </main>
 
       {showEvaluationCreator && (
         <EvaluationActivityCreator
+          classes={allClasses.map((c) => c.name)}
+          subjects={subjects}
           onClose={() => setShowEvaluationCreator(false)}
           onSave={(activity: any) => {
             console.log("Nova atividade avaliativa criada:", activity);
@@ -834,6 +928,8 @@ export default function Dashboard({
 
       {showAICreator && (
         <AIActivityCreator
+          classes={allClasses.map((c) => c.name)}
+          subjects={subjects}
           initialData={initialSuggestionData}
           onClose={() => {
             setShowAICreator(false);
@@ -849,6 +945,8 @@ export default function Dashboard({
 
       {showCreateSlides && (
         <CreateSlidesAI
+          classes={allClasses.map((c) => c.name)}
+          subjects={subjects}
           initialData={initialSuggestionData}
           onClose={() => {
             setShowCreateSlides(false);
@@ -864,6 +962,8 @@ export default function Dashboard({
 
       {showCreateLesson && (
         <CreateLessonAI
+          classes={allClasses.map((c) => c.name)}
+          subjects={subjects}
           initialData={initialSuggestionData}
           onClose={() => {
             setShowCreateLesson(false);
@@ -877,6 +977,10 @@ export default function Dashboard({
           }}
         />
       )}
+      <SchoolProfileManager
+        isOpen={showProfileManager}
+        onClose={() => setShowProfileManager(false)}
+      />
     </div>
   );
 }
