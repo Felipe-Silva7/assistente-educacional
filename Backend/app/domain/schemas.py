@@ -12,6 +12,7 @@ class DisciplineBase(BaseModel):
     school_level: str = Field(..., min_length=3, max_length=20)
     grade_year: int = Field(..., ge=1)
     description: Optional[str] = None
+    user_id: Optional[UUID] = None
 
 
 class DisciplineCreate(DisciplineBase):
@@ -23,6 +24,7 @@ class DisciplineUpdate(BaseModel):
     school_level: Optional[str] = Field(None, min_length=3, max_length=20)
     grade_year: Optional[int] = Field(None, ge=1)
     description: Optional[str] = None
+    user_id: Optional[UUID] = None
 
 
 class Discipline(DisciplineBase):
@@ -39,6 +41,7 @@ class UnitBase(BaseModel):
     bncc_refs: list[Any] = Field(default_factory=list)
     notes: Optional[str] = None
     position: int = Field(1, ge=1)
+    user_id: Optional[UUID] = None
 
 
 class UnitCreate(UnitBase):
@@ -51,6 +54,7 @@ class UnitUpdate(BaseModel):
     bncc_refs: Optional[list[Any]] = None
     notes: Optional[str] = None
     position: Optional[int] = Field(None, ge=1)
+    user_id: Optional[UUID] = None
 
 
 class Unit(UnitBase):
@@ -66,6 +70,7 @@ class UnitMaterialBase(BaseModel):
     kind: str = Field(..., min_length=3, max_length=20)
     title: str = Field(..., min_length=2, max_length=200)
     content: str
+    user_id: Optional[UUID] = None
 
 
 class UnitMaterialCreate(UnitMaterialBase):
@@ -77,6 +82,7 @@ class UnitMaterialUpdate(BaseModel):
     kind: Optional[str] = Field(None, min_length=3, max_length=20)
     title: Optional[str] = Field(None, min_length=2, max_length=200)
     content: Optional[str] = None
+    user_id: Optional[UUID] = None
 
 
 class UnitMaterial(UnitMaterialBase):
@@ -92,6 +98,7 @@ class MaterialBase(BaseModel):
     content: str
     type: str = Field(..., min_length=2, max_length=50)
     unit_id: Optional[UUID] = None
+    user_id: Optional[UUID] = None
 
 
 class MaterialCreate(MaterialBase):
@@ -103,6 +110,7 @@ class MaterialUpdate(BaseModel):
     content: Optional[str] = None
     type: Optional[str] = Field(None, min_length=2, max_length=50)
     unit_id: Optional[UUID] = None
+    user_id: Optional[UUID] = None
 
 
 class Material(MaterialBase):
@@ -115,10 +123,14 @@ class Material(MaterialBase):
 
 class ClassBase(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
+    subject: Optional[str] = Field(None, min_length=2, max_length=120)
     school_level: str = Field(..., min_length=3, max_length=20)
     grade_year: int = Field(..., ge=1)
     school_year: int = Field(..., ge=2000)
     description: Optional[str] = None
+    color: Optional[str] = Field(None, min_length=4, max_length=9)
+    schedule: Optional[str] = Field(None, min_length=2, max_length=100)
+    user_id: Optional[UUID] = None
 
 
 class ClassCreate(ClassBase):
@@ -127,10 +139,14 @@ class ClassCreate(ClassBase):
 
 class ClassUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=2, max_length=120)
+    subject: Optional[str] = Field(None, min_length=2, max_length=120)
     school_level: Optional[str] = Field(None, min_length=3, max_length=20)
     grade_year: Optional[int] = Field(None, ge=1)
     school_year: Optional[int] = Field(None, ge=2000)
     description: Optional[str] = None
+    color: Optional[str] = Field(None, min_length=4, max_length=9)
+    schedule: Optional[str] = Field(None, min_length=2, max_length=100)
+    user_id: Optional[UUID] = None
 
 
 class Class(ClassBase):
@@ -145,6 +161,7 @@ class StudentBase(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=160)
     email: Optional[EmailStr] = None
     registration_code: Optional[str] = Field(None, min_length=1, max_length=64)
+    user_id: Optional[UUID] = None
 
 
 class StudentCreate(StudentBase):
@@ -155,6 +172,7 @@ class StudentUpdate(BaseModel):
     full_name: Optional[str] = Field(None, min_length=2, max_length=160)
     email: Optional[EmailStr] = None
     registration_code: Optional[str] = Field(None, min_length=1, max_length=64)
+    user_id: Optional[UUID] = None
 
 
 class Student(StudentBase):
@@ -168,6 +186,7 @@ class Student(StudentBase):
 class EnrollmentBase(BaseModel):
     class_id: UUID
     student_id: UUID
+    user_id: Optional[UUID] = None
 
 
 class EnrollmentCreate(EnrollmentBase):
@@ -177,6 +196,7 @@ class EnrollmentCreate(EnrollmentBase):
 class EnrollmentUpdate(BaseModel):
     class_id: Optional[UUID] = None
     student_id: Optional[UUID] = None
+    user_id: Optional[UUID] = None
 
 
 class Enrollment(EnrollmentBase):
@@ -194,6 +214,7 @@ class ReportBase(BaseModel):
     discipline_id: Optional[UUID] = None
     unit_id: Optional[UUID] = None
     kind: str = Field("general", min_length=2, max_length=50)
+    user_id: Optional[UUID] = None
 
 
 class ReportCreate(ReportBase):
@@ -207,9 +228,72 @@ class ReportUpdate(BaseModel):
     discipline_id: Optional[UUID] = None
     unit_id: Optional[UUID] = None
     kind: Optional[str] = Field(None, min_length=2, max_length=50)
+    user_id: Optional[UUID] = None
 
 
 class Report(ReportBase):
+    id: UUID = Field(default_factory=uuid4)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ActivityBase(BaseModel):
+    title: str = Field(..., min_length=2, max_length=200)
+    description: Optional[str] = None
+    type: str = Field(..., min_length=2, max_length=50)  # homework, exam, project, review
+    subject: Optional[str] = Field(None, min_length=2, max_length=120)
+    due_date: Optional[datetime] = None
+    status: str = Field("active", min_length=2, max_length=20)  # active, completed, pending
+    class_id: UUID
+    user_id: Optional[UUID] = None
+
+
+class ActivityCreate(ActivityBase):
+    ...
+
+
+class ActivityUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=2, max_length=200)
+    description: Optional[str] = None
+    type: Optional[str] = Field(None, min_length=2, max_length=50)
+    subject: Optional[str] = Field(None, min_length=2, max_length=120)
+    due_date: Optional[datetime] = None
+    status: Optional[str] = Field(None, min_length=2, max_length=20)
+    class_id: Optional[UUID] = None
+    user_id: Optional[UUID] = None
+
+
+class Activity(ActivityBase):
+    id: UUID = Field(default_factory=uuid4)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ActivityGradeBase(BaseModel):
+    activity_id: UUID
+    student_id: UUID
+    score: Optional[float] = Field(None, ge=0, le=10)
+    feedback: Optional[str] = None
+    status: str = Field("pending", min_length=2, max_length=20)  # pending, submitted, graded
+    user_id: Optional[UUID] = None
+
+
+class ActivityGradeCreate(ActivityGradeBase):
+    ...
+
+
+class ActivityGradeUpdate(BaseModel):
+    score: Optional[float] = Field(None, ge=0, le=10)
+    feedback: Optional[str] = None
+    status: Optional[str] = Field(None, min_length=2, max_length=20)
+    user_id: Optional[UUID] = None
+
+
+class ActivityGrade(ActivityGradeBase):
     id: UUID = Field(default_factory=uuid4)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -222,6 +306,10 @@ class UserBase(BaseModel):
     is_active: bool = True
     full_name: Optional[str] = None
     institution: Optional[str] = Field(None, min_length=2, max_length=200)
+    phone: Optional[str] = Field(None, min_length=6, max_length=30)
+    city: Optional[str] = Field(None, min_length=2, max_length=120)
+    avatar_url: Optional[str] = Field(None, min_length=6, max_length=500)
+    bio: Optional[str] = Field(None, min_length=2, max_length=800)
 
 
 class UserCreate(UserBase):
@@ -233,6 +321,19 @@ class UserUpdate(BaseModel):
     is_active: Optional[bool] = None
     full_name: Optional[str] = None
     institution: Optional[str] = Field(None, min_length=2, max_length=200)
+    phone: Optional[str] = Field(None, min_length=6, max_length=30)
+    city: Optional[str] = Field(None, min_length=2, max_length=120)
+    avatar_url: Optional[str] = Field(None, min_length=6, max_length=500)
+    bio: Optional[str] = Field(None, min_length=2, max_length=800)
+
+
+class UserProfileUpdate(BaseModel):
+    full_name: Optional[str] = None
+    institution: Optional[str] = Field(None, min_length=2, max_length=200)
+    phone: Optional[str] = Field(None, min_length=6, max_length=30)
+    city: Optional[str] = Field(None, min_length=2, max_length=120)
+    avatar_url: Optional[str] = Field(None, min_length=6, max_length=500)
+    bio: Optional[str] = Field(None, min_length=2, max_length=800)
 
 
 class UserPublic(UserBase):

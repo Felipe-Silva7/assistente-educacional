@@ -12,24 +12,25 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 import ActivityCheckIn from "./ActivityCheckIn";
+import { useAuth } from "../../../app/AuthContext";
+import {
+  getActivities,
+  createActivity,
+  updateActivity,
+  deleteActivity,
+  getClasses,
+  type ActivityData as ApiActivityData,
+  type ClassData,
+} from "../../../lib/api";
 
-interface ActivityData {
-  id: string;
-  title: string;
-  type: "homework" | "exam" | "project" | "review";
-  subject: string;
-  school: string;
-  class: string;
-  dueDate: string;
-  status: "active" | "completed" | "pending";
+// Map frontend ActivityData to match backend + local needs if any
+interface ActivityData extends ApiActivityData {
+  class?: string; // Backend uses class_id, frontend uses class name for display
+  school?: string; // Add if backend supports it or derived
 }
 
 const SCHOOLS = ["Escola Estadual Modelo", "Colégio Futuro", "Escola Criativa"];
-const CLASSES_BY_SCHOOL: Record<string, string[]> = {
-  "Escola Estadual Modelo": ["9º Ano A", "9º Ano B", "8º Ano A"],
-  "Colégio Futuro": ["7º Ano C", "6º Ano A"],
-  "Escola Criativa": ["1º EM A", "2º EM B"],
-};
+// CLASSES_BY_SCHOOL can be dynamic now, but keeping for now or fetching from API
 
 interface ActivitiesManagerProps {
   initialFilter?: string | null;
@@ -38,36 +39,45 @@ interface ActivitiesManagerProps {
 export default function ActivitiesManager({
   initialFilter,
 }: ActivitiesManagerProps) {
-  const [activities, setActivities] = useState<ActivityData[]>([
-    {
-      id: "1",
-      title: "Prova de Geometria",
-      type: "exam",
-      subject: "Matemática",
-      school: "Escola Estadual Modelo",
-      class: "9º Ano A",
-      dueDate: "2025-01-20",
-      status: "active",
-    },
-    {
-      id: "2",
-      title: "Redação sobre Modernismo",
-      type: "homework",
-      subject: "Português",
-      school: "Colégio Futuro",
-      class: "7º Ano C",
-      dueDate: "2025-01-22",
-      status: "pending",
-    },
-  ]);
+  const { token } = useAuth();
+  const [activities, setActivities] = useState<ActivityData[]>([]);
+  const [classes, setClasses] = useState<ClassData[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchData = async () => {
+    if (!token) return;
+    try {
+      setLoading(true);
+      const [activitiesData, classesData] = await Promise.all([
+        getActivities(token),
+        getClasses(token),
+      ]);
+
+      // Enrich activities with class names
+      const enrichedActivities = activitiesData.map((act) => {
+        const cls = classesData.find((c) => c.id === act.class_id);
+        return {
+          ...act,
+          class: cls ? cls.name : "Turma Desconhecida",
+          subject: act.subject || cls?.subject || "",
+          school: "Escola Padrão", // Placeholder or fetch from class -> school relation
+        };
+      });
+
+      setActivities(enrichedActivities);
+      setClasses(classesData);
+    } catch (err) {
+      console.error("Failed to fetch data", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [token]);
 
   const [searchTerm, setSearchTerm] = useState(initialFilter || "");
-
-  // Update effect to sync input if initialFilter changes externally (optional but good)
-  // But more importantly, if initialFilter is provided on mount, it's set in state which is good.
-  // If the user navigates away and back, and the filter changes, we might want this effect:
-  // useEffect(() => { if (initialFilter) setSearchTerm(initialFilter); }, [initialFilter]);
-  // I will add the effect import and use it.
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<ActivityData | null>(
@@ -87,25 +97,25 @@ export default function ActivitiesManager({
   // Form State
   const [formData, setFormData] = useState<{
     title: string;
-    type: ActivityData["type"];
+    type: string;
     subject: string;
     school: string;
-    class: string;
+    class_id: string;
     dueDate: string;
   }>({
     title: "",
     type: "homework",
     subject: "",
     school: "",
-    class: "",
+    class_id: "",
     dueDate: "",
   });
 
   const filteredActivities = activities.filter(
     (a) =>
       a.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      a.class.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      a.school.toLowerCase().includes(searchTerm.toLowerCase()),
+      (a.class && a.class.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (a.school && a.school.toLowerCase().includes(searchTerm.toLowerCase())),
   );
 
   const handleOpenModal = (activity?: ActivityData) => {
@@ -114,10 +124,10 @@ export default function ActivitiesManager({
       setFormData({
         title: activity.title,
         type: activity.type,
-        subject: activity.subject,
-        school: activity.school,
-        class: activity.class,
-        dueDate: activity.dueDate,
+        subject: activity.subject || "",
+        school: activity.school || "",
+        class_id: activity.class_id,
+        dueDate: activity.due_date?.split("T")[0] ?? "",
       });
     } else {
       setEditingActivity(null);
@@ -126,40 +136,73 @@ export default function ActivitiesManager({
         type: "homework",
         subject: "",
         school: "",
-        class: "",
+        class_id: "",
         dueDate: "",
       });
     }
     setIsModalOpen(true);
   };
 
-  const handleSave = () => {
-    if (editingActivity) {
-      setActivities(
-        activities.map((a) =>
-          a.id === editingActivity.id
-            ? { ...a, ...formData, status: a.status }
-            : a,
-        ),
-      );
-    } else {
-      const newActivity: ActivityData = {
-        id: Date.now().toString(),
-        ...formData,
+  const handleSave = async () => {
+    if (!token) return;
+
+    try {
+      const payload = {
+        title: formData.title,
+        type: formData.type,
+        subject: formData.subject,
+        school: formData.school,
+        class_id: formData.class_id,
+        due_date: formData.dueDate ? new Date(formData.dueDate).toISOString() : undefined,
         status: "active",
       };
-      setActivities([...activities, newActivity]);
+
+      if (editingActivity) {
+        const updated = await updateActivity(editingActivity.id, payload, token);
+        // Re-enrich
+        const cls = classes.find((c) => c.id === updated.class_id);
+        const enriched = {
+          ...updated,
+          class: cls ? cls.name : "Turma Desconhecida",
+          school: "Escola Padrão",
+        };
+
+        setActivities(
+          activities.map((a) =>
+            a.id === editingActivity.id ? enriched : a,
+          ),
+        );
+      } else {
+        const created = await createActivity(payload, token);
+        const cls = classes.find((c) => c.id === created.class_id);
+        const enriched = {
+          ...created,
+          class: cls ? cls.name : "Turma Desconhecida",
+          school: "Escola Padrão",
+        };
+        setActivities([...activities, enriched]);
+      }
+      setIsModalOpen(false);
+    } catch (err) {
+      console.error("Failed to save activity", err);
+      alert("Erro ao salvar atividade.");
     }
-    setIsModalOpen(false);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
+    if (!token) return;
     if (window.confirm("Tem certeza que deseja excluir esta atividade?")) {
-      setActivities(activities.filter((a) => a.id !== id));
+      try {
+        await deleteActivity(id, token);
+        setActivities(activities.filter((a) => a.id !== id));
+      } catch (err) {
+        console.error("Failed to delete activity", err);
+        alert("Erro ao excluir atividade.");
+      }
     }
   };
 
-  const getTypeLabel = (type: ActivityData["type"]) => {
+  const getTypeLabel = (type: string) => {
     switch (type) {
       case "exam":
         return "Prova";
@@ -174,7 +217,7 @@ export default function ActivitiesManager({
     }
   };
 
-  const getTypeColor = (type: ActivityData["type"]) => {
+  const getTypeColor = (type: string) => {
     switch (type) {
       case "exam":
         return "text-red-600 bg-red-50";
@@ -188,6 +231,10 @@ export default function ActivitiesManager({
         return "text-gray-600 bg-gray-50";
     }
   };
+
+  if (loading && activities.length === 0) {
+    return <div className="p-6 text-center">Carregando atividades...</div>;
+  }
 
   return (
     <div
@@ -265,7 +312,7 @@ export default function ActivitiesManager({
                   {activity.title}
                 </h3>
                 <p className="text-sm text-(--text-tertiary) mb-4">
-                  {activity.subject}
+                  {activity.subject || "Sem matéria"}
                 </p>
 
                 <div className="space-y-3 text-sm text-(--text-tertiary) border-t pt-4">
@@ -277,12 +324,12 @@ export default function ActivitiesManager({
                   </div>
                   <div className="flex items-center gap-2 pl-6">
                     <span className="bg-(--bg-accent) px-2 py-0.5 rounded text-xs text-(--text-secondary)">
-                      {activity.class}
+                      {activity.class || "Sem turma"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-(--text-tertiary)" />
-                    <span>Entrega: {activity.dueDate}</span>
+                    <span>Entrega: {activity.due_date ? new Date(activity.due_date).toLocaleDateString() : "Sem data"}</span>
                   </div>
                 </div>
 
@@ -355,7 +402,7 @@ export default function ActivitiesManager({
                     Matéria
                   </span>
                   <span className="text-(--text-primary) font-medium">
-                    {viewingActivity.subject}
+                    {viewingActivity.subject || "Sem matéria"}
                   </span>
                 </div>
                 <div className="bg-(--bg-secondary) p-4 rounded-lg">
@@ -364,7 +411,9 @@ export default function ActivitiesManager({
                   </span>
                   <span className="text-(--text-primary) font-medium flex items-center gap-2">
                     <Calendar className="w-4 h-4" />
-                    {viewingActivity.dueDate}
+                    {viewingActivity.due_date
+                      ? new Date(viewingActivity.due_date).toLocaleDateString("pt-BR")
+                      : "Sem data"}
                   </span>
                 </div>
               </div>
@@ -512,7 +561,7 @@ export default function ActivitiesManager({
                     setFormData({
                       ...formData,
                       school: e.target.value,
-                      class: "",
+                      class_id: "",
                     })
                   }
                   className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
@@ -531,24 +580,18 @@ export default function ActivitiesManager({
                   Turma (Vínculo)
                 </label>
                 <select
-                  value={formData.class}
+                  value={formData.class_id}
                   onChange={(e) =>
-                    setFormData({ ...formData, class: e.target.value })
+                    setFormData({ ...formData, class_id: e.target.value })
                   }
-                  disabled={!formData.school}
-                  className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none disabled:bg-(--bg-secondary) disabled:cursor-not-allowed bg-(--input-bg) text-(--text-primary)"
+                  className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
                 >
-                  <option value="">
-                    {formData.school
-                      ? "Selecione uma turma..."
-                      : "Selecione uma escola primeiro"}
-                  </option>
-                  {formData.school &&
-                    CLASSES_BY_SCHOOL[formData.school]?.map((cls) => (
-                      <option key={cls} value={cls}>
-                        {cls}
-                      </option>
-                    ))}
+                  <option value="">Selecione uma turma...</option>
+                  {classes.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -578,8 +621,7 @@ export default function ActivitiesManager({
                 onClick={handleSave}
                 disabled={
                   !formData.title ||
-                  !formData.school ||
-                  !formData.class ||
+                  !formData.class_id ||
                   !formData.subject
                 }
                 className="px-4 py-2 text-white font-medium rounded-lg transition hover:bg-orange-700 bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -597,7 +639,8 @@ export default function ActivitiesManager({
             <ActivityCheckIn
               activityId={viewingActivity.id}
               activityTitle={viewingActivity.title}
-              className={viewingActivity.class}
+              classId={viewingActivity.class_id}
+              className={viewingActivity.class || ""}
               onClose={() => setIsCheckInModalOpen(false)}
             />
           </div>

@@ -1395,7 +1395,7 @@ ${generatedLesson.bnccInfo.habilidades.map((hab: string) => `• ${hab}`).join("
 
         {/* Footer */}
         <div
-          className="p-4 border-t flex justify-between items-center"
+          className="p-4 pb-6 border-t flex justify-between items-center"
           style={{ borderColor: "var(--border-color)" }}
         >
           <div className="flex items-center gap-2">

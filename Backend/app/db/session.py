@@ -17,6 +17,8 @@ def get_supabase_client() -> Client:
 def get_supabase_user_client(access_token: str) -> Client:
     client = get_supabase_client()
     client.auth.set_session(access_token=access_token, refresh_token="")
+    # Explicitly update headers to ensure PostgREST receives the token
+    client.postgrest.auth(access_token)
     return client
 
 

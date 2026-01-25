@@ -26,6 +26,7 @@ export default function ProfileMenu({
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { user, logout } = useAuth();
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   // Fecha o menu ao clicar fora
   useEffect(() => {
@@ -87,6 +88,8 @@ export default function ProfileMenu({
     return user?.email?.[0]?.toUpperCase() ?? "U";
   };
 
+  const avatarUrl = user?.avatarUrl?.trim() ? user.avatarUrl.trim() : null;
+
   return (
     <div className="relative" ref={menuRef}>
       {/* Profile Button */}
@@ -95,10 +98,19 @@ export default function ProfileMenu({
         className="flex items-center gap-1 sm:gap-2 hover:bg-(--bg-accent) rounded-lg px-2 sm:px-3 py-2 transition relative group"
       >
         <div
-          className="w-8 h-8 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs sm:text-sm ring-2 ring-transparent sm:ring-0 active:ring-(--primary-color) sm:active:ring-0 shadow-sm sm:shadow-none"
+          className="w-8 h-8 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs sm:text-sm ring-2 ring-transparent sm:ring-0 active:ring-(--primary-color) sm:active:ring-0 shadow-sm sm:shadow-none overflow-hidden"
           style={{ backgroundColor: "var(--primary-color)" }}
         >
-          {getInitials()}
+          {avatarUrl && !avatarFailed ? (
+            <img
+              src={avatarUrl}
+              alt="Avatar"
+              className="w-full h-full object-cover"
+              onError={() => setAvatarFailed(true)}
+            />
+          ) : (
+            getInitials()
+          )}
           {/* Mobile indicator for clickability */}
           <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border-2 border-(--card-bg) rounded-full sm:hidden"></div>
         </div>
@@ -116,10 +128,19 @@ export default function ProfileMenu({
           <div className="p-4 border-b border-(--border-color) bg-(--bg-secondary)">
             <div className="flex items-center gap-3">
               <div
-                className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg"
+                className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg overflow-hidden"
                 style={{ backgroundColor: "var(--primary-color)" }}
               >
-                {getInitials()}
+                {avatarUrl && !avatarFailed ? (
+                  <img
+                    src={avatarUrl}
+                    alt="Avatar"
+                    className="w-full h-full object-cover"
+                    onError={() => setAvatarFailed(true)}
+                  />
+                ) : (
+                  getInitials()
+                )}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold truncate text-(--text-primary)">

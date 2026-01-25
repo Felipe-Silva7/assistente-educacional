@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BookOpen,
   Users,
@@ -29,6 +29,16 @@ import ActivitiesManager from "../activities/components/ActivitiesManager";
 import FilesManager from "./components/FilesManager";
 import { useAuth } from "../../app/AuthContext";
 import { useTheme } from "../../app/ThemeContext";
+import {
+  getActivities,
+  getClasses,
+  getEnrollments,
+  getGrades,
+  getStudents,
+  type ActivityData,
+  type ActivityGradeData,
+  type ClassData,
+} from "../../lib/api";
 
 interface DashboardProps {
   onLogout?: () => void;
@@ -45,7 +55,7 @@ export default function Dashboard({
   onClassesClick,
   onActivitiesClick,
 }: DashboardProps) {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const { theme } = useTheme();
   const [showCreateSlides, setShowCreateSlides] = useState(false);
   const [showCreateLesson, setShowCreateLesson] = useState(false);
@@ -63,69 +73,172 @@ export default function Dashboard({
     setActiveTab("activities");
   };
 
-  // Dados mockados
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewTotals, setOverviewTotals] = useState({
+    students: 0,
+    classes: 0,
+    activities: 0,
+    completionRatePct: 0,
+  });
+
+  const [recentClasses, setRecentClasses] = useState<
+    Array<{ id: string; name: string; subject: string; students: number; color: string }>
+  >([]);
+
+  const [recentActivities, setRecentActivities] = useState<
+    Array<{
+      id: string;
+      title: string;
+      class: string;
+      dueDate: string;
+      status: string;
+      submissions: number;
+      total: number;
+    }>
+  >([]);
+
+  const formatDueLabel = (iso?: string) => {
+    if (!iso) return "Sem prazo";
+    const due = new Date(iso);
+    if (Number.isNaN(due.getTime())) return "Sem prazo";
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfDue = new Date(due.getFullYear(), due.getMonth(), due.getDate());
+    const diffDays = Math.round((startOfDue.getTime() - startOfToday.getTime()) / 86400000);
+    if (diffDays === 0) return "Hoje";
+    if (diffDays === 1) return "Amanhã";
+    if (diffDays < 0) return "Atrasado";
+    return `${diffDays} dias`;
+  };
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        setOverviewLoading(true);
+        const [classes, students, activities, enrollments] = await Promise.all([
+          getClasses(token),
+          getStudents(token),
+          getActivities(token),
+          getEnrollments(token),
+        ]);
+
+        let grades: ActivityGradeData[] = [];
+        try {
+          grades = await getGrades(token);
+        } catch {
+          grades = [];
+        }
+
+        if (cancelled) return;
+
+        const completed = activities.filter((a) => a.status === "completed").length;
+        const completionRatePct =
+          activities.length > 0 ? Math.round((completed / activities.length) * 100) : 0;
+
+        const enrollmentCountByClassId = new Map<string, number>();
+        for (const e of enrollments) {
+          enrollmentCountByClassId.set(
+            e.class_id,
+            (enrollmentCountByClassId.get(e.class_id) ?? 0) + 1,
+          );
+        }
+
+        const topClasses = [...classes]
+          .slice(0, 4)
+          .map((c: ClassData) => ({
+            id: c.id,
+            name: c.name,
+            subject: c.subject || "",
+            students: enrollmentCountByClassId.get(c.id) ?? 0,
+            color: c.color || "var(--primary-color)",
+          }));
+
+        const classNameById = new Map(classes.map((c) => [c.id, c.name]));
+
+        const sortedActivities = [...activities].sort((a: ActivityData, b: ActivityData) => {
+          const aTime = a.due_date ? new Date(a.due_date).getTime() : 0;
+          const bTime = b.due_date ? new Date(b.due_date).getTime() : 0;
+          return bTime - aTime;
+        });
+
+        const deliveredByActivityId = new Map<string, Set<string>>();
+        for (const g of grades) {
+          const delivered =
+            g.status === "submitted" ||
+            g.status === "graded" ||
+            (g.score !== undefined && g.score !== null);
+          if (!delivered) continue;
+          if (!deliveredByActivityId.has(g.activity_id)) {
+            deliveredByActivityId.set(g.activity_id, new Set());
+          }
+          deliveredByActivityId.get(g.activity_id)!.add(g.student_id);
+        }
+
+        const topActivities = sortedActivities.slice(0, 3).map((a) => {
+          const total = enrollmentCountByClassId.get(a.class_id) ?? 0;
+          const submissions = deliveredByActivityId.get(a.id)?.size ?? 0;
+          return {
+            id: a.id,
+            title: a.title,
+            class: classNameById.get(a.class_id) ?? "Turma Desconhecida",
+            dueDate: formatDueLabel(a.due_date),
+            status: a.status,
+            submissions,
+            total,
+          };
+        });
+
+        setOverviewTotals({
+          students: students.length,
+          classes: classes.length,
+          activities: activities.length,
+          completionRatePct,
+        });
+        setRecentClasses(topClasses);
+        setRecentActivities(topActivities);
+      } catch (e) {
+        console.error(e);
+      } finally {
+        if (!cancelled) setOverviewLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
   const stats = [
     {
       label: "Total de Alunos",
-      value: "248",
+      value: String(overviewTotals.students),
       icon: Users,
       color: "#1967d2",
       bgColor: "#e8f0fe",
     },
     {
       label: "Turmas Ativas",
-      value: "8",
+      value: String(overviewTotals.classes),
       icon: BookOpen,
       color: "#188038",
       bgColor: "#e6f4ea",
     },
     {
       label: "Atividades Criadas",
-      value: "124",
+      value: String(overviewTotals.activities),
       icon: FileText,
       color: "#f9ab00",
       bgColor: "#fef7e0",
     },
     {
       label: "Taxa de Conclusão",
-      value: "87%",
+      value: `${overviewTotals.completionRatePct}%`,
       icon: TrendingUp,
       color: "#d93025",
       bgColor: "#fce8e6",
-    },
-  ];
-
-  const recentClasses = [
-    { name: "9º Ano A", subject: "Matemática", students: 32, color: "#1967d2" },
-    { name: "8º Ano B", subject: "Português", students: 28, color: "#188038" },
-    { name: "7º Ano C", subject: "Ciências", students: 30, color: "#f9ab00" },
-    { name: "9º Ano B", subject: "História", students: 29, color: "#d93025" },
-  ];
-
-  const recentActivities = [
-    {
-      title: "Prova de Geometria",
-      class: "9º Ano A",
-      dueDate: "Hoje",
-      status: "pending",
-      submissions: 12,
-      total: 32,
-    },
-    {
-      title: "Redação sobre Literatura",
-      class: "8º Ano B",
-      dueDate: "Amanhã",
-      status: "active",
-      submissions: 28,
-      total: 28,
-    },
-    {
-      title: "Exercícios de Química",
-      class: "7º Ano C",
-      dueDate: "3 dias",
-      status: "active",
-      submissions: 15,
-      total: 30,
     },
   ];
 

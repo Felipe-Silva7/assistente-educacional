@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any, Generic, List, Optional, Protocol, Type, TypeVar
 from uuid import UUID
 
@@ -31,6 +32,12 @@ from app.domain.schemas import (
     UnitMaterialCreate,
     UnitMaterialUpdate,
     UnitUpdate,
+    Activity,
+    ActivityCreate,
+    ActivityUpdate,
+    ActivityGrade,
+    ActivityGradeCreate,
+    ActivityGradeUpdate,
 )
 
 T = TypeVar("T")
@@ -88,13 +95,118 @@ class SupabaseRepository(Generic[T, C, U], BaseRepository[T, C, U]):
         rows = resp.data or []
         return [self.model.model_validate(r) for r in rows]
 
+    async def get_all_owned(self, user_id: UUID, skip: int = 0, limit: int = 100) -> List[T]:
+        start = max(skip, 0)
+        end = start + max(limit, 0) - 1
+
+        def _run():
+            q = self.client.table(self.table_name).select("*").eq("user_id", str(user_id))
+            if limit <= 0:
+                return q.range(start, start).execute()
+            return q.range(start, end).execute()
+
+        resp = await to_thread.run_sync(_run)
+        rows = resp.data or []
+        return [self.model.model_validate(r) for r in rows]
+
+    async def get_owned(self, id: UUID, user_id: UUID) -> Optional[T]:
+        key: Any = str(id)
+
+        def _run():
+            return (
+                self.client.table(self.table_name)
+                .select("*")
+                .eq("id", key)
+                .eq("user_id", str(user_id))
+                .limit(1)
+                .execute()
+            )
+
+        resp = await to_thread.run_sync(_run)
+        rows = resp.data or []
+        if not rows:
+            return None
+        return self.model.model_validate(rows[0])
+
+    async def update_owned(self, id: UUID, schema: U, user_id: UUID) -> Optional[T]:
+        key: Any = str(id)
+        update_data = schema.model_dump(mode="json", exclude_unset=True, exclude_none=True)
+        if not update_data:
+            return await self.get_owned(id, user_id)
+
+        def _run():
+            return (
+                self.client.table(self.table_name)
+                .update(update_data)
+                .eq("id", key)
+                .eq("user_id", str(user_id))
+                .execute()
+            )
+
+        try:
+            resp = await to_thread.run_sync(_run)
+        except Exception as e:
+            code = getattr(e, "code", None) or getattr(getattr(e, "args", [None])[0], "code", None)
+            message = getattr(e, "message", None)
+            if hasattr(e, "args") and e.args and isinstance(e.args[0], dict):
+                code = e.args[0].get("code") or code
+                message = e.args[0].get("message") or message
+
+            if code == "PGRST204" and isinstance(message, str):
+                match = re.search(r"Could not find the '([^']+)' column", message)
+                missing_col = match.group(1) if match else None
+                if missing_col and missing_col in update_data and missing_col not in {"id", "user_id"}:
+                    update_data.pop(missing_col, None)
+                    resp = await to_thread.run_sync(_run)
+                else:
+                    raise
+            else:
+                raise
+        rows = resp.data or []
+        if not rows:
+            return None
+        return self.model.model_validate(rows[0])
+
+    async def delete_owned(self, id: UUID, user_id: UUID) -> bool:
+        key: Any = str(id)
+
+        def _run():
+            return (
+                self.client.table(self.table_name)
+                .delete()
+                .eq("id", key)
+                .eq("user_id", str(user_id))
+                .execute()
+            )
+
+        await to_thread.run_sync(_run)
+        return True
+
     async def create(self, schema: C) -> T:
-        payload = schema.model_dump()
+        payload = schema.model_dump(mode="json", exclude_none=True)
 
         def _run():
             return self.client.table(self.table_name).insert(payload).execute()
 
-        resp = await to_thread.run_sync(_run)
+        try:
+            resp = await to_thread.run_sync(_run)
+        except Exception as e:
+            code = getattr(e, "code", None) or getattr(getattr(e, "args", [None])[0], "code", None)
+            message = getattr(e, "message", None)
+            if hasattr(e, "args") and e.args and isinstance(e.args[0], dict):
+                code = e.args[0].get("code") or code
+                message = e.args[0].get("message") or message
+
+            if code == "PGRST204" and isinstance(message, str):
+                match = re.search(r"Could not find the '([^']+)' column", message)
+                missing_col = match.group(1) if match else None
+                if missing_col and missing_col in payload and missing_col not in {"id", "user_id"}:
+                    payload.pop(missing_col, None)
+                    resp = await to_thread.run_sync(_run)
+                else:
+                    raise
+            else:
+                raise
         rows = resp.data or []
         if not rows:
             raise RuntimeError("Supabase insert returned no rows")
@@ -102,7 +214,7 @@ class SupabaseRepository(Generic[T, C, U], BaseRepository[T, C, U]):
 
     async def update(self, id: UUID, schema: U) -> Optional[T]:
         key: Any = str(id)
-        update_data = schema.model_dump(exclude_unset=True)
+        update_data = schema.model_dump(mode="json", exclude_unset=True)
         if not update_data:
             return await self.get(id)
 
@@ -114,23 +226,70 @@ class SupabaseRepository(Generic[T, C, U], BaseRepository[T, C, U]):
                 .execute()
             )
 
-        resp = await to_thread.run_sync(_run)
+        try:
+            resp = await to_thread.run_sync(_run)
+        except Exception as e:
+            code = getattr(e, "code", None) or getattr(getattr(e, "args", [None])[0], "code", None)
+            message = getattr(e, "message", None)
+            if hasattr(e, "args") and e.args and isinstance(e.args[0], dict):
+                code = e.args[0].get("code") or code
+                message = e.args[0].get("message") or message
+
+            if code == "PGRST204" and isinstance(message, str):
+                match = re.search(r"Could not find the '([^']+)' column", message)
+                missing_col = match.group(1) if match else None
+                if missing_col and missing_col in update_data and missing_col not in {"id", "user_id"}:
+                    update_data.pop(missing_col, None)
+                    resp = await to_thread.run_sync(_run)
+                else:
+                    raise
+            else:
+                raise
         rows = resp.data or []
         if not rows:
             return None
         return self.model.model_validate(rows[0])
 
     async def delete(self, id: UUID) -> bool:
-        key: Any = str(id)
+        await to_thread.run_sync(
+            lambda: self.client.table(self.table_name).delete().eq("id", str(id)).execute()
+        )
+        return True
 
+
+class ActivityGradesRepository(
+    SupabaseRepository[ActivityGrade, ActivityGradeCreate, ActivityGradeUpdate]
+):
+    def __init__(self, client: Client) -> None:
+        super().__init__(client=client, table_name="activity_grades", model=ActivityGrade)
+
+    async def get_by_activity(self, activity_id: UUID, user_id: UUID) -> List[ActivityGrade]:
         def _run():
             return (
-                self.client.table(self.table_name).delete().eq("id", key).execute()
+                self.client.table(self.table_name)
+                .select("*")
+                .eq("activity_id", str(activity_id))
+                .eq("user_id", str(user_id))
+                .execute()
             )
 
         resp = await to_thread.run_sync(_run)
         rows = resp.data or []
-        return len(rows) > 0
+        return [self.model.model_validate(item) for item in rows]
+
+    async def get_by_student(self, student_id: UUID, user_id: UUID) -> List[ActivityGrade]:
+        def _run():
+            return (
+                self.client.table(self.table_name)
+                .select("*")
+                .eq("student_id", str(student_id))
+                .eq("user_id", str(user_id))
+                .execute()
+            )
+
+        resp = await to_thread.run_sync(_run)
+        rows = resp.data or []
+        return [self.model.model_validate(item) for item in rows]
 
 
 class SupabaseDisciplineRepository(
@@ -183,6 +342,13 @@ class SupabaseReportRepository(SupabaseRepository[Report, ReportCreate, ReportUp
         super().__init__(client=client, table_name="reports", model=Report)
 
 
+class SupabaseActivityRepository(
+    SupabaseRepository[Activity, ActivityCreate, ActivityUpdate]
+):
+    def __init__(self, client: Client) -> None:
+        super().__init__(client=client, table_name="activities", model=Activity)
+
+
 __all__ = [
     "BaseRepository",
     "SupabaseRepository",
@@ -194,4 +360,5 @@ __all__ = [
     "SupabaseStudentRepository",
     "SupabaseEnrollmentRepository",
     "SupabaseReportRepository",
+    "SupabaseActivityRepository",
 ]

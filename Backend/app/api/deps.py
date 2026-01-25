@@ -1,5 +1,14 @@
+from uuid import UUID
+
+from anyio import to_thread
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from supabase import Client
+
 from app.core.config import settings
 from app.db.repositories import (
+    ActivityGradesRepository,
+    SupabaseActivityRepository,
     SupabaseClassRepository,
     SupabaseDisciplineRepository,
     SupabaseEnrollmentRepository,
@@ -17,11 +26,6 @@ from app.db.session import (
 from app.domain.schemas import UserPublic
 from app.services.crud_service import CrudService
 from app.services.materials_service import MaterialsService
-from anyio import to_thread
-from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
-from supabase import Client
-from uuid import UUID
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
@@ -64,27 +68,20 @@ async def get_current_user(
         )
 
     user_client = get_supabase_user_client(token)
-    service_client = get_supabase_service_client()
 
     def _get_profile():
-        try:
-            return (
-                user_client.table("users")
-                .select("*")
-                .eq("id", str(user_id))
-                .limit(1)
-                .execute()
-            )
-        except Exception:
-            return (
-                service_client.table("users")
-                .select("*")
-                .eq("id", str(user_id))
-                .limit(1)
-                .execute()
-            )
+        return (
+            user_client.table("users")
+            .select("*")
+            .eq("id", str(user_id))
+            .limit(1)
+            .execute()
+        )
 
-    profile_resp = await to_thread.run_sync(_get_profile)
+    try:
+        profile_resp = await to_thread.run_sync(_get_profile)
+    except Exception:
+        profile_resp = None
     rows = getattr(profile_resp, "data", None) or []
     if rows:
         return UserPublic.model_validate(rows[0])
@@ -190,5 +187,29 @@ def get_report_repository(
 
 def get_report_service(
     repo: SupabaseReportRepository = Depends(get_report_repository),
+) -> CrudService:
+    return CrudService(repo)
+
+
+def get_activity_repository(
+    client: Client = Depends(get_supabase_user),
+) -> SupabaseActivityRepository:
+    return SupabaseActivityRepository(client)
+
+
+def get_activity_service(
+    repo: SupabaseActivityRepository = Depends(get_activity_repository),
+) -> CrudService:
+    return CrudService(repo)
+
+
+def get_activity_grade_repository(
+    client: Client = Depends(get_supabase_user),
+) -> ActivityGradesRepository:
+    return ActivityGradesRepository(client)
+
+
+def get_activity_grade_service(
+    repo: ActivityGradesRepository = Depends(get_activity_grade_repository),
 ) -> CrudService:
     return CrudService(repo)

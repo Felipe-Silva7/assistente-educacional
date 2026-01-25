@@ -1,16 +1,19 @@
 import { useState, useEffect } from "react";
-import { Check, X, Search, User, ClipboardCheck } from "lucide-react";
-import type { Student } from "../../turmas/components/StudentsManager";
-
-interface CheckInRecord {
-  studentId: string;
-  completed: boolean;
-  score?: string;
-}
+import { Check, X, Search, Save, AlertCircle } from "lucide-react";
+import { useAuth } from "../../../app/AuthContext";
+import {
+  getStudents,
+  getEnrollments,
+  getGrades,
+  saveGrade,
+  updateGrade,
+} from "../../../lib/api";
+import type { ActivityGradeData, StudentData } from "../../../lib/api";
 
 interface ActivityCheckInProps {
   activityId: string;
   activityTitle: string;
+  classId: string;
   className: string;
   onClose: () => void;
 }
@@ -18,200 +21,229 @@ interface ActivityCheckInProps {
 export default function ActivityCheckIn({
   activityId,
   activityTitle,
+  classId,
   className,
   onClose,
 }: ActivityCheckInProps) {
-  // Mock students for the class (In a real app, this would come from a database/API)
-  const [students] = useState<Student[]>([
-    { id: "s1", name: "Ana Silva", email: "ana.silva@escola.com" },
-    { id: "s2", name: "Bruno Oliveira", email: "bruno.oliveira@escola.com" },
-    { id: "s3", name: "Carla Santos", email: "carla.santos@escola.com" },
-    { id: "s4", name: "Diego Pereira", email: "diego.pereira@escola.com" },
-    { id: "s5", name: "Elena Ramos", email: "elena.ramos@escola.com" },
-    { id: "s6", name: "Felipe Costa", email: "felipe.costa@escola.com" },
-  ]);
+  const { token } = useAuth();
+  const [students, setStudents] = useState<StudentData[]>([]);
+  const [grades, setGrades] = useState<Record<string, ActivityGradeData>>({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  const [checkIns, setCheckIns] = useState<CheckInRecord[]>([]);
+  const fetchClassData = async () => {
+    if (!token) return;
+    try {
+      setLoading(true);
+
+      const [allStudents, enrollments, activityGrades] = await Promise.all([
+        getStudents(token),
+        getEnrollments(token),
+        getGrades(token, activityId),
+      ]);
+
+      // Map grades by student_id
+      const gradesMap: Record<string, ActivityGradeData> = {};
+      activityGrades.forEach(g => {
+        gradesMap[g.student_id] = g;
+      });
+      setGrades(gradesMap);
+
+      const classEnrollments = enrollments.filter((e) => e.class_id === classId);
+      const studentIds = new Set(classEnrollments.map((e) => e.student_id));
+      const classStudents = allStudents.filter((s) => studentIds.has(s.id));
+      setStudents(classStudents);
+
+    } catch (err) {
+      console.error("Failed to load check-in data", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchClassData();
+  }, [token, activityId, classId]);
+
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Load existing check-ins from localStorage (Simulating persistence)
-  useEffect(() => {
-    const saved = localStorage.getItem(`checkin-${activityId}`);
-    if (saved) {
-      setCheckIns(JSON.parse(saved));
-    } else {
-      // Initialize with all uncompleted
-      setCheckIns(
-        students.map((s) => ({ studentId: s.id, completed: false, score: "" })),
-      );
-    }
-  }, [activityId, students]);
-
-  const toggleCheckIn = (studentId: string) => {
-    const updated = checkIns.map((c) =>
-      c.studentId === studentId ? { ...c, completed: !c.completed } : c,
-    );
-    setCheckIns(updated);
-    saveCheckIns(updated);
+  const handleToggleStatus = (studentId: string) => {
+    const current = grades[studentId];
+    const newStatus = current?.status === "submitted" ? "pending" : "submitted";
+    // We update local state optimistically, but actual save happens on "Save Changes" or immediately?
+    // Let's do immediate save for status toggle
+    handleSave(studentId, { status: newStatus });
   };
 
-  const updateScore = (studentId: string, score: string) => {
-    // Permite vazio
-    if (score === "") {
-      const updated = checkIns.map((c) =>
-        c.studentId === studentId ? { ...c, score: "" } : c,
-      );
-      setCheckIns(updated);
-      saveCheckIns(updated);
-      return;
-    }
-
+  const handleGradeChange = (studentId: string, score: string) => {
     const numScore = parseFloat(score);
-
-    // Valida se é um número e se está no intervalo 0-10
-    if (!isNaN(numScore)) {
-      if (numScore < 0 || numScore > 10) return;
-    } else {
-      return;
-    }
-
-    const updated = checkIns.map((c) =>
-      c.studentId === studentId ? { ...c, score } : c,
-    );
-    setCheckIns(updated);
-    saveCheckIns(updated);
+    if (isNaN(numScore)) return;
+    // Just update local state for input, save on blur or button?
+    // Let's update local map so UI reflects it
+    const existing = grades[studentId] || { 
+        id: "", 
+        activity_id: activityId, 
+        student_id: studentId, 
+        status: "pending" 
+    };
+    
+    setGrades({
+        ...grades,
+        [studentId]: { ...existing, score: numScore }
+    });
   };
 
-  const saveCheckIns = (data: CheckInRecord[]) => {
-    localStorage.setItem(`checkin-${activityId}`, JSON.stringify(data));
+  const handleSave = async (studentId: string, changes: Partial<ActivityGradeData>) => {
+    if (!token) return;
+    try {
+        const existing = grades[studentId];
+        let saved: ActivityGradeData;
+        
+        if (existing && existing.id) {
+            saved = await updateGrade(existing.id, changes, token);
+        } else {
+            saved = await saveGrade({
+                activity_id: activityId,
+                student_id: studentId,
+                status: changes.status || "pending",
+                score: changes.score,
+                feedback: changes.feedback
+            }, token);
+        }
+        
+        setGrades(prev => ({ ...prev, [studentId]: saved }));
+    } catch (err) {
+        console.error("Failed to save grade", err);
+    }
   };
 
   const filteredStudents = students.filter((s) =>
-    s.name.toLowerCase().includes(searchTerm.toLowerCase()),
+    s.full_name.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
-  const completionCount = checkIns.filter((c) => c.completed).length;
-
   return (
-    <div className="flex flex-col h-full bg-(--card-bg)">
-      <div className="p-6 border-b border-(--border-color)">
-        <div className="flex justify-between items-center mb-4">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-(--card-bg) w-full max-w-4xl rounded-xl shadow-xl max-h-[90vh] flex flex-col">
+        <div className="p-6 border-b border-(--border-color) flex justify-between items-center">
           <div>
-            <h2 className="text-xl font-bold text-(--text-primary) flex items-center gap-2">
-              <ClipboardCheck className="w-6 h-6 text-green-600" />
-              Check-in e Notas
+            <h2 className="text-xl font-bold text-(--text-primary)">
+              Registro de Atividade
             </h2>
-            <p className="text-sm text-(--text-tertiary)">
-              {activityTitle} &bull;{" "}
-              <span className="font-medium text-(--text-secondary)">
-                {className}
-              </span>
+            <p className="text-(--text-secondary)">
+              {activityTitle} • {className}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-(--bg-accent) rounded-full transition text-(--text-tertiary)"
+            className="p-2 hover:bg-(--bg-secondary) rounded-lg transition-colors text-(--text-tertiary) hover:text-(--text-primary)"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex items-center gap-4 mb-4">
-          <div className="flex-1 relative">
+        <div className="p-4 border-b border-(--border-color)">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-(--text-tertiary)" />
             <input
               type="text"
               placeholder="Buscar aluno..."
-              className="w-full pl-9 pr-4 py-2 border border-(--border-color) rounded-lg bg-(--input-bg) text-(--text-primary) outline-none focus:ring-2 focus:ring-green-500"
+              className="w-full pl-10 pr-4 py-2 border border-(--border-color) rounded-lg bg-(--input-bg) text-(--text-primary) focus:ring-2 focus:ring-(--primary-color) outline-none"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="text-sm font-medium px-3 py-1 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-full">
-            {completionCount} / {students.length} concluíram
-          </div>
         </div>
-      </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-2">
-        {filteredStudents.map((student) => {
-          const record = checkIns.find((c) => c.studentId === student.id);
-          const isCompleted = record?.completed;
+        <div className="flex-1 overflow-y-auto p-4">
+            {loading ? (
+                <div className="text-center py-10">Carregando...</div>
+            ) : (
+          <table className="w-full">
+            <thead>
+              <tr className="text-left text-sm text-(--text-secondary)">
+                <th className="pb-3 pl-2">Aluno</th>
+                <th className="pb-3 text-center">Status</th>
+                <th className="pb-3 text-center">Nota (0-10)</th>
+                <th className="pb-3">Feedback</th>
+                <th className="pb-3"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-(--border-color)">
+              {filteredStudents.map((student) => {
+                const grade = grades[student.id];
+                const isSubmitted = grade?.status === "submitted" || grade?.status === "graded";
+                
+                return (
+                  <tr key={student.id} className="group hover:bg-(--bg-accent)">
+                    <td className="py-3 pl-2">
+                      <div className="font-medium text-(--text-primary)">
+                        {student.full_name}
+                      </div>
+                      <div className="text-xs text-(--text-tertiary)">
+                        {student.registration_code || "Sem matrícula"}
+                      </div>
+                    </td>
+                    <td className="py-3 text-center">
+                      <button
+                        onClick={() => handleToggleStatus(student.id)}
+                        className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
+                          isSubmitted
+                            ? "bg-green-100 text-green-600 dark:bg-green-900/30"
+                            : "bg-gray-100 text-gray-400 dark:bg-gray-800"
+                        }`}
+                      >
+                        {isSubmitted ? (
+                          <Check className="w-4 h-4" />
+                        ) : (
+                          <div className="w-2 h-2 rounded-full bg-current" />
+                        )}
+                      </button>
+                    </td>
+                    <td className="py-3 text-center">
+                      <input
+                        type="number"
+                        min="0"
+                        max="10"
+                        step="0.1"
+                        className="w-16 text-center px-2 py-1 border border-(--border-color) rounded bg-(--input-bg) text-(--text-primary)"
+                        value={grade?.score ?? ""}
+                        onChange={(e) => handleGradeChange(student.id, e.target.value)}
+                        onBlur={(e) => handleSave(student.id, { score: parseFloat(e.target.value) })}
+                      />
+                    </td>
+                    <td className="py-3">
+                      <input
+                        type="text"
+                        placeholder="Adicionar comentário..."
+                        className="w-full px-3 py-1 border border-transparent hover:border-(--border-color) rounded bg-transparent focus:bg-(--input-bg) focus:border-(--border-color) text-sm transition-colors text-(--text-primary)"
+                        value={grade?.feedback || ""}
+                        onChange={(e) => setGrades({...grades, [student.id]: { ...grades[student.id], feedback: e.target.value } as ActivityGradeData})}
+                        onBlur={(e) => handleSave(student.id, { feedback: e.target.value })}
+                      />
+                    </td>
+                    <td className="py-3 text-right pr-2">
+                        {/* Status indicator or save button if needed */}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+            )}
+        </div>
 
-          return (
-            <div
-              key={student.id}
-              className={`flex items-center justify-between p-3 border rounded-lg transition ${
-                isCompleted
-                  ? "bg-green-50/50 dark:bg-green-900/10 border-green-200 dark:border-green-800"
-                  : "bg-transparent border-(--border-color) hover:bg-(--bg-accent)"
-              }`}
-            >
-              <div
-                className="flex items-center gap-3 flex-1 cursor-pointer"
-                onClick={() => toggleCheckIn(student.id)}
-              >
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    isCompleted
-                      ? "bg-green-100 text-green-600"
-                      : "bg-(--bg-secondary) text-(--text-secondary)"
-                  }`}
-                >
-                  <User className="w-5 h-5" />
-                </div>
-                <div>
-                  <p
-                    className={`font-medium ${isCompleted ? "text-green-700 dark:text-green-400" : "text-(--text-primary)"}`}
-                  >
-                    {student.name}
-                  </p>
-                  <p className="text-xs text-(--text-tertiary)">
-                    {student.email}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-4">
-                <div className="flex flex-col items-end">
-                  <span className="text-[10px] text-(--text-tertiary) uppercase font-bold px-1">
-                    Nota
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="0.1"
-                    placeholder="--"
-                    className="w-16 text-center py-1 border border-(--border-color) rounded bg-(--input-bg) text-(--text-primary) text-sm focus:ring-1 focus:ring-green-500 outline-none"
-                    value={record?.score || ""}
-                    onChange={(e) => updateScore(student.id, e.target.value)}
-                  />
-                </div>
-
-                <div
-                  onClick={() => toggleCheckIn(student.id)}
-                  className={`w-6 h-6 rounded-full border-2 flex items-center justify-center cursor-pointer transition ${
-                    isCompleted
-                      ? "bg-green-600 border-green-600 text-white"
-                      : "border-(--border-color)"
-                  }`}
-                >
-                  {isCompleted && <Check className="w-4 h-4" />}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="p-4 bg-(--bg-secondary) border-t border-(--border-color) flex justify-end gap-3">
-        <button
-          onClick={onClose}
-          className="px-6 py-2 bg-(--primary-color) text-white rounded-lg font-medium hover:opacity-90 transition"
-        >
-          Salvar e Fechar
-        </button>
+        <div className="p-4 border-t border-(--border-color) bg-(--bg-secondary) flex justify-between items-center rounded-b-xl">
+          <div className="flex items-center gap-2 text-sm text-(--text-secondary)">
+            <AlertCircle className="w-4 h-4" />
+            <span>As alterações são salvas automaticamente</span>
+          </div>
+          <button
+            onClick={onClose}
+            className="px-4 py-2 bg-(--primary-color) text-white rounded-lg hover:opacity-90 transition-opacity font-medium"
+          >
+            Concluir
+          </button>
+        </div>
       </div>
     </div>
   );
