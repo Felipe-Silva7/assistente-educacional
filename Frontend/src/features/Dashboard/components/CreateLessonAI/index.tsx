@@ -125,8 +125,13 @@ OBJETIVOS:
 ${generatedLesson.objectives.map((obj) => `- ${obj}`).join("\n")}
 
 PLANO DE AULA:
-${generatedLesson.lessonPlan
-  .map((section) => `${section.phase}: ${section.description}`)
+// ✅ CORRETO - Substitua por:
+${Object.values(generatedLesson.lessonPlan || {})
+  .map((section: any) => `
+    ${section.title || 'Seção'}
+    ${section.description || ''}
+    Atividades: ${Array.isArray(section.activities) ? section.activities.join(', ') : section.activities || 'N/A'}
+  `)
   .join("\n")}
       `.trim();
 

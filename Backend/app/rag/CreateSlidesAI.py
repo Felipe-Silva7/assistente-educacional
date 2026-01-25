@@ -40,7 +40,8 @@ class CreateSlidesAI:
             timeout: Timeout em segundos para a requisição (padrão: 120s)
         """
         self.webhook_url = webhook_url or os.getenv(
-            "https://brennovic08.app.n8n.cloud/webhook/CriadorDeSlide"  # URL padrão
+            "N8N_SLIDES_WEBHOOK_URL",
+            "https://brennovic08.app.n8n.cloud/webhook/CriadorDeSlide"
         )
         self.timeout = timeout
     
