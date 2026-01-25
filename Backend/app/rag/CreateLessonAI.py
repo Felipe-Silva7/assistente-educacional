@@ -36,7 +36,7 @@ class LessonRequest:
 class CreateLessonAI:
     """Classe para geração de planos de aula usando N8N"""
     
-    def __init__(self, webhook_url: str = "http://localhost:5678/webhook-test/11d239d1-88ab-47d7-af7c-316f4e863405"):
+    def __init__(self, webhook_url: str = "https://brennovic08.app.n8n.cloud/webhook/11d239d1-88ab-47d7-af7c-316f4e863405"):
         """
         Inicializa o gerador de aulas
         
