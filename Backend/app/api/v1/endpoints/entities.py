@@ -1,5 +1,6 @@
 from typing import Any, List
 from uuid import UUID
+from typing import Optional
 
 from app.api.deps import (
     get_class_service,

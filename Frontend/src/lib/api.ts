@@ -127,7 +127,7 @@ type RequestOptions = {
   signal?: AbortSignal;
 };
 
-const DEFAULT_API_BASE_URL = "http://localhost:8000";
+const DEFAULT_API_BASE_URL = "";
 const API_V1_PREFIX = "/api/v1";
 
 function resolveApiBaseUrl(): string {
