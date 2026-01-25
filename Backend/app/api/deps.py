@@ -17,6 +17,7 @@ from app.db.repositories import (
     SupabaseStudentRepository,
     SupabaseUnitMaterialRepository,
     SupabaseUnitRepository,
+    SupabaseSchoolProfileRepository,
 )
 from app.db.session import (
     get_supabase_client,
@@ -211,5 +212,17 @@ def get_activity_grade_repository(
 
 def get_activity_grade_service(
     repo: ActivityGradesRepository = Depends(get_activity_grade_repository),
+) -> CrudService:
+    return CrudService(repo)
+
+
+def get_school_profile_repository(
+    client: Client = Depends(get_supabase_user),
+) -> SupabaseSchoolProfileRepository:
+    return SupabaseSchoolProfileRepository(client)
+
+
+def get_school_profile_service(
+    repo: SupabaseSchoolProfileRepository = Depends(get_school_profile_repository),
 ) -> CrudService:
     return CrudService(repo)

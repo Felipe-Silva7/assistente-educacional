@@ -38,6 +38,9 @@ from app.domain.schemas import (
     ActivityGrade,
     ActivityGradeCreate,
     ActivityGradeUpdate,
+    SchoolProfile,
+    SchoolProfileCreate,
+    SchoolProfileUpdate,
 )
 
 T = TypeVar("T")
@@ -95,12 +98,21 @@ class SupabaseRepository(Generic[T, C, U], BaseRepository[T, C, U]):
         rows = resp.data or []
         return [self.model.model_validate(r) for r in rows]
 
-    async def get_all_owned(self, user_id: UUID, skip: int = 0, limit: int = 100) -> List[T]:
+    async def get_all_owned(
+        self,
+        user_id: UUID,
+        skip: int = 0,
+        limit: int = 100,
+        school_profile_id: Optional[UUID] = None,
+    ) -> List[T]:
         start = max(skip, 0)
         end = start + max(limit, 0) - 1
 
         def _run():
             q = self.client.table(self.table_name).select("*").eq("user_id", str(user_id))
+            if school_profile_id:
+                q = q.eq("school_profile_id", str(school_profile_id))
+
             if limit <= 0:
                 return q.range(start, start).execute()
             return q.range(start, end).execute()
@@ -349,6 +361,13 @@ class SupabaseActivityRepository(
         super().__init__(client=client, table_name="activities", model=Activity)
 
 
+class SupabaseSchoolProfileRepository(
+    SupabaseRepository[SchoolProfile, SchoolProfileCreate, SchoolProfileUpdate]
+):
+    def __init__(self, client: Client) -> None:
+        super().__init__(client=client, table_name="school_profiles", model=SchoolProfile)
+
+
 __all__ = [
     "BaseRepository",
     "SupabaseRepository",
@@ -361,4 +380,5 @@ __all__ = [
     "SupabaseEnrollmentRepository",
     "SupabaseReportRepository",
     "SupabaseActivityRepository",
+    "SupabaseSchoolProfileRepository",
 ]

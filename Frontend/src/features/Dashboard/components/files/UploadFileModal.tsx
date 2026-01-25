@@ -1,24 +1,29 @@
 import { useState, useRef } from "react";
-import { X, Upload, File, CheckCircle2, AlertCircle } from "lucide-react";
+import { X, Upload, File } from "lucide-react";
+import { useSchoolProfile } from "../../../../app/SchoolProfileContext";
+import type { ClassData } from "../../../../lib/api";
 
 interface UploadFileModalProps {
   isOpen: boolean;
   onClose: () => void;
   onUpload: (fileData: any) => void;
+  classes: ClassData[];
 }
 
 export default function UploadFileModal({
   isOpen,
   onClose,
   onUpload,
+  classes,
 }: UploadFileModalProps) {
+  const { activeProfile } = useSchoolProfile();
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // New state for form fields
-  const [className, setClassName] = useState("");
+  const [className, setClassName] = useState("Geral");
 
   if (!isOpen) return null;
 
@@ -66,6 +71,7 @@ export default function UploadFileModal({
         date: new Date().toLocaleDateString("pt-BR"),
         class: className || "Geral", // Use entered class or default to Geral
         color: "#1967d2", // Default color
+        school_profile_id: activeProfile?.id,
       };
 
       onUpload(newFile);
@@ -168,16 +174,21 @@ export default function UploadFileModal({
 
           <div className="mt-4">
             <label className="block text-sm font-medium text-(--text-secondary) mb-1">
-              Turma (Opcional)
+              Turma
             </label>
-            <input
-              type="text"
-              placeholder="Ex: 9º Ano A"
+            <select
               value={className}
               onChange={(e) => setClassName(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-(--primary-color) bg-(--input-bg) text-(--text-primary) transition"
+              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-(--primary-color) bg-(--input-bg) text-(--text-primary) transition cursor-pointer"
               style={{ borderColor: "var(--border-color)" }}
-            />
+            >
+              <option value="Geral">Geral (Todas as turmas)</option>
+              {classes.map((c) => (
+                <option key={c.id} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           {uploading && (

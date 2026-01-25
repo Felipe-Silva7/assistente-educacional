@@ -7,6 +7,7 @@ import {
   BookOpen,
   Award,
   Github,
+  School,
 } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 
@@ -14,14 +15,14 @@ interface ProfileMenuProps {
   onLogout?: () => void;
   onProfileClick?: () => void;
   onSettingsClick?: () => void;
-  onClassesClick?: () => void;
+  onSchoolProfileClick?: () => void;
 }
 
 export default function ProfileMenu({
   onLogout,
   onProfileClick,
   onSettingsClick,
-  onClassesClick,
+  onSchoolProfileClick,
 }: ProfileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -193,19 +194,19 @@ export default function ProfileMenu({
             <button
               onClick={() => {
                 setIsOpen(false);
-                if (onClassesClick) {
-                  onClassesClick();
+                if (onSchoolProfileClick) {
+                  onSchoolProfileClick();
                 }
               }}
               className="w-full px-4 py-3 flex items-center gap-3 hover:bg-(--bg-accent) transition text-left"
             >
-              <BookOpen className="w-5 h-5 text-(--text-tertiary)" />
+              <School className="w-5 h-5 text-(--text-tertiary)" />
               <div>
                 <p className="font-medium text-sm text-(--text-primary)">
-                  Minhas Turmas
+                  Trocar Escola
                 </p>
                 <p className="text-xs text-(--text-tertiary)">
-                  Gerenciar turmas e alunos
+                  Gerenciar e alterar perfis escolares
                 </p>
               </div>
             </button>

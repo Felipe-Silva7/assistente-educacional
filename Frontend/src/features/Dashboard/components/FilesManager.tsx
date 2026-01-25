@@ -16,22 +16,27 @@ import {
 } from "lucide-react";
 import UploadFileModal from "./files/UploadFileModal";
 import { useAuth } from "../../../app/AuthContext";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import {
   createMaterial,
   deleteMaterial,
   getMaterials,
   updateMaterial,
+  getClasses,
   type MaterialData,
+  type ClassData,
 } from "../../../lib/api";
 
 export default function FilesManager() {
   const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [editingFileId, setEditingFileId] = useState<string | null>(null);
   const [newFileName, setNewFileName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [classes, setClasses] = useState<ClassData[]>([]);
 
   const [files, setFiles] = useState<
     Array<{
@@ -72,7 +77,10 @@ export default function FilesManager() {
       name: m.title,
       type,
       size: "—",
-      date: created && !Number.isNaN(created.getTime()) ? created.toLocaleDateString("pt-BR") : "—",
+      date:
+        created && !Number.isNaN(created.getTime())
+          ? created.toLocaleDateString("pt-BR")
+          : "—",
       class: "Geral",
       icon: getIconForType(type),
       color: "#1967d2",
@@ -84,7 +92,7 @@ export default function FilesManager() {
     if (!token) return;
     try {
       setLoading(true);
-      const materials = await getMaterials(token);
+      const materials = await getMaterials(token, activeProfile?.id);
       setFiles(materials.map(materialToRow));
     } catch (e) {
       console.error(e);
@@ -93,22 +101,32 @@ export default function FilesManager() {
     }
   };
 
+  const fetchClasses = async () => {
+    if (!token) return;
+    try {
+      const data = await getClasses(token);
+      setClasses(data);
+    } catch (e) {
+      console.error("Erro ao buscar turmas:", e);
+    }
+  };
+
   useEffect(() => {
     fetchFiles();
-  }, [token]);
+    fetchClasses();
+  }, [token, activeProfile?.id]);
 
   const handleUploadFile = async (fileData: any) => {
     if (!token) return;
     try {
       setLoading(true);
-      const created = await createMaterial(
-        {
-          title: fileData.name,
-          type: fileData.type || "file",
-          content: fileData.class ? `Turma: ${fileData.class}` : "",
-        },
-        token,
-      );
+      const payload = {
+        title: fileData.name,
+        content: "Simulação de conteúdo de arquivo",
+        type: fileData.type,
+        school_profile_id: activeProfile?.id,
+      };
+      const created = await createMaterial(payload, token);
       setFiles((prev) => [materialToRow(created), ...prev]);
     } catch (e) {
       console.error(e);
@@ -164,9 +182,17 @@ export default function FilesManager() {
     (async () => {
       try {
         setLoading(true);
-        const updated = await updateMaterial(editingFileId, { title: newFileName }, token);
+        const updated = await updateMaterial(
+          editingFileId,
+          { title: newFileName },
+          token,
+        );
         setFiles((prev) =>
-          prev.map((f) => (f.id === editingFileId ? { ...materialToRow(updated), material: updated } : f)),
+          prev.map((f) =>
+            f.id === editingFileId
+              ? { ...materialToRow(updated), material: updated }
+              : f,
+          ),
         );
         setEditingFileId(null);
         setNewFileName("");
@@ -411,7 +437,10 @@ export default function FilesManager() {
                 ? "Tente uma busca diferente"
                 : "Comece adicionando seu primeiro arquivo"}
             </p>
-            <button className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white mx-auto bg-(--primary-color)">
+            <button
+              onClick={() => setShowUploadModal(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white mx-auto bg-(--primary-color)"
+            >
               <Plus className="w-4 h-4" />
               Adicionar Arquivo
             </button>
@@ -444,6 +473,7 @@ export default function FilesManager() {
         isOpen={showUploadModal}
         onClose={() => setShowUploadModal(false)}
         onUpload={handleUploadFile}
+        classes={classes}
       />
     </div>
   );
