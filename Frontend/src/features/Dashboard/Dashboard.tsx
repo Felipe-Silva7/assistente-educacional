@@ -18,7 +18,7 @@ import {
 
 import LogoCleanRebg from "../../assets/images/logo-clean-removebg.png";
 import ProfileMenu from "../../components/layout/ProfileMenu";
-import CreateLessonAI from "./components/CreateLessonPlanAI";
+import CreateLessonAI from "./components/CreateLessonAI";
 import CreateSlidesAI from "./components/CreateSlidesAI";
 import EvaluationActivityCreator from "./components/EvaluationActivityCreator";
 import AIActivityCreator from "./components/AIActivityCreator";
@@ -977,23 +977,19 @@ export default function Dashboard({
         />
       )}
 
-      {showCreateLesson && (
-        <CreateLessonAI
-          classes={allClasses.map((c) => c.name)}
-          subjects={subjects}
-          initialData={initialSuggestionData}
-          onClose={() => {
-            setShowCreateLesson(false);
-            setInitialSuggestionData(null);
-          }}
-          onSave={(lesson) => {
-            console.log("Aula salva:", lesson);
-            // Aqui você pode implementar a lógica para salvar a aula
-            setShowCreateLesson(false);
-            setInitialSuggestionData(null);
-          }}
-        />
-      )}
+      <CreateLessonAI
+        isOpen={showCreateLesson}
+        onClose={() => {
+          setShowCreateLesson(false);
+          setInitialSuggestionData(null);
+        }}
+        subjects={subjects}
+        classes={allClasses.map((c) => c.name)}
+        onLessonGenerated={(lesson) => {
+          console.log("Aula gerada:", lesson);
+          // Aqui você pode implementar a lógica para salvar a aula
+        }}
+      />
       <SchoolProfileManager
         isOpen={showProfileManager}
         onClose={() => setShowProfileManager(false)}
