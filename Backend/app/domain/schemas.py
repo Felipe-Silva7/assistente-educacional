@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Optional, List
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -448,3 +448,51 @@ class GenerateSlidesRequest(BaseModel):
     custom_instructions: Optional[str] = Field(default=None, alias="customInstructions")
 
     model_config = ConfigDict(populate_by_name=True)
+
+
+class GenerateEvaluationRequest(BaseModel):
+    title: str
+    class_name: str = Field(..., alias="class")
+    type: str  # homework, exam, project, review
+    due_date: str = Field(..., alias="dueDate")
+    description: str
+    subject: Optional[str] = None
+    grade: Optional[str] = None
+    difficulty: str = "intermediate"
+    include_rubric: bool = Field(default=True, alias="includeRubric")
+    include_answer_key: bool = Field(default=True, alias="includeAnswerKey")
+    custom_instructions: Optional[str] = Field(default=None, alias="customInstructions")
+
+    model_config = ConfigDict(populate_by_name=True)
+
+# ==================== DASHBOARD SCHEMAS ====================
+
+class DashboardStats(BaseModel):
+    students: int
+    classes: int
+    activities: int
+    completion_rate: int
+    total_enrollments: int
+    total_submissions: int
+    expected_submissions: int
+
+class RecentActivity(BaseModel):
+    id: UUID
+    title: str
+    class_name: str
+    due_date: Optional[datetime]
+    status: str
+    submissions: int
+    total_students: int
+
+class TopClass(BaseModel):
+    id: UUID
+    name: str
+    subject: Optional[str]
+    students_count: int
+    color: Optional[str]
+
+class DashboardOverview(BaseModel):
+    stats: DashboardStats
+    recent_activities: List[RecentActivity]
+    top_classes: List[TopClass]

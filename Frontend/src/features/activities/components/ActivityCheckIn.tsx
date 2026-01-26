@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { Check, X, Search, Save, AlertCircle } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../app/AuthContext";
 import { useSchoolProfile } from "../../../app/SchoolProfileContext";
+import { queryKeys } from "../../../lib/queryClient";
 import {
   getStudents,
   getEnrollments,
@@ -28,6 +30,7 @@ export default function ActivityCheckIn({
 }: ActivityCheckInProps) {
   const { token } = useAuth();
   const { activeProfile } = useSchoolProfile();
+  const queryClient = useQueryClient();
   const [students, setStudents] = useState<StudentData[]>([]);
   const [grades, setGrades] = useState<Record<string, ActivityGradeData>>({});
   const [loading, setLoading] = useState(true);
@@ -114,6 +117,10 @@ export default function ActivityCheckIn({
         }
         
         setGrades(prev => ({ ...prev, [studentId]: saved }));
+        
+        // Invalidate dashboard and activity related queries to reflect changes
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+        queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
     } catch (err) {
         console.error("Failed to save grade", err);
     }

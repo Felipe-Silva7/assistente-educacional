@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useAuth } from "../../../app/AuthContext";
 import {
   Plus,
@@ -16,11 +16,13 @@ import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import {
   createClass,
   deleteClass,
-  getClasses,
-  getEnrollments,
   updateClass,
   type ClassData,
 } from "../../../lib/api";
+import { useClasses } from "../../../hooks/useClasses";
+import { useEnrollments } from "../../../hooks/useEnrollments";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../../lib/queryClient";
 
 const COLORS = [
   "#1967d2", // Blue
@@ -36,20 +38,34 @@ const COLORS = [
 interface ClassesManagerProps {
   onClassClick?: (className: string) => void;
   onRefresh?: () => void;
+  classes?: any[]; // Added to match Dashboard usage
 }
 
 export default function ClassesManager({
   onClassClick,
   onRefresh,
+  classes: initialClasses, // Renamed to avoid confusion with internal state
 }: ClassesManagerProps) {
   const { token } = useAuth();
   const { activeProfile } = useSchoolProfile();
-  const [classes, setClasses] = useState<ClassData[]>([]);
-  const [enrollmentCountByClassId, setEnrollmentCountByClassId] = useState<
-    Record<string, number>
-  >({});
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
 
+  // Use React Query hooks - data is cached and shared across components!
+  const { data: classes = [], isLoading: classesLoading } = useClasses(token, activeProfile?.id);
+  const { data: enrollments = [], isLoading: enrollmentsLoading } = useEnrollments(token, activeProfile?.id);
+
+  const loading = classesLoading || enrollmentsLoading;
+
+  // Calculate enrollment counts from cached enrollments
+  const enrollmentCountByClassId = useMemo(() => {
+    const counts: Record<string, number> = {};
+    enrollments.forEach((e: any) => {
+      counts[e.class_id] = (counts[e.class_id] || 0) + 1;
+    });
+    return counts;
+  }, [enrollments]);
+
+  // UI state
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isStudentsModalOpen, setIsStudentsModalOpen] = useState(false);
@@ -69,30 +85,12 @@ export default function ClassesManager({
     color: COLORS[0] || "#1967d2",
   });
 
-  const fetchData = async () => {
-    if (!token) return;
-    try {
-      setLoading(true);
-      const [cls, enrollments] = await Promise.all([
-        getClasses(token, activeProfile?.id),
-        getEnrollments(token, activeProfile?.id),
-      ]);
-      const counts: Record<string, number> = {};
-      enrollments.forEach((e) => {
-        counts[e.class_id] = (counts[e.class_id] || 0) + 1;
-      });
-      setEnrollmentCountByClassId(counts);
-      setClasses(cls);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
+  // Invalidate cache after mutations
+  const invalidateCache = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.classes.lists() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.lists() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
   };
-
-  useEffect(() => {
-    fetchData();
-  }, [token, activeProfile?.id]);
 
   const filteredClasses = useMemo(() => {
     return classes.filter((c) => {
@@ -188,7 +186,10 @@ export default function ClassesManager({
   const handleSave = async () => {
     if (!token) return;
     try {
-      setLoading(true);
+      // Create or update class using mutations could be implemented here as well
+      // But for minimal changes let's stick to API calls + cache invalidation
+      // ideally we should use the useCreateClass/useUpdateClass hooks we imported
+
       const scheduleString = formData.schedules
         .map((s) => `${s.dayOfWeek} - ${s.startTime} às ${s.endTime}`)
         .join(" | ");
@@ -206,13 +207,12 @@ export default function ClassesManager({
           color: formData.color,
           subject: writableData.subject || "",
         };
-        const updated = await updateClass(editingclass.id, payload, token);
-        setClasses((prev) =>
-          prev.map((c) => (c.id === editingclass.id ? updated : c)),
-        );
+
+        await updateClass(editingclass.id, payload, token);
+        // Note: setClasses is removed because data comes from React Query now
       } else {
         const gradeYear = inferGradeYear(formData.name);
-        const created = await createClass(
+        await createClass(
           {
             name: formData.name.trim(),
             schedule: scheduleString,
@@ -224,16 +224,13 @@ export default function ClassesManager({
           },
           token,
         );
-        setClasses((prev) => [...prev, created]);
       }
       setIsModalOpen(false);
-      fetchData();
+      invalidateCache();
       if (onRefresh) onRefresh();
     } catch (e) {
       console.error(e);
       alert("Erro ao salvar turma.");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -242,15 +239,12 @@ export default function ClassesManager({
     if (!token) return;
     (async () => {
       try {
-        setLoading(true);
         await deleteClass(id, token);
-        setClasses((prev) => prev.filter((c) => c.id !== id));
+        invalidateCache();
         if (onRefresh) onRefresh();
       } catch (e) {
         console.error(e);
         alert("Erro ao excluir turma.");
-      } finally {
-        setLoading(false);
       }
     })();
   };
@@ -572,11 +566,10 @@ export default function ClassesManager({
                     <button
                       key={color}
                       onClick={() => setFormData({ ...formData, color })}
-                      className={`w-8 h-8 rounded-full transition-transform hover:scale-110 ${
-                        formData.color === color
-                          ? "ring-2 ring-offset-2 ring-gray-400"
-                          : ""
-                      }`}
+                      className={`w-8 h-8 rounded-full transition-transform hover:scale-110 ${formData.color === color
+                        ? "ring-2 ring-offset-2 ring-gray-400"
+                        : ""
+                        }`}
                       style={{ backgroundColor: color }}
                     />
                   ))}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import {
   Plus,
   Search,
@@ -15,14 +15,11 @@ import ActivityCheckIn from "./ActivityCheckIn";
 import { useAuth } from "../../../app/AuthContext";
 import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import {
-  getActivities,
-  createActivity,
-  updateActivity,
-  deleteActivity,
-  getClasses,
   type ActivityData as ApiActivityData,
   type ClassData,
 } from "../../../lib/api";
+import { useActivities, useCreateActivity, useUpdateActivity, useDeleteActivity } from "../../../hooks/useActivities";
+import { useClasses } from "../../../hooks/useClasses";
 
 // Map frontend ActivityData to match backend + local needs if any
 interface ActivityData extends ApiActivityData {
@@ -30,54 +27,45 @@ interface ActivityData extends ApiActivityData {
   school?: string; // Add if backend supports it or derived
 }
 
-
-// CLASSES_BY_SCHOOL can be dynamic now, but keeping for now or fetching from API
-
 interface ActivitiesManagerProps {
   initialFilter?: string | null;
+  classes?: ClassData[];
 }
 
 export default function ActivitiesManager({
   initialFilter,
+  classes: propsClasses,
 }: ActivitiesManagerProps) {
   const { token } = useAuth();
   const { activeProfile } = useSchoolProfile();
-  const [activities, setActivities] = useState<ActivityData[]>([]);
-  const [classes, setClasses] = useState<ClassData[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  const fetchData = async () => {
-    if (!token) return;
-    try {
-      setLoading(true);
-      const [activitiesData, classesData] = await Promise.all([
-        getActivities(token, activeProfile?.id),
-        getClasses(token, activeProfile?.id),
-      ]);
+  // React Query Hooks
+  const { data: activitiesData = [], isLoading: activitiesLoading } = useActivities(token, activeProfile?.id);
+  // Fetch classes if not provided via props (using same cache key as ClassesManager)
+  const { data: fetchedClasses = [], isLoading: classesLoading } = useClasses(token, activeProfile?.id);
 
-      // Enrich activities with class names
-      const enrichedActivities = activitiesData.map((act) => {
-        const cls = classesData.find((c) => c.id === act.class_id);
-        return {
-          ...act,
-          class: cls ? cls.name : "Turma Desconhecida",
-          subject: act.subject || cls?.subject || "",
-          school: activeProfile?.name || "Sem escola",
-        };
-      });
+  // Use props classes if available, otherwise use fetched classes
+  const classes = propsClasses || fetchedClasses;
 
-      setActivities(enrichedActivities);
-      setClasses(classesData);
-    } catch (err) {
-      console.error("Failed to fetch data", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Mutations
+  const createActivityMutation = useCreateActivity(token!);
+  const updateActivityMutation = useUpdateActivity(token!);
+  const deleteActivityMutation = useDeleteActivity(token!);
 
-  useEffect(() => {
-    fetchData();
-  }, [token, activeProfile?.id]);
+  const loading = activitiesLoading || (!propsClasses && classesLoading);
+
+  // Enrich activities with class names (memoized)
+  const activities = useMemo(() => {
+    return activitiesData.map((act) => {
+      const cls = classes.find((c) => c.id === act.class_id);
+      return {
+        ...act,
+        class: cls ? cls.name : "Turma Desconhecida",
+        subject: act.subject || cls?.subject || "",
+        school: activeProfile?.name || "Sem escola",
+      };
+    });
+  }, [activitiesData, classes, activeProfile?.name]);
 
   const [searchTerm, setSearchTerm] = useState(initialFilter || "");
 
@@ -159,31 +147,12 @@ export default function ActivitiesManager({
       };
 
       if (editingActivity) {
-        const updated = await updateActivity(
-          editingActivity.id,
-          payload,
-          token,
-        );
-        // Re-enrich
-        const cls = classes.find((c) => c.id === updated.class_id);
-        const enriched = {
-          ...updated,
-          class: cls ? cls.name : "Turma Desconhecida",
-          school: "Escola Padrão",
-        };
-
-        setActivities(
-          activities.map((a) => (a.id === editingActivity.id ? enriched : a)),
-        );
+        await updateActivityMutation.mutateAsync({
+          id: editingActivity.id,
+          data: payload,
+        });
       } else {
-        const created = await createActivity(payload, token);
-        const cls = classes.find((c) => c.id === created.class_id);
-        const enriched = {
-          ...created,
-          class: cls ? cls.name : "Turma Desconhecida",
-          school: "Escola Padrão",
-        };
-        setActivities([...activities, enriched]);
+        await createActivityMutation.mutateAsync(payload as any);
       }
       setIsModalOpen(false);
     } catch (err) {
@@ -196,8 +165,7 @@ export default function ActivitiesManager({
     if (!token) return;
     if (window.confirm("Tem certeza que deseja excluir esta atividade?")) {
       try {
-        await deleteActivity(id, token);
-        setActivities(activities.filter((a) => a.id !== id));
+        await deleteActivityMutation.mutateAsync(id);
       } catch (err) {
         console.error("Failed to delete activity", err);
         alert("Erro ao excluir atividade.");
@@ -421,8 +389,8 @@ export default function ActivitiesManager({
                     <Calendar className="w-4 h-4" />
                     {viewingActivity.due_date
                       ? new Date(viewingActivity.due_date).toLocaleDateString(
-                          "pt-BR",
-                        )
+                        "pt-BR",
+                      )
                       : "Sem data"}
                   </span>
                 </div>
