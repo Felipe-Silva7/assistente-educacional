@@ -20,7 +20,7 @@ import LogoCleanRebg from "../../assets/images/logo-clean-removebg.png";
 import ProfileMenu from "../../components/layout/ProfileMenu";
 import CreateLessonAI from "./components/CreateLessonAI";
 import CreateSlidesAI from "./components/CreateSlidesAI";
-import EvaluationActivityCreator from "./components/EvaluationActivityCreator";
+import EvaluationActivityCreator from "./components/EvaluationCreator";
 import AIActivityCreator from "./components/AIActivityCreator";
 import ReportsManager from "./components/ReportsManager";
 import SubjectsManager from "./components/SubjectsManager";
