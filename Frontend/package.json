@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.3.2",
+    "@supabase/supabase-js": "^2.93.1",
     "@tanstack/react-query": "^5.90.20",
     "bun-plugin-tailwind": "^0.1.2",
     "date-fns": "^4.1.0",

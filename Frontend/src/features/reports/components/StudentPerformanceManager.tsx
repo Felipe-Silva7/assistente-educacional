@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
   LineChart,
   Line,
@@ -19,118 +19,70 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  Search,
   User,
 } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
-import {
-  getClasses,
-  getStudents,
-  getEnrollments,
-  getActivities,
-  getGrades,
-} from "../../../lib/api";
-import type { ActivityData, ActivityGradeData, ClassData, StudentData } from "../../../lib/api";
 import { useSchoolProfile } from "../../../app/SchoolProfileContext";
+import { useClasses } from "../../../hooks/useClasses";
+import { useStudents } from "../../../hooks/useStudents";
+import { useActivities } from "../../../hooks/useActivities";
+import { useEnrollments } from "../../../hooks/useEnrollments";
+import { useGrades } from "../../../hooks/useGrades";
 
 export default function StudentPerformanceManager() {
   const { token } = useAuth();
   const { activeProfile } = useSchoolProfile();
-  const [classes, setClasses] = useState<ClassData[]>([]);
-  const [students, setStudents] = useState<StudentData[]>([]);
-  const [activities, setActivities] = useState<ActivityData[]>([]);
-  const [grades, setGrades] = useState<ActivityGradeData[]>([]);
-  const [classGrades, setClassGrades] = useState<ActivityGradeData[]>([]);
-  
+
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
-  const [loading, setLoading] = useState(false);
-  
-  // Cache data to avoid refetching
-  const [cachedData, setCachedData] = useState<{
-    students: StudentData[];
-    enrollments: any[];
-    activities: ActivityData[];
-    grades: ActivityGradeData[];
-  } | null>(null);
 
-  // Load initial classes
-  useEffect(() => {
-    if (token) {
-        getClasses(token, activeProfile?.id).then(setClasses).catch(console.error);
+  // Use React Query hooks
+  const { data: classes = [] } = useClasses(token, activeProfile?.id);
+  const { data: allStudents = [] } = useStudents(token, activeProfile?.id);
+  const { data: allActivities = [] } = useActivities(token, activeProfile?.id);
+  const { data: allEnrollments = [] } = useEnrollments(token, activeProfile?.id);
+  const { data: allGrades = [] } = useGrades(token);
+
+  // Derived state based on selections
+  const { students, activities, grades, classGrades } = useMemo(() => {
+    if (!selectedClassId) {
+      return { students: [], activities: [], grades: [], classGrades: [] };
     }
-  }, [token, activeProfile?.id]);
 
-  // Pre-fetch all data once when a class is selected to avoid waterfall requests
-  useEffect(() => {
-    if (token && selectedClassId && !cachedData) {
-        setLoading(true);
-        Promise.all([
-            getStudents(token, activeProfile?.id),
-            getEnrollments(token, activeProfile?.id),
-            getActivities(token, activeProfile?.id),
-            getGrades(token)
-        ]).then(([allStudents, enrollments, allActivities, allGrades]) => {
-            setCachedData({
-              students: allStudents,
-              enrollments: enrollments,
-              activities: allActivities,
-              grades: allGrades
-            });
-            setLoading(false);
-        }).catch(err => {
-            console.error(err);
-            setLoading(false);
-        });
-    }
-  }, [token, selectedClassId, activeProfile?.id, cachedData]);
+    // Filter students by class
+    const classEnrollments = allEnrollments.filter(e => e.class_id === selectedClassId);
+    const studentIds = new Set(classEnrollments.map(e => e.student_id));
+    const classStudents = allStudents.filter(s => studentIds.has(s.id));
 
-  // Process data locally when class changes
-  useEffect(() => {
-    if (cachedData && selectedClassId) {
-        const { students: allStudents, enrollments, activities: allActivities, grades: allGrades } = cachedData;
-        
-        // Filter students by class
-        const classEnrollments = enrollments.filter(e => e.class_id === selectedClassId);
-        const studentIds = new Set(classEnrollments.map(e => e.student_id));
-        const classStudents = allStudents.filter(s => studentIds.has(s.id));
-        setStudents(classStudents);
-        
-        // Filter activities by class
-        const classActivities = allActivities.filter(a => a.class_id === selectedClassId);
-        setActivities(classActivities);
+    // Filter activities by class
+    const classActivities = allActivities.filter(a => a.class_id === selectedClassId);
 
-        const activityIds = new Set(classActivities.map((a) => a.id));
-        const classStudentIds = new Set(classStudents.map((s) => s.id));
-        const scopedGrades = allGrades.filter(
-          (g) => activityIds.has(g.activity_id) && classStudentIds.has(g.student_id),
-        );
-        setClassGrades(scopedGrades);
-    } else {
-        setStudents([]);
-        setActivities([]);
-        setClassGrades([]);
-    }
-  }, [selectedClassId, cachedData]);
+    const activityIds = new Set(classActivities.map((a) => a.id));
+    const classStudentIds = new Set(classStudents.map((s) => s.id));
+    const scopedGrades = allGrades.filter(
+      (g) => activityIds.has(g.activity_id) && classStudentIds.has(g.student_id),
+    );
 
-  // Filter grades when student changes (local operation)
-  useEffect(() => {
-    if (cachedData && selectedStudentId) {
-        const studentGrades = cachedData.grades.filter(g => g.student_id === selectedStudentId);
-        setGrades(studentGrades);
-    } else {
-        setGrades([]);
-    }
-  }, [selectedStudentId, cachedData]);
+    // Filter grades for the selected student
+    const studentGrades = selectedStudentId
+      ? allGrades.filter(g => g.student_id === selectedStudentId && activityIds.has(g.activity_id))
+      : [];
 
+    return {
+      students: classStudents,
+      activities: classActivities,
+      grades: studentGrades,
+      classGrades: scopedGrades
+    };
+  }, [selectedClassId, selectedStudentId, allStudents, allActivities, allEnrollments, allGrades]);
 
   // Calculate Metrics
-  const calculateMetrics = () => {
+  const metrics = useMemo(() => {
     if (!selectedStudentId || grades.length === 0) return null;
 
     const scores = grades.filter(g => g.score !== undefined && g.score !== null).map(g => g.score as number);
     const average = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
-    
+
     const classAverageByActivityId = new Map<string, number>();
     const grouped: Record<string, number[]> = {};
     classGrades.forEach((g) => {
@@ -145,44 +97,42 @@ export default function StudentPerformanceManager() {
 
     // Performance Trend (last 5 grades)
     const performanceData = grades
-        .filter(g => g.score !== undefined)
-        .slice(-5)
-        .map((g, i) => ({
-            month: `Ativ ${i+1}`,
-            nota: g.score,
-            media: classAverageByActivityId.get(g.activity_id) ?? average
-        }));
+      .filter(g => g.score !== undefined)
+      .slice(-5)
+      .map((g, i) => ({
+        month: `Ativ ${i + 1}`,
+        nota: g.score,
+        media: classAverageByActivityId.get(g.activity_id) ?? average
+      }));
 
     // Subject Performance
     const subjectScores: Record<string, number[]> = {};
     grades.forEach(g => {
-        const activity = activities.find(a => a.id === g.activity_id);
-        const cls = activity ? classes.find((c) => c.id === activity.class_id) : undefined;
-        const subject = activity?.subject || cls?.subject;
-        if (subject && g.score !== undefined) {
-            const bucket = (subjectScores[subject] ??= []);
-            bucket.push(g.score as number);
-        }
+      const activity = activities.find(a => a.id === g.activity_id);
+      const cls = activity ? classes.find((c) => c.id === activity.class_id) : undefined;
+      const subject = activity?.subject || cls?.subject;
+      if (subject && g.score !== undefined) {
+        const bucket = (subjectScores[subject] ??= []);
+        bucket.push(g.score as number);
+      }
     });
 
     const subjectPerformance = Object.keys(subjectScores).map(subject => ({
-        subject,
-        score:
-          (subjectScores[subject]?.reduce((a, b) => a + b, 0) ?? 0) /
-          (subjectScores[subject]?.length ?? 1),
+      subject,
+      score:
+        (subjectScores[subject]?.reduce((a, b) => a + b, 0) ?? 0) /
+        (subjectScores[subject]?.length ?? 1),
     }));
 
     return {
-        average,
-        attendance: Math.round((grades.filter(g => g.status === 'submitted' || g.status === 'graded').length / (activities.length || 1)) * 100),
-        tasksCompleted: grades.filter(g => g.status === 'submitted' || g.status === 'graded').length,
-        totalTasks: activities.length,
-        performanceData,
-        subjectPerformance
+      average,
+      attendance: Math.round((grades.filter(g => g.status === 'submitted' || g.status === 'graded').length / (activities.length || 1)) * 100),
+      tasksCompleted: grades.filter(g => g.status === 'submitted' || g.status === 'graded').length,
+      totalTasks: activities.length,
+      performanceData,
+      subjectPerformance
     };
-  };
-
-  const metrics = calculateMetrics();
+  }, [selectedStudentId, grades, classGrades, activities, classes]);
 
   return (
     <div className="space-y-6">
@@ -191,8 +141,8 @@ export default function StudentPerformanceManager() {
           className="px-4 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary)"
           value={selectedClassId}
           onChange={(e) => {
-              setSelectedClassId(e.target.value);
-              setSelectedStudentId("");
+            setSelectedClassId(e.target.value);
+            setSelectedStudentId("");
           }}
         >
           <option value="">Selecione uma turma</option>
@@ -216,12 +166,12 @@ export default function StudentPerformanceManager() {
 
       {!selectedStudentId ? (
         <div className="text-center py-20 text-(--text-tertiary)">
-            <User className="w-16 h-16 mx-auto mb-4 opacity-20" />
-            <p>Selecione uma turma e um aluno para ver o desempenho</p>
+          <User className="w-16 h-16 mx-auto mb-4 opacity-20" />
+          <p>Selecione uma turma e um aluno para ver o desempenho</p>
         </div>
       ) : metrics ? (
         <>
-        {/* KPI Cards */}
+          {/* KPI Cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
               <div className="flex items-center gap-3 mb-2">
@@ -256,12 +206,12 @@ export default function StudentPerformanceManager() {
                   {metrics.tasksCompleted}/{metrics.totalTasks}
                 </span>
                 <span className="text-xs text-(--text-tertiary) mb-1">
-                    {Math.round((metrics.tasksCompleted / (metrics.totalTasks || 1)) * 100)}%
+                  {Math.round((metrics.tasksCompleted / (metrics.totalTasks || 1)) * 100)}%
                 </span>
               </div>
             </div>
 
-             <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
+            <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
               <div className="flex items-center gap-3 mb-2">
                 <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
                   <Clock className="w-5 h-5 text-green-600 dark:text-green-400" />
@@ -276,8 +226,8 @@ export default function StudentPerformanceManager() {
                 </span>
               </div>
             </div>
-            
-             <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
+
+            <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
               <div className="flex items-center gap-3 mb-2">
                 <div className="p-2 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
                   <AlertTriangle className="w-5 h-5 text-orange-600 dark:text-orange-400" />
@@ -370,7 +320,7 @@ export default function StudentPerformanceManager() {
           </div>
         </>
       ) : (
-          <div className="text-center py-10">Nenhum dado encontrado para este aluno.</div>
+        <div className="text-center py-10">Nenhum dado encontrado para este aluno.</div>
       )}
     </div>
   );

@@ -7,6 +7,7 @@ from fastapi.security import OAuth2PasswordBearer
 from supabase import Client
 
 from app.core.config import settings
+from app.core.cache import user_cache
 from app.db.repositories import (
     ActivityGradesRepository,
     SupabaseActivityRepository,
@@ -57,13 +58,27 @@ async def get_current_user(
     token: str = Depends(reusable_oauth2),
     anon_client: Client = Depends(get_supabase_anon),
 ) -> UserPublic:
+    # 1. Check Cache
+    cached_user = await user_cache.get(f"token:{token}")
+    if cached_user:
+        return cached_user
+
+    # 2. Verify Token with Supabase Auth (Optimized Global Client)
     def _get_user():
         return anon_client.auth.get_user(jwt=token)
 
-    user_resp = await to_thread.run_sync(_get_user)
+    try:
+        user_resp = await to_thread.run_sync(_get_user)
+    except Exception:
+        # Check if it is an auth error or connection error
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+        )
+
     if not user_resp or not getattr(user_resp, "user", None):
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
+            status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
         )
 
@@ -72,10 +87,18 @@ async def get_current_user(
         user_id = UUID(str(supa_user.id))
     except Exception:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Could not validate credentials",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user ID format",
         )
 
+    # 3. Fetch User Profile
+    # Note: We still create a user-scoped client here to query the 'users' table securely
+    # Optimization: We could potentially cache the profile query separately or use service role if logic permits,
+    # but strictly following RLS means we should use user context.
+    
+    # However, since we are just reading the user's OWN profile, we can cache the Final Result
+    # heavily to avoid this path 99% of the time.
+    
     user_client = get_supabase_user_client(token)
 
     def _get_profile():
@@ -91,17 +114,24 @@ async def get_current_user(
         profile_resp = await to_thread.run_sync(_get_profile)
     except Exception:
         profile_resp = None
+        
     rows = getattr(profile_resp, "data", None) or []
+    
     if rows:
-        return UserPublic.model_validate(rows[0])
-
-    email = getattr(supa_user, "email", None)
-    if not email:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Could not validate credentials",
-        )
-    return UserPublic(id=user_id, email=email)
+        user_public = UserPublic.model_validate(rows[0])
+    else:
+        email = getattr(supa_user, "email", None)
+        if not email:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="User has no email",
+            )
+        user_public = UserPublic(id=user_id, email=email)
+    
+    # 4. Cache Result (60s TTL)
+    await user_cache.set(f"token:{token}", user_public)
+    
+    return user_public
 
 
 def get_material_repository(

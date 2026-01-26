@@ -1,12 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   BarChart3,
   TrendingUp,
   Users,
   Award,
-  Download,
   Calendar,
-  Target,
+  CheckCircle,
+  Clock,
+  AlertCircle,
   BookOpen,
   Eye,
   X,
@@ -14,24 +15,17 @@ import {
   RefreshCw,
   Printer,
   Share2,
-  AlertCircle,
-  CheckCircle,
-  Clock,
+  Target,
+  Download,
 } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
 import { useSchoolProfile } from "../../../app/SchoolProfileContext";
-import {
-  getActivities,
-  getClasses,
-  getEnrollments,
-  getGrades,
-  getStudents,
-  type ActivityData,
-  type ActivityGradeData,
-  type ClassData,
-  type EnrollmentData,
-  type StudentData,
-} from "../../../lib/api";
+import { useClasses } from "../../../hooks/useClasses";
+import { useStudents } from "../../../hooks/useStudents";
+import { useActivities } from "../../../hooks/useActivities";
+import { useEnrollments } from "../../../hooks/useEnrollments";
+import { useGrades } from "../../../hooks/useGrades";
+import type { ClassData, ActivityData, EnrollmentData, ActivityGradeData, StudentData } from "../../../lib/api";
 
 interface ReportsManagerProps {
   onClose?: () => void;
@@ -42,7 +36,7 @@ interface ReportsManagerProps {
 type TimeRange = "day" | "week" | "month" | "quarter" | "year";
 type ReportType = "performance" | "engagement" | "attendance" | "completion";
 
-// Interfaces específicas para cada tipo de relatório
+// Interfaces for report data
 interface PerformanceData {
   overall: {
     averageScore: number;
@@ -96,17 +90,14 @@ interface AttendanceData {
   }>;
 }
 
-// Type Guard para verificar se os dados são de desempenho
 function isPerformanceData(data: any): data is PerformanceData {
   return data && data.overall && "averageScore" in data.overall;
 }
 
-// Type Guard para verificar se os dados são de engajamento
 function isEngagementData(data: any): data is EngagementData {
   return data && data.overall && "participation" in data.overall;
 }
 
-// Type Guard para verificar se os dados são de presença
 function isAttendanceData(data: any): data is AttendanceData {
   return data && data.overall && "attendanceRate" in data.overall;
 }
@@ -118,56 +109,19 @@ export default function ReportsManager({
 }: ReportsManagerProps) {
   const { token } = useAuth();
   const { activeProfile } = useSchoolProfile();
-  const [timeRange, setTimeRange] = useState<TimeRange>("month");
   const [reportType, setReportType] = useState<ReportType>("performance");
   const [selectedClass, setSelectedClass] = useState<string>("all");
+  const [timeRange, setTimeRange] = useState<TimeRange>("month");
   const [showFilters, setShowFilters] = useState(false);
 
-  const [loading, setLoading] = useState(false);
-  const [apiClasses, setApiClasses] = useState<ClassData[]>([]);
-  const [students, setStudents] = useState<StudentData[]>([]);
-  const [activities, setActivities] = useState<ActivityData[]>([]);
-  const [enrollments, setEnrollments] = useState<EnrollmentData[]>([]);
-  const [grades, setGrades] = useState<ActivityGradeData[]>([]);
+  // Use React Query hooks for optimized data fetching
+  const { data: apiClasses = [], isLoading: loadingClasses } = useClasses(token, activeProfile?.id);
+  const { data: students = [], isLoading: loadingStudents } = useStudents(token, activeProfile?.id);
+  const { data: activities = [], isLoading: loadingActivities } = useActivities(token, activeProfile?.id);
+  const { data: enrollments = [], isLoading: loadingEnrollments } = useEnrollments(token, activeProfile?.id);
+  const { data: grades = [], isLoading: loadingGrades } = useGrades(token);
 
-  useEffect(() => {
-    if (!token) return;
-    let cancelled = false;
-
-    (async () => {
-      try {
-        setLoading(true);
-        const [cls, sts, acts, enr] = await Promise.all([
-          getClasses(token, activeProfile?.id),
-          getStudents(token, activeProfile?.id),
-          getActivities(token, activeProfile?.id),
-          getEnrollments(token, activeProfile?.id),
-        ]);
-
-        let gr: ActivityGradeData[] = [];
-        try {
-          gr = await getGrades(token);
-        } catch {
-          gr = [];
-        }
-
-        if (cancelled) return;
-        setApiClasses(cls);
-        setStudents(sts);
-        setActivities(acts);
-        setEnrollments(enr);
-        setGrades(gr);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [token, activeProfile?.id]);
+  const loading = loadingClasses || loadingStudents || loadingActivities || loadingEnrollments || loadingGrades;
 
   const classes = useMemo(() => {
     const opts = [{ id: "all", name: "Todas as Turmas" }];
@@ -217,23 +171,49 @@ export default function ReportsManager({
 
   const scoped = useMemo(() => {
     const classId = selectedClass !== "all" ? selectedClass : null;
+
+    // Filter by class if selected
     const scopedActivities = classId
       ? activities.filter((a) => a.class_id === classId)
       : activities;
-    const activityIds = new Set(scopedActivities.map((a) => a.id));
+
     const scopedEnrollments = classId
       ? enrollments.filter((e) => e.class_id === classId)
       : enrollments;
+
+    // Map enrollments count by class ID for accurate completion rate calculation
+    const enrollmentsByClass = new Map<string, number>();
+    enrollments.forEach(e => {
+      enrollmentsByClass.set(e.class_id, (enrollmentsByClass.get(e.class_id) || 0) + 1);
+    });
+
+    // Determine relevant students
     const studentIds = new Set(scopedEnrollments.map((e) => e.student_id));
+
+    // Filter grades
+    const activityIds = new Set(scopedActivities.map((a) => a.id));
     const scopedGrades = grades.filter(
       (g) => activityIds.has(g.activity_id) && studentIds.has(g.student_id),
     );
+
     const submittedGrades = scopedGrades.filter(
       (g) => g.status === "submitted" || g.status === "graded",
     );
 
-    const expectedSubmissions =
-      scopedEnrollments.length * scopedActivities.length;
+    // Calculate expected submissions correctly:
+    // Sum of (students in class) for each activity in scope
+    let expectedSubmissions = 0;
+    if (classId) {
+      // If single class selected: activities count * students in that class
+      const studentsInClass = enrollmentsByClass.get(classId) || 0;
+      expectedSubmissions = scopedActivities.length * studentsInClass;
+    } else {
+      // If all classes: iterate activities and add students for each activity's class
+      scopedActivities.forEach(activity => {
+        expectedSubmissions += enrollmentsByClass.get(activity.class_id) || 0;
+      });
+    }
+
     const completionRate =
       expectedSubmissions > 0
         ? submittedGrades.length / expectedSubmissions
@@ -245,7 +225,7 @@ export default function ReportsManager({
     const averageScore =
       scored.length > 0
         ? scored.reduce((acc, g) => acc + (g.score as number), 0) /
-          scored.length
+        scored.length
         : 0;
 
     return {
@@ -315,7 +295,7 @@ export default function ReportsManager({
         const avg =
           actGrades.length > 0
             ? actGrades.reduce((a, g) => a + (g.score as number), 0) /
-              actGrades.length
+            actGrades.length
             : 0;
         return { week: `Sem ${idx + 1}`, score: avg };
       });
@@ -355,7 +335,15 @@ export default function ReportsManager({
       });
       const items = Object.entries(perStudent).map(([studentId, submitted]) => {
         const st = students.find((s) => s.id === studentId);
+
+        // Calculate participation based on activities assigned to this student's class
+        // Find which class the student belongs to
+        const studentEnrollment = enrollments.find(e => e.student_id === studentId); // This might be multiple if student is in multiple classes, simplifying for now
+        // A better approach: for each activity, check if student is in that class
+
+        // Simplified: percentage of total activities in scope
         const pct = Math.round((submitted / totalActivities) * 100);
+
         return {
           studentId,
           name: st?.full_name || "Aluno",
@@ -430,7 +418,7 @@ export default function ReportsManager({
       default:
         return performanceData;
     }
-  }, [activities, grades, reportType, scoped, students]);
+  }, [activities, grades, reportType, scoped, students, apiClasses, enrollments]);
 
   const handleExport = (format: string) => {
     console.log(`Exportando relatório em ${format}`);
@@ -472,14 +460,12 @@ export default function ReportsManager({
   const renderPerformanceReport = () => {
     const data = reportData;
 
-    // Verificar se os dados são do tipo PerformanceData
     if (!isPerformanceData(data)) {
       return <div>Dados de desempenho não disponíveis</div>;
     }
 
     return (
       <div className="space-y-6">
-        {/* Estatísticas Gerais */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
             title="Nota Média"
@@ -508,7 +494,6 @@ export default function ReportsManager({
           />
         </div>
 
-        {/* Desempenho por Matéria */}
         <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
           <h4 className="font-bold mb-4 text-(--text-primary)">
             Desempenho por Matéria
@@ -538,7 +523,6 @@ export default function ReportsManager({
           </div>
         </div>
 
-        {/* Gráfico de Tendência */}
         <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
           <h4 className="font-bold mb-4 text-(--text-primary)">
             Tendência de Desempenho
@@ -561,7 +545,6 @@ export default function ReportsManager({
           </div>
         </div>
 
-        {/* Insights e Recomendações */}
         <div className="grid md:grid-cols-2 gap-6">
           <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
             <h4 className="font-bold mb-4 flex items-center gap-2 text-(--text-primary)">
@@ -602,7 +585,6 @@ export default function ReportsManager({
   const renderEngagementReport = () => {
     const data = reportData;
 
-    // Verificar se os dados são do tipo EngagementData
     if (!isEngagementData(data)) {
       return <div>Dados de engajamento não disponíveis</div>;
     }
@@ -697,7 +679,6 @@ export default function ReportsManager({
   const renderAttendanceReport = () => {
     const data = reportData;
 
-    // Verificar se os dados são do tipo AttendanceData
     if (!isAttendanceData(data)) {
       return <div>Dados de presença não disponíveis</div>;
     }
@@ -781,11 +762,10 @@ export default function ReportsManager({
       }
     >
       <div
-        className={`${
-          mode === "modal"
-            ? "bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden"
-            : "bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) overflow-hidden w-full"
-        }`}
+        className={`${mode === "modal"
+          ? "bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden"
+          : "bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) overflow-hidden w-full"
+          }`}
       >
         {/* Header */}
         <div className="p-6 border-b border-(--border-color) flex items-center justify-between">

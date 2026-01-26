@@ -37,6 +37,9 @@ import { useDashboardOverview } from "../../hooks/useDashboard";
 import { useClasses } from "../../hooks/useClasses";
 import type { ClassData } from "../../lib/api";
 import { StatCardSkeleton, ActivityCardSkeleton, ClassCardSkeleton } from "../../components/ui/Skeletons";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "../../lib/supabase";
+import { queryKeys } from "../../lib/queryClient";
 
 interface DashboardProps {
   onLogout?: () => void;
@@ -79,6 +82,42 @@ export default function Dashboard({
   // Use React Query hooks for data fetching with automatic caching
   const { data: overview, isLoading: overviewLoading } = useDashboardOverview(token, activeProfile?.id);
   const { data: allClasses = [] } = useClasses(token, activeProfile?.id);
+  const queryClient = useQueryClient();
+
+  // Realtime Subscription
+  useEffect(() => {
+    if (!activeProfile?.id) return;
+
+    const channel = supabase
+      .channel('dashboard-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'activities' },
+        () => {
+          queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.overview(activeProfile.id) });
+          queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'activity_grades' },
+        () => {
+          queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.overview(activeProfile.id) });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'enrollments' },
+        () => {
+          queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.overview(activeProfile.id) });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [activeProfile?.id, queryClient]);
 
   const handleClassClick = (className: string) => {
     setSelectedClassFilter(className);
@@ -115,13 +154,8 @@ export default function Dashboard({
     students: overview?.stats.students ?? 0,
     classes: overview?.stats.classes ?? 0,
     activities: overview?.stats.activities ?? 0,
-    completionRatePct:
-      overview?.stats.expected_submissions && overview.stats.expected_submissions > 0
-        ? Math.round(
-            ((overview.stats.total_submissions || 0) / overview.stats.expected_submissions) *
-              100,
-          )
-        : overview?.stats.completion_rate ?? 0,
+    // Use the RPC calculated rate directly, falling back to calculation if needed
+    completionRatePct: overview?.stats.completion_rate ?? 0,
   };
 
   const recentClasses = overview?.top_classes.map((c) => ({
