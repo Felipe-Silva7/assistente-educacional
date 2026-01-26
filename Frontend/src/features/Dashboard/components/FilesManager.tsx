@@ -52,6 +52,33 @@ export default function FilesManager() {
     }>
   >([]);
 
+  // Fetch only on mount, not on every render
+  useEffect(() => {
+    if (token) {
+      setLoading(true);
+      Promise.all([
+        getMaterials(token, activeProfile?.id),
+        getClasses(token, activeProfile?.id)
+      ]).then(([materials, classesData]) => {
+        setClasses(classesData);
+        // Process materials...
+        const processedFiles = materials.map((m) => {
+          const row = materialToRow(m);
+          // Enrich with icon and color...
+          return {
+             ...row,
+             icon: getIconForType(row.type),
+             color: "#1967d2", // Default color
+             material: m
+          };
+        });
+        setFiles(processedFiles);
+      }).catch(console.error)
+      .finally(() => setLoading(false));
+    }
+  }, [token, activeProfile?.id]);
+
+
   const getIconForType = (type: string) => {
     switch (type) {
       case "pdf":
@@ -114,34 +141,6 @@ export default function FilesManager() {
     };
   };
 
-  const fetchFiles = async () => {
-    if (!token) return;
-    try {
-      setLoading(true);
-      const materials = await getMaterials(token, activeProfile?.id);
-      setFiles(materials.map(materialToRow));
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchClasses = async () => {
-    if (!token) return;
-    try {
-      const data = await getClasses(token, activeProfile?.id);
-      setClasses(data);
-    } catch (e) {
-      console.error("Erro ao buscar turmas:", e);
-    }
-  };
-
-  useEffect(() => {
-    fetchFiles();
-    fetchClasses();
-  }, [token, activeProfile?.id]);
-
   const handleUploadFile = async (fileData: any) => {
     if (!token) return;
     try {
@@ -168,6 +167,7 @@ export default function FilesManager() {
       setLoading(false);
     }
   };
+
 
   const handleFileSelect = (fileId: string) => {
     if (selectedFiles.includes(fileId)) {

@@ -121,12 +121,37 @@ export interface SchoolProfileData {
   updated_at?: string;
 }
 
+export interface DashboardOverview {
+  stats: {
+    students: number;
+    classes: number;
+    activities: number;
+    completion_rate: number;
+  };
+  recent_activities: Array<{
+    id: string;
+    title: string;
+    class_name: string;
+    due_date?: string;
+    status: string;
+    submissions: number;
+    total_students: number;
+  }>;
+  top_classes: Array<{
+    id: string;
+    name: string;
+    subject?: string;
+    students_count: number;
+    color?: string;
+  }>;
+}
+
 type RequestOptions = {
   token?: string | null;
   signal?: AbortSignal;
 };
 
-const DEFAULT_API_BASE_URL = "";
+const DEFAULT_API_BASE_URL = "http://localhost:8000";
 const API_V1_PREFIX = "/api/v1";
 
 function resolveApiBaseUrl(): string {
@@ -142,7 +167,7 @@ function resolveApiBaseUrl(): string {
 
 function toUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
-  
+
   const base = resolveApiBaseUrl();
 
   if (path.startsWith("/")) return `${base}${path}`;
@@ -401,7 +426,7 @@ export async function getGrades(token: string, activityId?: string, studentId?: 
   const params = new URLSearchParams();
   if (activityId) params.append("activity_id", activityId);
   if (studentId) params.append("student_id", studentId);
-  
+
   const queryString = params.toString() ? `?${params.toString()}` : "";
   return request<ActivityGradeData[]>(`${API_V1_PREFIX}/activity-grades/${queryString}`, { method: "GET" }, { token });
 }
@@ -520,6 +545,12 @@ export async function updateSchoolProfile(
 
 export async function deleteSchoolProfile(id: string, token: string): Promise<boolean> {
   return request<boolean>(`${API_V1_PREFIX}/school-profiles/${id}`, { method: "DELETE" }, { token });
+}
+
+// --- Dashboard API ---
+export async function getDashboardOverview(token: string, schoolProfileId?: string): Promise<DashboardOverview> {
+  const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
+  return request<DashboardOverview>(`${API_V1_PREFIX}/dashboard/overview${query}`, { method: "GET" }, { token });
 }
 
 export async function generateLesson(payload: unknown): Promise<any> {

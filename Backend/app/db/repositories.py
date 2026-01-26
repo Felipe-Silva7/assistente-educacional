@@ -59,12 +59,26 @@ class BaseRepository(Protocol[T, C, U]):
 
     async def delete(self, id: UUID) -> bool: ...
 
+    async def count(self, user_id: Optional[UUID] = None, school_profile_id: Optional[UUID] = None) -> int: ...
+
 
 class SupabaseRepository(Generic[T, C, U], BaseRepository[T, C, U]):
     def __init__(self, client: Client, table_name: str, model: Type[T]) -> None:
         self.client = client
         self.table_name = table_name
         self.model = model
+
+    async def count(self, user_id: Optional[UUID] = None, school_profile_id: Optional[UUID] = None) -> int:
+        def _run():
+            q = self.client.table(self.table_name).select("*", count="exact", head=True)
+            if user_id:
+                q = q.eq("user_id", str(user_id))
+            if school_profile_id:
+                q = q.eq("school_profile_id", str(school_profile_id))
+            return q.execute()
+
+        resp = await to_thread.run_sync(_run)
+        return resp.count or 0
 
     async def get(self, id: UUID) -> Optional[T]:
         key: Any = str(id)
@@ -302,6 +316,38 @@ class ActivityGradesRepository(
         resp = await to_thread.run_sync(_run)
         rows = resp.data or []
         return [self.model.model_validate(item) for item in rows]
+    
+    async def get_by_activities_batch(self, activity_ids: List[UUID], user_id: UUID) -> dict[UUID, List[ActivityGrade]]:
+        """
+        Fetch grades for multiple activities in a single query.
+        Returns a dict mapping activity_id to list of grades.
+        """
+        if not activity_ids:
+            return {}
+        
+        def _run():
+            return (
+                self.client.table(self.table_name)
+                .select("*")
+                .in_("activity_id", [str(aid) for aid in activity_ids])
+                .eq("user_id", str(user_id))
+                .execute()
+            )
+
+        resp = await to_thread.run_sync(_run)
+        rows = resp.data or []
+        
+        # Group by activity_id
+        result: dict[UUID, List[ActivityGrade]] = {}
+        for row in rows:
+            grade = self.model.model_validate(row)
+            activity_id = grade.activity_id
+            if activity_id not in result:
+                result[activity_id] = []
+            result[activity_id].append(grade)
+        
+        return result
+
 
 
 class SupabaseDisciplineRepository(
@@ -347,6 +393,33 @@ class SupabaseEnrollmentRepository(
 ):
     def __init__(self, client: Client) -> None:
         super().__init__(client=client, table_name="enrollments", model=Enrollment)
+    
+    async def get_enrollment_counts_by_class(
+        self, user_id: UUID, class_ids: Optional[List[UUID]] = None, school_profile_id: Optional[UUID] = None
+    ) -> dict[UUID, int]:
+        """
+        Get enrollment counts grouped by class_id.
+        Returns a dict mapping class_id to count.
+        """
+        def _run():
+            q = self.client.table(self.table_name).select("class_id").eq("user_id", str(user_id))
+            if school_profile_id:
+                q = q.eq("school_profile_id", str(school_profile_id))
+            if class_ids:
+                q = q.in_("class_id", [str(cid) for cid in class_ids])
+            return q.execute()
+
+        resp = await to_thread.run_sync(_run)
+        rows = resp.data or []
+        
+        # Count enrollments per class
+        counts: dict[UUID, int] = {}
+        for row in rows:
+            class_id = UUID(row["class_id"])
+            counts[class_id] = counts.get(class_id, 0) + 1
+        
+        return counts
+
 
 
 class SupabaseReportRepository(SupabaseRepository[Report, ReportCreate, ReportUpdate]):

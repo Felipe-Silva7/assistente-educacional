@@ -6,6 +6,7 @@ import {
   useNavigate,
   useLocation,
 } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
 import "../styles/index.css";
 import LoginPage from "../features/auth/Login";
 import RegisterPage from "../features/auth/Register";
@@ -20,6 +21,7 @@ import ProtectedRoute from "../app/ProtectedRoute";
 import { AuthProvider, useAuth } from "../app/AuthContext";
 import { SchoolProfileProvider } from "../app/SchoolProfileContext";
 import { ThemeProvider } from "../app/ThemeContext";
+import { queryClient } from "../lib/queryClient";
 
 // Wrappers para componentes com navegação
 function HomePageWrapper() {
@@ -109,72 +111,74 @@ function SettingsPageWrapper() {
 
 export function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <SchoolProfileProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<HomePageWrapper />} />
-              <Route path="/login" element={<LoginPageWrapper />} />
-              <Route path="/register" element={<RegisterPageWrapper />} />
-              <Route
-                path="/forgot-password"
-                element={<ForgotPasswordPageWrapper />}
-              />
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <AuthProvider>
+          <SchoolProfileProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<HomePageWrapper />} />
+                <Route path="/login" element={<LoginPageWrapper />} />
+                <Route path="/register" element={<RegisterPageWrapper />} />
+                <Route
+                  path="/forgot-password"
+                  element={<ForgotPasswordPageWrapper />}
+                />
 
-              {/* Rotas Protegidas - só acessa se estiver autenticado */}
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <DashboardWrapper />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Rotas Protegidas - só acessa se estiver autenticado */}
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <DashboardWrapper />
+                    </ProtectedRoute>
+                  }
+                />
 
-              <Route
-                path="/profile"
-                element={
-                  <ProtectedRoute>
-                    <ProfilePageWrapper />
-                  </ProtectedRoute>
-                }
-              />
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <ProfilePageWrapper />
+                    </ProtectedRoute>
+                  }
+                />
 
-              <Route
-                path="/settings"
-                element={
-                  <ProtectedRoute>
-                    <SettingsPageWrapper />
-                  </ProtectedRoute>
-                }
-              />
+                <Route
+                  path="/settings"
+                  element={
+                    <ProtectedRoute>
+                      <SettingsPageWrapper />
+                    </ProtectedRoute>
+                  }
+                />
 
-              <Route
-                path="/turmas"
-                element={
-                  <ProtectedRoute>
-                    <TurmasPage />
-                  </ProtectedRoute>
-                }
-              />
+                <Route
+                  path="/turmas"
+                  element={
+                    <ProtectedRoute>
+                      <TurmasPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              <Route
-                path="/activities"
-                element={
-                  <ProtectedRoute>
-                    <ActivitiesPage />
-                  </ProtectedRoute>
-                }
-              />
+                <Route
+                  path="/activities"
+                  element={
+                    <ProtectedRoute>
+                      <ActivitiesPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Redireciona qualquer rota não encontrada para home */}
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </BrowserRouter>
-        </SchoolProfileProvider>
-      </AuthProvider>
-    </ThemeProvider>
+                {/* Redireciona qualquer rota não encontrada para home */}
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </BrowserRouter>
+          </SchoolProfileProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
 

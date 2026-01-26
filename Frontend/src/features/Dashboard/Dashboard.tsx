@@ -33,16 +33,10 @@ import SchoolProfileManager from "./components/SchoolProfileManager";
 import { useAuth } from "../../app/AuthContext";
 import { useSchoolProfile } from "../../app/SchoolProfileContext";
 import { useTheme } from "../../app/ThemeContext";
-import {
-  getActivities,
-  getClasses,
-  getEnrollments,
-  getGrades,
-  getStudents,
-  type ActivityData,
-  type ActivityGradeData,
-  type ClassData,
-} from "../../lib/api";
+import { useDashboardOverview } from "../../hooks/useDashboard";
+import { useClasses } from "../../hooks/useClasses";
+import type { ClassData } from "../../lib/api";
+import { StatCardSkeleton, ActivityCardSkeleton, ClassCardSkeleton } from "../../components/ui/Skeletons";
 
 interface DashboardProps {
   onLogout?: () => void;
@@ -80,44 +74,18 @@ export default function Dashboard({
   const [selectedClassFilter, setSelectedClassFilter] = useState<string | null>(
     null,
   );
-  const [allClasses, setAllClasses] = useState<ClassData[]>([]);
   const [customSubjects, setCustomSubjects] = useState<string[]>([]);
+
+  // Use React Query hooks for data fetching with automatic caching
+  const { data: overview, isLoading: overviewLoading } = useDashboardOverview(token, activeProfile?.id);
+  const { data: allClasses = [] } = useClasses(token, activeProfile?.id);
 
   const handleClassClick = (className: string) => {
     setSelectedClassFilter(className);
     setActiveTab("activities");
   };
 
-  const [overviewLoading, setOverviewLoading] = useState(false);
-  const [overviewTotals, setOverviewTotals] = useState({
-    students: 0,
-    classes: 0,
-    activities: 0,
-    completionRatePct: 0,
-  });
-
-  const [recentClasses, setRecentClasses] = useState<
-    Array<{
-      id: string;
-      name: string;
-      subject: string;
-      students: number;
-      color: string;
-    }>
-  >([]);
-
-  const [recentActivities, setRecentActivities] = useState<
-    Array<{
-      id: string;
-      title: string;
-      class: string;
-      dueDate: string;
-      status: string;
-      submissions: number;
-      total: number;
-    }>
-  >([]);
-
+  // Helper function to format due dates
   const formatDueLabel = (iso?: string) => {
     if (!iso) return "Sem prazo";
     const due = new Date(iso);
@@ -142,123 +110,31 @@ export default function Dashboard({
     return `${diffDays} dias`;
   };
 
-  const refreshData = async () => {
-    if (!token) return;
-    try {
-      const [classes, students, activities, enrollments] = await Promise.all([
-        getClasses(token, activeProfile?.id),
-        getStudents(token, activeProfile?.id),
-        getActivities(token, activeProfile?.id),
-        getEnrollments(token, activeProfile?.id),
-      ]);
-
-      let grades: ActivityGradeData[] = [];
-      try {
-        grades = await getGrades(token);
-      } catch {
-        grades = [];
-      }
-
-      const completed = activities.filter(
-        (a) => a.status === "completed",
-      ).length;
-      const completionRatePct =
-        activities.length > 0
-          ? Math.round((completed / activities.length) * 100)
-          : 0;
-
-      const classIds = new Set(classes.map((c) => c.id));
-      const scopedEnrollments = enrollments.filter((e) => classIds.has(e.class_id));
-
-      const enrollmentCountByClassId = new Map<string, number>();
-      for (const e of scopedEnrollments) {
-        enrollmentCountByClassId.set(
-          e.class_id,
-          (enrollmentCountByClassId.get(e.class_id) ?? 0) + 1,
-        );
-      }
-
-      const enrolledStudentIds = new Set(scopedEnrollments.map((e) => e.student_id));
-
-      const topClasses = [...classes].slice(0, 4).map((c: ClassData) => ({
-        id: c.id,
-        name: c.name,
-        subject: c.subject || "",
-        students: enrollmentCountByClassId.get(c.id) ?? 0,
-        color: c.color || "var(--primary-color)",
-      }));
-
-      const classNameById = new Map(classes.map((c) => [c.id, c.name]));
-
-      const sortedActivities = [...activities].sort(
-        (a: ActivityData, b: ActivityData) => {
-          const aTime = a.due_date ? new Date(a.due_date).getTime() : 0;
-          const bTime = b.due_date ? new Date(b.due_date).getTime() : 0;
-          return bTime - aTime;
-        },
-      );
-
-      const deliveredByActivityId = new Map<string, Set<string>>();
-      for (const g of grades) {
-        const delivered =
-          g.status === "submitted" ||
-          g.status === "graded" ||
-          (g.score !== undefined && g.score !== null);
-        if (!delivered) continue;
-        if (!deliveredByActivityId.has(g.activity_id)) {
-          deliveredByActivityId.set(g.activity_id, new Set());
-        }
-        deliveredByActivityId.get(g.activity_id)!.add(g.student_id);
-      }
-
-      const topActivities = sortedActivities.slice(0, 3).map((a) => {
-        const total = enrollmentCountByClassId.get(a.class_id) ?? 0;
-        const submissions = deliveredByActivityId.get(a.id)?.size ?? 0;
-        return {
-          id: a.id,
-          title: a.title,
-          class: classNameById.get(a.class_id) ?? "Turma Desconhecida",
-          dueDate: formatDueLabel(a.due_date),
-          status: a.status,
-          submissions,
-          total,
-        };
-      });
-
-      setOverviewTotals({
-        students: enrolledStudentIds.size,
-        classes: classes.length,
-        activities: activities.length,
-        completionRatePct,
-      });
-      setAllClasses(classes);
-      setRecentClasses(topClasses);
-      setRecentActivities(topActivities);
-    } catch (e) {
-      console.error(e);
-    }
+  // Extract overview data with defaults
+  const overviewTotals = {
+    students: overview?.stats.students ?? 0,
+    classes: overview?.stats.classes ?? 0,
+    activities: overview?.stats.activities ?? 0,
+    completionRatePct: overview?.stats.completion_rate ?? 0,
   };
 
-  const refreshOverview = async () => {
-    if (!token) return;
-    try {
-      setOverviewLoading(true);
-      await refreshData();
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setOverviewLoading(false);
-    }
-  };
+  const recentClasses = overview?.top_classes.map((c) => ({
+    id: c.id,
+    name: c.name,
+    subject: c.subject || "Geral",
+    students: c.students_count,
+    color: c.color || "var(--primary-color)",
+  })) ?? [];
 
-  useEffect(() => {
-    refreshOverview();
-  }, [token, activeProfile?.id]);
-
-  useEffect(() => {
-    if (activeTab !== "overview") return;
-    refreshOverview();
-  }, [activeTab]);
+  const recentActivities = overview?.recent_activities.map((a) => ({
+    id: a.id,
+    title: a.title,
+    class: a.class_name,
+    dueDate: formatDueLabel(a.due_date),
+    status: a.status,
+    submissions: a.submissions,
+    total: a.total_students,
+  })) ?? [];
 
   useEffect(() => {
     const saved = localStorage.getItem("custom_subjects");
@@ -455,11 +331,10 @@ export default function Dashboard({
           <div className="flex gap-6 overflow-x-auto">
             <button
               onClick={() => setActiveTab("overview")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap ${
-                activeTab === "overview"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap ${activeTab === "overview"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "overview"
@@ -475,11 +350,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("files")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "files"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "files"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "files"
@@ -496,11 +370,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("classes")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "classes"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "classes"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "classes"
@@ -517,11 +390,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("activities")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "activities"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "activities"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "activities"
@@ -536,13 +408,12 @@ export default function Dashboard({
               <FileText className="w-4 h-4" />
               Gerenciar Atividades
             </button>
-              <button
+            <button
               onClick={() => setActiveTab("subjects")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "subjects"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "subjects"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "subjects"
@@ -559,11 +430,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("reports")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "reports"
-                  ? "border-b-2"
-                  : "hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "reports"
+                ? "border-b-2"
+                : "hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "reports"
@@ -580,11 +450,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("performance")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "performance"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "performance"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "performance"
@@ -603,28 +472,37 @@ export default function Dashboard({
         </div>
 
         {/* Overview Tab Content */}
-        {activeTab === "overview" && (
+        <div style={{ display: activeTab === "overview" ? "block" : "none" }}>
           <>
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              {stats.map((stat, index) => (
-                <div
-                  key={index}
-                  className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color) hover:shadow-md transition"
-                >
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-(--bg-accent)">
-                      <stat.icon className="w-6 h-6 text-(--primary-color)" />
+              {overviewLoading ? (
+                <>
+                  <StatCardSkeleton />
+                  <StatCardSkeleton />
+                  <StatCardSkeleton />
+                  <StatCardSkeleton />
+                </>
+              ) : (
+                stats.map((stat, index) => (
+                  <div
+                    key={index}
+                    className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color) hover:shadow-md transition"
+                  >
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-(--bg-accent)">
+                        <stat.icon className="w-6 h-6 text-(--primary-color)" />
+                      </div>
                     </div>
+                    <p className="text-sm mb-1 text-(--text-tertiary)">
+                      {stat.label}
+                    </p>
+                    <p className="text-3xl font-bold text-(--text-primary)">
+                      {stat.value}
+                    </p>
                   </div>
-                  <p className="text-sm mb-1 text-(--text-tertiary)">
-                    {stat.label}
-                  </p>
-                  <p className="text-3xl font-bold text-(--text-primary)">
-                    {stat.value}
-                  </p>
-                </div>
-              ))}
+                ))
+              )}
             </div>
 
             <div className="grid lg:grid-cols-3 gap-6 mb-8">
@@ -682,60 +560,71 @@ export default function Dashboard({
                     </button>
                   </div>
                   <div className="space-y-4">
-                    {recentActivities.map((activity, index) => (
-                      <div
-                        key={index}
-                        className="p-4 rounded-lg border border-(--border-color) hover:shadow-sm transition"
-                      >
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex-1">
-                            <h4
-                              className="font-semibold mb-1"
-                              style={{ color: "var(--text-primary)" }}
-                            >
-                              {activity.title}
-                            </h4>
-                            <p className="text-sm text-(--text-tertiary)">
-                              {activity.class}
-                            </p>
-                          </div>
-                          <span
-                            className="px-3 py-1 rounded-full text-xs font-medium"
-                            style={{
-                              backgroundColor:
-                                activity.status === "pending"
-                                  ? "#fef7e0"
-                                  : "#e6f4ea",
-                              color:
-                                activity.status === "pending"
-                                  ? "#f9ab00"
-                                  : "#188038",
-                            }}
-                          >
-                            Entrega: {activity.dueDate}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-4">
-                          <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
-                            <div
-                              className="h-full rounded-full transition-all"
-                              style={{
-                                width: `${
-                                  (activity.submissions / activity.total) * 100
-                                }%`,
-                                backgroundColor: "var(--primary-color)",
-                              }}
-                            ></div>
-                          </div>
-                          <span
-                            className="text-sm font-medium whitespace-nowrap"
-                            style={{ color: "var(--text-tertiary)" }}
-                          >
-                            {activity.submissions}/{activity.total}
-                          </span>
-                        </div>
+                    {overviewLoading ? (
+                      <>
+                        <ActivityCardSkeleton />
+                        <ActivityCardSkeleton />
+                        <ActivityCardSkeleton />
+                      </>
+                    ) : recentActivities.length === 0 ? (
+                      <div className="text-center py-8 text-(--text-tertiary)">
+                        Nenhuma atividade recente
                       </div>
-                    ))}
+                    ) : (
+                      recentActivities.map((activity, index) => (
+                        <div
+                          key={index}
+                          className="p-4 rounded-lg border border-(--border-color) hover:shadow-sm transition"
+                        >
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex-1">
+                              <h4
+                                className="font-semibold mb-1"
+                                style={{ color: "var(--text-primary)" }}
+                              >
+                                {activity.title}
+                              </h4>
+                              <p className="text-sm text-(--text-tertiary)">
+                                {activity.class}
+                              </p>
+                            </div>
+                            <span
+                              className="px-3 py-1 rounded-full text-xs font-medium"
+                              style={{
+                                backgroundColor:
+                                  activity.status === "pending"
+                                    ? "#fef7e0"
+                                    : "#e6f4ea",
+                                color:
+                                  activity.status === "pending"
+                                    ? "#f9ab00"
+                                    : "#188038",
+                              }}
+                            >
+                              Entrega: {activity.dueDate}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
+                              <div
+                                className="h-full rounded-full transition-all"
+                                style={{
+                                  width: `${(activity.submissions / activity.total) * 100
+                                    }%`,
+                                  backgroundColor: "var(--primary-color)",
+                                }}
+                              ></div>
+                            </div>
+                            <span
+                              className="text-sm font-medium whitespace-nowrap"
+                              style={{ color: "var(--text-tertiary)" }}
+                            >
+                              {activity.submissions}/{activity.total}
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -756,39 +645,52 @@ export default function Dashboard({
                 </button>
               </div>
               <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {recentClasses.map((classItem, index) => (
-                  <div
-                    key={index}
-                    onClick={() => handleClassClick(classItem.name)}
-                    className="p-5 rounded-xl cursor-pointer hover:shadow-md transition border-2"
-                    style={{
-                      borderColor: classItem.color,
-                      backgroundColor:
-                        "color-mix(in srgb, var(--card-bg), transparent 90%)",
-                    }}
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <div
-                        className="w-10 h-10 rounded-lg flex items-center justify-center"
-                        style={{ backgroundColor: classItem.color }}
-                      >
-                        <BookOpen className="w-5 h-5 text-white" />
-                      </div>
-                      <span
-                        className="text-xs font-medium px-2 py-1 rounded-full bg-(--card-bg)"
-                        style={{ color: classItem.color }}
-                      >
-                        {classItem.students} alunos
-                      </span>
-                    </div>
-                    <h4 className="font-bold text-lg mb-1 text-(--text-primary)">
-                      {classItem.name}
-                    </h4>
-                    <p className="text-sm text-(--text-tertiary)">
-                      {classItem.subject}
-                    </p>
+                {overviewLoading ? (
+                  <>
+                    <ClassCardSkeleton />
+                    <ClassCardSkeleton />
+                    <ClassCardSkeleton />
+                    <ClassCardSkeleton />
+                  </>
+                ) : recentClasses.length === 0 ? (
+                  <div className="col-span-full text-center py-8 text-(--text-tertiary)">
+                    Nenhuma turma cadastrada
                   </div>
-                ))}
+                ) : (
+                  recentClasses.map((classItem, index) => (
+                    <div
+                      key={index}
+                      onClick={() => handleClassClick(classItem.name)}
+                      className="p-5 rounded-xl cursor-pointer hover:shadow-md transition border-2"
+                      style={{
+                        borderColor: classItem.color,
+                        backgroundColor:
+                          "color-mix(in srgb, var(--card-bg), transparent 90%)",
+                      }}
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div
+                          className="w-10 h-10 rounded-lg flex items-center justify-center"
+                          style={{ backgroundColor: classItem.color }}
+                        >
+                          <BookOpen className="w-5 h-5 text-white" />
+                        </div>
+                        <span
+                          className="text-xs font-medium px-2 py-1 rounded-full bg-(--card-bg)"
+                          style={{ color: classItem.color }}
+                        >
+                          {classItem.students} alunos
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-lg mb-1 text-(--text-primary)">
+                        {classItem.name}
+                      </h4>
+                      <p className="text-sm text-(--text-tertiary)">
+                        {classItem.subject}
+                      </p>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
@@ -901,34 +803,43 @@ export default function Dashboard({
               </button>
             </div>
           </>
-        )}
+        </div>
 
         {/* Classes Tab Content */}
-        {activeTab === "classes" && (
+        <div style={{ display: activeTab === "classes" ? "block" : "none" }}>
           <ClassesManager
             onClassClick={handleClassClick}
-            onRefresh={refreshOverview}
+            classes={allClasses}
           />
-        )}
+        </div>
 
         {/* Activities Tab Content */}
-        {activeTab === "activities" && (
-          <ActivitiesManager initialFilter={selectedClassFilter} />
-        )}
+        <div style={{ display: activeTab === "activities" ? "block" : "none" }}>
+          <ActivitiesManager
+            initialFilter={selectedClassFilter}
+            classes={allClasses}
+          />
+        </div>
 
         {/* Reports Tab Content */}
-        {activeTab === "reports" && <ReportsManager mode="tab" />}
+        <div style={{ display: activeTab === "reports" ? "block" : "none" }}>
+          <ReportsManager mode="tab" />
+        </div>
 
         {/* Performance Tab Content */}
-        {activeTab === "performance" && <StudentPerformanceManager />}
+        <div style={{ display: activeTab === "performance" ? "block" : "none" }}>
+          <StudentPerformanceManager />
+        </div>
 
         {/* Files Tab Content */}
-        {activeTab === "files" && <FilesManager />}
+        <div style={{ display: activeTab === "files" ? "block" : "none" }}>
+          <FilesManager />
+        </div>
 
         {/* Subjects Tab Content */}
-        {activeTab === "subjects" && (
-          <SubjectsManager classes={allClasses} onRefresh={refreshOverview} />
-        )}
+        <div style={{ display: activeTab === "subjects" ? "block" : "none" }}>
+          <SubjectsManager classes={allClasses} />
+        </div>
       </main>
 
       {showEvaluationCreator && (

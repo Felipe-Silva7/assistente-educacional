@@ -45,6 +45,14 @@ export default function StudentPerformanceManager() {
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  
+  // Cache data to avoid refetching
+  const [cachedData, setCachedData] = useState<{
+    students: StudentData[];
+    enrollments: any[];
+    activities: ActivityData[];
+    grades: ActivityGradeData[];
+  } | null>(null);
 
   // Load initial classes
   useEffect(() => {
@@ -53,9 +61,9 @@ export default function StudentPerformanceManager() {
     }
   }, [token, activeProfile?.id]);
 
-  // Load students when class changes
+  // Pre-fetch all data once when a class is selected to avoid waterfall requests
   useEffect(() => {
-    if (token && selectedClassId) {
+    if (token && selectedClassId && !cachedData) {
         setLoading(true);
         Promise.all([
             getStudents(token, activeProfile?.id),
@@ -63,43 +71,58 @@ export default function StudentPerformanceManager() {
             getActivities(token, activeProfile?.id),
             getGrades(token)
         ]).then(([allStudents, enrollments, allActivities, allGrades]) => {
-            // Filter students by class
-            const classEnrollments = enrollments.filter(e => e.class_id === selectedClassId);
-            const studentIds = new Set(classEnrollments.map(e => e.student_id));
-            const classStudents = allStudents.filter(s => studentIds.has(s.id));
-            setStudents(classStudents);
-            
-            // Filter activities by class
-            const classActivities = allActivities.filter(a => a.class_id === selectedClassId);
-            setActivities(classActivities);
-
-            const activityIds = new Set(classActivities.map((a) => a.id));
-            const classStudentIds = new Set(classStudents.map((s) => s.id));
-            const scopedGrades = allGrades.filter(
-              (g) => activityIds.has(g.activity_id) && classStudentIds.has(g.student_id),
-            );
-            setClassGrades(scopedGrades);
-            
+            setCachedData({
+              students: allStudents,
+              enrollments: enrollments,
+              activities: allActivities,
+              grades: allGrades
+            });
             setLoading(false);
         }).catch(err => {
             console.error(err);
             setLoading(false);
         });
+    }
+  }, [token, selectedClassId, activeProfile?.id, cachedData]);
+
+  // Process data locally when class changes
+  useEffect(() => {
+    if (cachedData && selectedClassId) {
+        const { students: allStudents, enrollments, activities: allActivities, grades: allGrades } = cachedData;
+        
+        // Filter students by class
+        const classEnrollments = enrollments.filter(e => e.class_id === selectedClassId);
+        const studentIds = new Set(classEnrollments.map(e => e.student_id));
+        const classStudents = allStudents.filter(s => studentIds.has(s.id));
+        setStudents(classStudents);
+        
+        // Filter activities by class
+        const classActivities = allActivities.filter(a => a.class_id === selectedClassId);
+        setActivities(classActivities);
+
+        const activityIds = new Set(classActivities.map((a) => a.id));
+        const classStudentIds = new Set(classStudents.map((s) => s.id));
+        const scopedGrades = allGrades.filter(
+          (g) => activityIds.has(g.activity_id) && classStudentIds.has(g.student_id),
+        );
+        setClassGrades(scopedGrades);
     } else {
         setStudents([]);
         setActivities([]);
         setClassGrades([]);
     }
-  }, [token, selectedClassId, activeProfile?.id]);
+  }, [selectedClassId, cachedData]);
 
-  // Load grades when student changes
+  // Filter grades when student changes (local operation)
   useEffect(() => {
-    if (token && selectedStudentId) {
-        getGrades(token, undefined, selectedStudentId).then(setGrades).catch(console.error);
+    if (cachedData && selectedStudentId) {
+        const studentGrades = cachedData.grades.filter(g => g.student_id === selectedStudentId);
+        setGrades(studentGrades);
     } else {
         setGrades([]);
     }
-  }, [token, selectedStudentId]);
+  }, [selectedStudentId, cachedData]);
+
 
   // Calculate Metrics
   const calculateMetrics = () => {

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Optional, List
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -464,3 +464,32 @@ class GenerateEvaluationRequest(BaseModel):
     custom_instructions: Optional[str] = Field(default=None, alias="customInstructions")
 
     model_config = ConfigDict(populate_by_name=True)
+
+# ==================== DASHBOARD SCHEMAS ====================
+
+class DashboardStats(BaseModel):
+    students: int
+    classes: int
+    activities: int
+    completion_rate: int
+
+class RecentActivity(BaseModel):
+    id: UUID
+    title: str
+    class_name: str
+    due_date: Optional[datetime]
+    status: str
+    submissions: int
+    total_students: int
+
+class TopClass(BaseModel):
+    id: UUID
+    name: str
+    subject: Optional[str]
+    students_count: int
+    color: Optional[str]
+
+class DashboardOverview(BaseModel):
+    stats: DashboardStats
+    recent_activities: List[RecentActivity]
+    top_classes: List[TopClass]

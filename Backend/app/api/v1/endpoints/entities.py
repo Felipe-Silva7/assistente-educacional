@@ -49,6 +49,7 @@ from app.domain.schemas import (
     SchoolProfileUpdate,
 )
 from app.services.crud_service import CrudService
+from app.core.cache import invalidate_entity_cache
 from fastapi import APIRouter, Depends, HTTPException, status
 
 router = APIRouter()
@@ -256,7 +257,9 @@ async def create_class(
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_class_service),
 ) -> Any:
-    return await service.create(item_in.model_copy(update={"user_id": current_user.id}))
+    result = await service.create(item_in.model_copy(update={"user_id": current_user.id}))
+    await invalidate_entity_cache("classes", str(current_user.id))
+    return result
 
 
 @router.get("/classes/{id}", response_model=Class)
@@ -281,6 +284,7 @@ async def update_class(
     item = await service.repository.update_owned(id, item_in, current_user.id)
     if not item:
         raise HTTPException(status_code=404, detail="Class not found")
+    await invalidate_entity_cache("classes", str(current_user.id))
     return item
 
 
@@ -293,6 +297,7 @@ async def delete_class(
     success = await service.repository.delete_owned(id, current_user.id)
     if not success:
         raise HTTPException(status_code=404, detail="Class not found")
+    await invalidate_entity_cache("classes", str(current_user.id))
     return success
 
 
@@ -315,7 +320,9 @@ async def create_student(
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_student_service),
 ) -> Any:
-    return await service.create(item_in.model_copy(update={"user_id": current_user.id}))
+    result = await service.create(item_in.model_copy(update={"user_id": current_user.id}))
+    await invalidate_entity_cache("students", str(current_user.id))
+    return result
 
 
 @router.get("/students/{id}", response_model=Student)
@@ -496,7 +503,9 @@ async def create_activity(
     current_user: UserPublic = Depends(get_current_user),
     service: CrudService = Depends(get_activity_service),
 ) -> Any:
-    return await service.create(item_in.model_copy(update={"user_id": current_user.id}))
+    result = await service.create(item_in.model_copy(update={"user_id": current_user.id}))
+    await invalidate_entity_cache("activities", str(current_user.id))
+    return result
 
 
 @router.get("/activities/{id}", response_model=Activity)
