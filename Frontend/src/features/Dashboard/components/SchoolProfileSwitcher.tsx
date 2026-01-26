@@ -4,10 +4,12 @@ import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 
 interface SchoolProfileSwitcherProps {
   onOpenManagement: () => void;
+  onOpenAddForm: () => void;
 }
 
 export default function SchoolProfileSwitcher({
   onOpenManagement,
+  onOpenAddForm,
 }: SchoolProfileSwitcherProps) {
   const { profiles, activeProfile, switchProfile } = useSchoolProfile();
   const [isOpen, setIsOpen] = useState(false);
@@ -114,7 +116,17 @@ export default function SchoolProfileSwitcher({
             ))}
           </div>
 
-          <div className="p-2 border-t border-(--border-color) bg-(--bg-secondary)/50">
+          <div className="p-2 border-t border-(--border-color) bg-(--bg-secondary)/50 space-y-1">
+            <button
+              onClick={() => {
+                onOpenAddForm();
+                setIsOpen(false);
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-(--text-secondary) hover:text-(--primary-color) hover:bg-(--bg-accent) rounded-lg transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Adicionar Escola
+            </button>
             <button
               onClick={() => {
                 onOpenManagement();

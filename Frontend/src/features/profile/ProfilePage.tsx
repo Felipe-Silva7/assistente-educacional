@@ -13,7 +13,8 @@ import {
   Camera,
 } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
-import { getActivities, getClasses, getStudents } from "../../lib/api";
+import { useSchoolProfile } from "../../app/SchoolProfileContext";
+import { getActivities, getClasses, getEnrollments, getStudents } from "../../lib/api";
 
 interface ProfilePageProps {
   onBackClick?: () => void;
@@ -21,15 +22,15 @@ interface ProfilePageProps {
 
 export default function ProfilePage({ onBackClick }: ProfilePageProps) {
   const { user, token, updateProfile } = useAuth();
+  const { activeProfile, editProfile } = useSchoolProfile();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || "",
     email: user?.email || "",
-    school: user?.school || "",
+    school: activeProfile?.institution || user?.school || "",
     phone: user?.phone || "",
-    city: user?.city || "",
+    city: activeProfile?.city || user?.city || "",
     avatarUrl: user?.avatarUrl || "",
-    bio: user?.bio || "",
   });
   const [metrics, setMetrics] = useState({
     classes: 0,
@@ -38,19 +39,43 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
     loading: false,
   });
 
+  // Sincroniza o formulário quando o perfil ativo ou usuário muda
+  useEffect(() => {
+    if (!isEditing) {
+      setFormData((prev) => ({
+        ...prev,
+        name: user?.name || "",
+        email: user?.email || "",
+        school: activeProfile?.institution || user?.school || "",
+        phone: user?.phone || "",
+        city: activeProfile?.city || user?.city || "",
+        avatarUrl: user?.avatarUrl || "",
+      }));
+    }
+  }, [user, activeProfile, isEditing]);
+
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
     (async () => {
       try {
         setMetrics((m) => ({ ...m, loading: true }));
-        const [classes, students, activities] = await Promise.all([
-          getClasses(token),
-          getStudents(token),
-          getActivities(token),
+        const [classes, students, activities, enrollments] = await Promise.all([
+          getClasses(token, activeProfile?.id),
+          getStudents(token, activeProfile?.id),
+          getActivities(token, activeProfile?.id),
+          getEnrollments(token, activeProfile?.id),
         ]);
         if (cancelled) return;
-        setMetrics({ classes: classes.length, students: students.length, activities: activities.length, loading: false });
+        const classIds = new Set(classes.map((c) => c.id));
+        const scopedEnrollments = enrollments.filter((e) => classIds.has(e.class_id));
+        const enrolledStudentIds = new Set(scopedEnrollments.map((e) => e.student_id));
+        setMetrics({
+          classes: classes.length,
+          students: enrolledStudentIds.size,
+          activities: activities.length,
+          loading: false,
+        });
       } catch {
         if (cancelled) return;
         setMetrics((m) => ({ ...m, loading: false }));
@@ -59,29 +84,43 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, activeProfile?.id]);
 
   const handleSave = async () => {
-    await updateProfile({
-      name: formData.name.trim() || undefined,
-      school: formData.school.trim() || undefined,
-      phone: formData.phone.trim() || undefined,
-      city: formData.city.trim() || undefined,
-      avatarUrl: formData.avatarUrl.trim() || undefined,
-      bio: formData.bio.trim() || undefined,
-    });
-    setIsEditing(false);
+    try {
+      // 1. Atualiza dados pessoais do usuário
+      await updateProfile({
+        name: formData.name.trim() || undefined,
+        phone: formData.phone.trim() || undefined,
+        avatarUrl: formData.avatarUrl.trim() || undefined,
+        // Mantém compatibilidade com fallback se não tiver activeProfile
+        school: !activeProfile ? formData.school.trim() || undefined : undefined,
+        city: !activeProfile ? formData.city.trim() || undefined : undefined,
+      });
+
+      // 2. Atualiza dados da escola no perfil ativo
+      if (activeProfile) {
+        await editProfile(activeProfile.id, {
+          institution: formData.school.trim() || undefined,
+          city: formData.city.trim() || undefined,
+        });
+      }
+
+      setIsEditing(false);
+    } catch (error) {
+      console.error("Erro ao salvar perfil:", error);
+      alert("Erro ao salvar alterações. Tente novamente.");
+    }
   };
 
   const handleCancel = () => {
     setFormData({
       name: user?.name || "",
       email: user?.email || "",
-      school: user?.school || "",
+      school: activeProfile?.institution || user?.school || "",
       phone: user?.phone || "",
-      city: user?.city || "",
+      city: activeProfile?.city || user?.city || "",
       avatarUrl: user?.avatarUrl || "",
-      bio: user?.bio || "",
     });
     setIsEditing(false);
   };
@@ -332,28 +371,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   ) : (
                     <p className="px-4 py-3 rounded-lg bg-(--bg-secondary) text-(--text-primary)">
                       {formData.avatarUrl || "Não informado"}
-                    </p>
-                  )}
-                </div>
-
-                {/* Bio */}
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
-                    <Edit2 className="w-4 h-4" />
-                    Bio
-                  </label>
-                  {isEditing ? (
-                    <textarea
-                      value={formData.bio}
-                      onChange={(e) =>
-                        setFormData({ ...formData, bio: e.target.value })
-                      }
-                      rows={4}
-                      className="w-full px-4 py-3 border border-(--border-color) rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg) text-(--text-primary)"
-                    />
-                  ) : (
-                    <p className="px-4 py-3 rounded-lg bg-(--bg-secondary) text-(--text-primary) whitespace-pre-wrap">
-                      {formData.bio || "Não informado"}
                     </p>
                   )}
                 </div>

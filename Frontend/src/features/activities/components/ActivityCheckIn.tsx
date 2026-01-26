@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Check, X, Search, Save, AlertCircle } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import {
   getStudents,
   getEnrollments,
@@ -26,6 +27,7 @@ export default function ActivityCheckIn({
   onClose,
 }: ActivityCheckInProps) {
   const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const [students, setStudents] = useState<StudentData[]>([]);
   const [grades, setGrades] = useState<Record<string, ActivityGradeData>>({});
   const [loading, setLoading] = useState(true);
@@ -37,8 +39,8 @@ export default function ActivityCheckIn({
       setLoading(true);
 
       const [allStudents, enrollments, activityGrades] = await Promise.all([
-        getStudents(token),
-        getEnrollments(token),
+        getStudents(token, activeProfile?.id),
+        getEnrollments(token, activeProfile?.id),
         getGrades(token, activityId),
       ]);
 
@@ -63,7 +65,7 @@ export default function ActivityCheckIn({
 
   useEffect(() => {
     fetchClassData();
-  }, [token, activityId, classId]);
+  }, [token, activityId, classId, activeProfile?.id]);
 
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -179,9 +181,11 @@ export default function ActivityCheckIn({
                       <div className="font-medium text-(--text-primary)">
                         {student.full_name}
                       </div>
-                      <div className="text-xs text-(--text-tertiary)">
-                        {student.registration_code || "Sem matrícula"}
-                      </div>
+                      {student.email ? (
+                        <div className="text-xs text-(--text-tertiary)">
+                          {student.email}
+                        </div>
+                      ) : null}
                     </td>
                     <td className="py-3 text-center">
                       <button

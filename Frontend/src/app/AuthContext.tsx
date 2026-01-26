@@ -17,7 +17,6 @@ interface User {
   phone?: string;
   city?: string;
   avatarUrl?: string;
-  bio?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -43,7 +42,6 @@ interface AuthContextType {
     phone?: string;
     city?: string;
     avatarUrl?: string;
-    bio?: string;
   }) => Promise<boolean>;
   logout: () => void;
 }
@@ -58,7 +56,16 @@ const STORAGE_KEYS = {
   isAuthenticated: "isAuthenticated",
   userData: "userData",
   accessToken: "accessToken",
+  expiresAt: "authExpiresAt",
 } as const;
+
+function getStorageWithToken(): Storage | null {
+  const localToken = localStorage.getItem(STORAGE_KEYS.accessToken);
+  if (localToken && localToken.trim()) return localStorage;
+  const sessionToken = sessionStorage.getItem(STORAGE_KEYS.accessToken);
+  if (sessionToken && sessionToken.trim()) return sessionStorage;
+  return null;
+}
 
 function readStoredUser(): User | null {
   const raw =
@@ -99,6 +106,33 @@ function writeStoredToken(token: string | null, persist: boolean = true) {
   storage.setItem(STORAGE_KEYS.accessToken, token);
 }
 
+function readStoredExpiresAt(): number | null {
+  const raw =
+    localStorage.getItem(STORAGE_KEYS.expiresAt) ||
+    sessionStorage.getItem(STORAGE_KEYS.expiresAt);
+  if (!raw) return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function writeStoredExpiresAt(expiresAt: number | null, persist: boolean = true) {
+  const storage = persist ? localStorage : sessionStorage;
+  if (!expiresAt) {
+    localStorage.removeItem(STORAGE_KEYS.expiresAt);
+    sessionStorage.removeItem(STORAGE_KEYS.expiresAt);
+    return;
+  }
+  storage.setItem(STORAGE_KEYS.expiresAt, String(expiresAt));
+}
+
+function isExpired(expiresAtMs: number): boolean {
+  return Date.now() >= expiresAtMs;
+}
+
+function daysFromNowMs(days: number): number {
+  return Date.now() + days * 24 * 60 * 60 * 1000;
+}
+
 function mapUserPublic(user: UserPublic): User {
   return {
     id: user.id,
@@ -108,7 +142,6 @@ function mapUserPublic(user: UserPublic): User {
     phone: user.phone ?? undefined,
     city: user.city ?? undefined,
     avatarUrl: user.avatar_url ?? undefined,
-    bio: user.bio ?? undefined,
     createdAt: user.created_at ?? undefined,
     updatedAt: user.updated_at ?? undefined,
   };
@@ -126,6 +159,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setToken(token);
     if (!token) return;
 
+    const expiresAt = readStoredExpiresAt();
+    if (expiresAt && isExpired(expiresAt)) {
+      writeStoredToken(null);
+      writeStoredExpiresAt(null);
+      writeStoredUser(null);
+      localStorage.removeItem(STORAGE_KEYS.isAuthenticated);
+      sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
+      setIsAuthenticated(false);
+      setUser(null);
+      setToken(null);
+      return;
+    }
+
+    if (!expiresAt) {
+      const storage = getStorageWithToken();
+      if (storage) {
+        const isPersistent = storage === localStorage;
+        writeStoredExpiresAt(daysFromNowMs(1), isPersistent);
+      }
+    }
+
     const storedUser = readStoredUser();
     setIsAuthenticated(true);
     if (storedUser) setUser(storedUser);
@@ -136,9 +190,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const me = await getMe(token);
         if (cancelled) return;
         const mapped = mapUserPublic(me);
-        const isPersistent = !!localStorage.getItem(
-          STORAGE_KEYS.isAuthenticated,
-        );
+        const isPersistent = getStorageWithToken() === localStorage;
         writeStoredUser(mapped, isPersistent);
 
         if (isPersistent) {
@@ -151,6 +203,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       } catch {
         if (cancelled) return;
         writeStoredToken(null);
+        writeStoredExpiresAt(null);
         writeStoredUser(null);
         localStorage.removeItem(STORAGE_KEYS.isAuthenticated);
         sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
@@ -167,6 +220,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const logout = () => {
     writeStoredToken(null);
+    writeStoredExpiresAt(null);
     writeStoredUser(null);
     localStorage.removeItem(STORAGE_KEYS.isAuthenticated);
     sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
@@ -181,14 +235,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
     rememberMe: boolean = false,
   ): Promise<boolean> => {
     const token = await loginAccessToken(email, password);
-    const storage = rememberMe ? localStorage : sessionStorage;
+    const storage = localStorage;
 
-    writeStoredToken(token.access_token, rememberMe);
+    writeStoredToken(token.access_token, true);
+    writeStoredExpiresAt(daysFromNowMs(rememberMe ? 3 : 1), true);
     storage.setItem(STORAGE_KEYS.isAuthenticated, "true");
 
     const me = await getMe(token.access_token);
     const mapped = mapUserPublic(me);
-    writeStoredUser(mapped, rememberMe);
+    writeStoredUser(mapped, true);
 
     setIsAuthenticated(true);
     setUser(mapped);
@@ -219,7 +274,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     phone?: string;
     city?: string;
     avatarUrl?: string;
-    bio?: string;
   }): Promise<boolean> => {
     if (!token) return false;
     const isPersistent = !!localStorage.getItem(STORAGE_KEYS.accessToken);
@@ -230,7 +284,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         phone: data.phone,
         city: data.city,
         avatar_url: data.avatarUrl,
-        bio: data.bio,
       },
       token,
     );

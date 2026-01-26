@@ -1,3 +1,4 @@
+from typing import Optional
 from uuid import UUID
 
 from anyio import to_thread
@@ -39,6 +40,12 @@ def get_supabase_anon() -> Client:
 
 def get_supabase_service() -> Client:
     return get_supabase_service_client()
+
+def get_supabase_service_optional() -> Optional[Client]:
+    try:
+        return get_supabase_service_client()
+    except Exception:
+        return None
 
 
 def get_supabase_user(token: str = Depends(reusable_oauth2)) -> Client:
@@ -218,8 +225,9 @@ def get_activity_grade_service(
 
 def get_school_profile_repository(
     client: Client = Depends(get_supabase_user),
+    service_client: Optional[Client] = Depends(get_supabase_service_optional),
 ) -> SupabaseSchoolProfileRepository:
-    return SupabaseSchoolProfileRepository(client)
+    return SupabaseSchoolProfileRepository(service_client or client)
 
 
 def get_school_profile_service(

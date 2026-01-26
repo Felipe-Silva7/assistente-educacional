@@ -31,9 +31,11 @@ import {
   getGrades,
 } from "../../../lib/api";
 import type { ActivityData, ActivityGradeData, ClassData, StudentData } from "../../../lib/api";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 
 export default function StudentPerformanceManager() {
   const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const [classes, setClasses] = useState<ClassData[]>([]);
   const [students, setStudents] = useState<StudentData[]>([]);
   const [activities, setActivities] = useState<ActivityData[]>([]);
@@ -47,18 +49,18 @@ export default function StudentPerformanceManager() {
   // Load initial classes
   useEffect(() => {
     if (token) {
-        getClasses(token).then(setClasses).catch(console.error);
+        getClasses(token, activeProfile?.id).then(setClasses).catch(console.error);
     }
-  }, [token]);
+  }, [token, activeProfile?.id]);
 
   // Load students when class changes
   useEffect(() => {
     if (token && selectedClassId) {
         setLoading(true);
         Promise.all([
-            getStudents(token),
-            getEnrollments(token),
-            getActivities(token),
+            getStudents(token, activeProfile?.id),
+            getEnrollments(token, activeProfile?.id),
+            getActivities(token, activeProfile?.id),
             getGrades(token)
         ]).then(([allStudents, enrollments, allActivities, allGrades]) => {
             // Filter students by class
@@ -88,7 +90,7 @@ export default function StudentPerformanceManager() {
         setActivities([]);
         setClassGrades([]);
     }
-  }, [token, selectedClassId]);
+  }, [token, selectedClassId, activeProfile?.id]);
 
   // Load grades when student changes
   useEffect(() => {

@@ -5,7 +5,6 @@
 import { FileText, Users, Wand2, Lightbulb, Sparkles } from "lucide-react";
 import { LessonOption, TipoAula, Dificuldade } from "./types";
 
-export const LESSON_API_URL = "http://localhost:8000/generate-lesson";
 export const DEFAULT_STUDENTS_COUNT = 30;
 export const DEFAULT_DURATION: "60" = "60";
 export const DEFAULT_LESSON_TYPE: TipoAula = "hibrida";

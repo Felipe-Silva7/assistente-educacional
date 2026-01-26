@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class DisciplineBase(BaseModel):
@@ -319,7 +319,6 @@ class UserBase(BaseModel):
     phone: Optional[str] = Field(None, min_length=6, max_length=30)
     city: Optional[str] = Field(None, min_length=2, max_length=120)
     avatar_url: Optional[str] = Field(None, min_length=6, max_length=500)
-    bio: Optional[str] = Field(None, min_length=2, max_length=800)
 
 
 class UserCreate(UserBase):
@@ -334,7 +333,6 @@ class UserUpdate(BaseModel):
     phone: Optional[str] = Field(None, min_length=6, max_length=30)
     city: Optional[str] = Field(None, min_length=2, max_length=120)
     avatar_url: Optional[str] = Field(None, min_length=6, max_length=500)
-    bio: Optional[str] = Field(None, min_length=2, max_length=800)
 
 
 class UserProfileUpdate(BaseModel):
@@ -343,7 +341,6 @@ class UserProfileUpdate(BaseModel):
     phone: Optional[str] = Field(None, min_length=6, max_length=30)
     city: Optional[str] = Field(None, min_length=2, max_length=120)
     avatar_url: Optional[str] = Field(None, min_length=6, max_length=500)
-    bio: Optional[str] = Field(None, min_length=2, max_length=800)
 
 
 class UserPublic(UserBase):
@@ -364,11 +361,23 @@ class Token(BaseModel):
 
 class SchoolProfileBase(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
-    institution: Optional[str] = Field(None, min_length=2, max_length=200)
-    city: Optional[str] = Field(None, min_length=2, max_length=120)
+    institution: Optional[str] = Field(None, max_length=200)
+    city: Optional[str] = Field(None, max_length=120)
     is_default: bool = False
     color: Optional[str] = Field(None, min_length=4, max_length=9)
     user_id: Optional[UUID] = None
+
+    @field_validator('institution', 'city', mode='before')
+    def empty_string_to_none(cls, v):
+        if v == "":
+            return None
+        return v
+    
+    @field_validator('institution', 'city')
+    def validate_min_length_if_provided(cls, v):
+        if v is not None and len(v) < 2:
+            raise ValueError('must have at least 2 characters')
+        return v
 
 
 class SchoolProfileCreate(SchoolProfileBase):
@@ -377,11 +386,23 @@ class SchoolProfileCreate(SchoolProfileBase):
 
 class SchoolProfileUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=2, max_length=120)
-    institution: Optional[str] = Field(None, min_length=2, max_length=200)
-    city: Optional[str] = Field(None, min_length=2, max_length=120)
+    institution: Optional[str] = Field(None, max_length=200)
+    city: Optional[str] = Field(None, max_length=120)
     is_default: Optional[bool] = None
     color: Optional[str] = Field(None, min_length=4, max_length=9)
     user_id: Optional[UUID] = None
+
+    @field_validator('institution', 'city', mode='before')
+    def empty_string_to_none(cls, v):
+        if v == "":
+            return None
+        return v
+    
+    @field_validator('institution', 'city')
+    def validate_min_length_if_provided(cls, v):
+        if v is not None and len(v) < 2:
+            raise ValueError('must have at least 2 characters')
+        return v
 
 
 class SchoolProfile(SchoolProfileBase):
@@ -390,3 +411,40 @@ class SchoolProfile(SchoolProfileBase):
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ==================== AI GENERATION SCHEMAS ====================
+
+class GenerateLessonRequest(BaseModel):
+    title: str
+    subject: str
+    grade: str
+    topic: str
+    duration: str = "60"
+    objectives: Optional[str] = None
+    lesson_type: str = Field(default="hybrid", alias="lessonType")
+    difficulty: str = "intermediate"
+    students_count: int = Field(default=30, alias="studentsCount")
+    include_activities: bool = Field(default=True, alias="includeActivities")
+    include_materials: bool = Field(default=True, alias="includeMaterials")
+    include_assessment: bool = Field(default=True, alias="includeAssessment")
+    custom_instructions: Optional[str] = Field(default=None, alias="customInstructions")
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class GenerateSlidesRequest(BaseModel):
+    title: str
+    subject: str
+    topic: str
+    audience: str = "Estudantes"
+    slide_style: str = Field(default="educational", alias="slideStyle")
+    color_scheme: str = Field(default="blue", alias="colorScheme")
+    slide_count: str = Field(default="15", alias="slideCount")
+    include_images: bool = Field(default=True, alias="includeImages")
+    include_diagrams: bool = Field(default=True, alias="includeDiagrams")
+    include_examples: bool = Field(default=True, alias="includeExamples")
+    include_summary: bool = Field(default=True, alias="includeSummary")
+    custom_instructions: Optional[str] = Field(default=None, alias="customInstructions")
+
+    model_config = ConfigDict(populate_by_name=True)
