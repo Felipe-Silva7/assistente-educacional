@@ -448,3 +448,19 @@ class GenerateSlidesRequest(BaseModel):
     custom_instructions: Optional[str] = Field(default=None, alias="customInstructions")
 
     model_config = ConfigDict(populate_by_name=True)
+
+
+class GenerateEvaluationRequest(BaseModel):
+    title: str
+    class_name: str = Field(..., alias="class")
+    type: str  # homework, exam, project, review
+    due_date: str = Field(..., alias="dueDate")
+    description: str
+    subject: Optional[str] = None
+    grade: Optional[str] = None
+    difficulty: str = "intermediate"
+    include_rubric: bool = Field(default=True, alias="includeRubric")
+    include_answer_key: bool = Field(default=True, alias="includeAnswerKey")
+    custom_instructions: Optional[str] = Field(default=None, alias="customInstructions")
+
+    model_config = ConfigDict(populate_by_name=True)
