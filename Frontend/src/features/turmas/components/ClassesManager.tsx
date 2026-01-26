@@ -74,8 +74,8 @@ export default function ClassesManager({
     try {
       setLoading(true);
       const [cls, enrollments] = await Promise.all([
-        getClasses(token),
-        getEnrollments(token),
+        getClasses(token, activeProfile?.id),
+        getEnrollments(token, activeProfile?.id),
       ]);
       const counts: Record<string, number> = {};
       enrollments.forEach((e) => {
@@ -92,7 +92,7 @@ export default function ClassesManager({
 
   useEffect(() => {
     fetchData();
-  }, [token]);
+  }, [token, activeProfile?.id]);
 
   const filteredClasses = useMemo(() => {
     return classes.filter((c) => {

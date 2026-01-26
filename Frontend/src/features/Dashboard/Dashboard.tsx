@@ -63,6 +63,7 @@ export default function Dashboard({
   const { theme } = useTheme();
   const { activeProfile } = useSchoolProfile();
   const [showProfileManager, setShowProfileManager] = useState(false);
+  const [profileManagerInitialView, setProfileManagerInitialView] = useState<"list" | "form">("list");
   const [showCreateSlides, setShowCreateSlides] = useState(false);
   const [showCreateLesson, setShowCreateLesson] = useState(false);
   const [showEvaluationCreator, setShowEvaluationCreator] = useState(false);
@@ -166,13 +167,18 @@ export default function Dashboard({
           ? Math.round((completed / activities.length) * 100)
           : 0;
 
+      const classIds = new Set(classes.map((c) => c.id));
+      const scopedEnrollments = enrollments.filter((e) => classIds.has(e.class_id));
+
       const enrollmentCountByClassId = new Map<string, number>();
-      for (const e of enrollments) {
+      for (const e of scopedEnrollments) {
         enrollmentCountByClassId.set(
           e.class_id,
           (enrollmentCountByClassId.get(e.class_id) ?? 0) + 1,
         );
       }
+
+      const enrolledStudentIds = new Set(scopedEnrollments.map((e) => e.student_id));
 
       const topClasses = [...classes].slice(0, 4).map((c: ClassData) => ({
         id: c.id,
@@ -220,7 +226,7 @@ export default function Dashboard({
       });
 
       setOverviewTotals({
-        students: students.length,
+        students: enrolledStudentIds.size,
         classes: classes.length,
         activities: activities.length,
         completionRatePct,
@@ -233,25 +239,26 @@ export default function Dashboard({
     }
   };
 
-  useEffect(() => {
+  const refreshOverview = async () => {
     if (!token) return;
-    let cancelled = false;
+    try {
+      setOverviewLoading(true);
+      await refreshData();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setOverviewLoading(false);
+    }
+  };
 
-    (async () => {
-      try {
-        setOverviewLoading(true);
-        await refreshData();
-      } catch (e) {
-        console.error(e);
-      } finally {
-        if (!cancelled) setOverviewLoading(false);
-      }
-    })();
+  useEffect(() => {
+    refreshOverview();
+  }, [token, activeProfile?.id]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
+  useEffect(() => {
+    if (activeTab !== "overview") return;
+    refreshOverview();
+  }, [activeTab]);
 
   useEffect(() => {
     const saved = localStorage.getItem("custom_subjects");
@@ -398,7 +405,14 @@ export default function Dashboard({
             {/* Right Section */}
             <div className="flex items-center gap-1 sm:gap-4 shrink-0">
               <SchoolProfileSwitcher
-                onOpenManagement={() => setShowProfileManager(true)}
+                onOpenManagement={() => {
+                  setProfileManagerInitialView("list");
+                  setShowProfileManager(true);
+                }}
+                onOpenAddForm={() => {
+                  setProfileManagerInitialView("form");
+                  setShowProfileManager(true);
+                }}
               />
 
               <button
@@ -414,7 +428,10 @@ export default function Dashboard({
                 onLogout={onLogout}
                 onProfileClick={onProfileClick}
                 onSettingsClick={onSettingsClick}
-                onSchoolProfileClick={() => setShowProfileManager(true)}
+                onSchoolProfileClick={() => {
+                  setProfileManagerInitialView("list");
+                  setShowProfileManager(true);
+                }}
               />
             </div>
           </div>
@@ -519,6 +536,27 @@ export default function Dashboard({
               <FileText className="w-4 h-4" />
               Gerenciar Atividades
             </button>
+              <button
+              onClick={() => setActiveTab("subjects")}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "subjects"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
+              style={{
+                borderColor:
+                  activeTab === "subjects"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "subjects"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
+              }}
+            >
+              <BookMarked className="w-4 h-4" />
+              Gerenciar Matérias
+            </button>
             <button
               onClick={() => setActiveTab("reports")}
               className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
@@ -539,27 +577,6 @@ export default function Dashboard({
             >
               <BarChart3 className="w-4 h-4" />
               Ver Relatórios
-            </button>
-            <button
-              onClick={() => setActiveTab("subjects")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "subjects"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
-              style={{
-                borderColor:
-                  activeTab === "subjects"
-                    ? "var(--primary-color)"
-                    : "transparent",
-                color:
-                  activeTab === "subjects"
-                    ? "var(--primary-color)"
-                    : "var(--text-tertiary)",
-              }}
-            >
-              <BookMarked className="w-4 h-4" />
-              Gerenciar Matérias
             </button>
             <button
               onClick={() => setActiveTab("performance")}
@@ -890,7 +907,7 @@ export default function Dashboard({
         {activeTab === "classes" && (
           <ClassesManager
             onClassClick={handleClassClick}
-            onRefresh={refreshData}
+            onRefresh={refreshOverview}
           />
         )}
 
@@ -910,7 +927,7 @@ export default function Dashboard({
 
         {/* Subjects Tab Content */}
         {activeTab === "subjects" && (
-          <SubjectsManager classes={allClasses} onRefresh={refreshData} />
+          <SubjectsManager classes={allClasses} onRefresh={refreshOverview} />
         )}
       </main>
 
@@ -980,6 +997,7 @@ export default function Dashboard({
       <SchoolProfileManager
         isOpen={showProfileManager}
         onClose={() => setShowProfileManager(false)}
+        initialView={profileManagerInitialView}
       />
     </div>
   );

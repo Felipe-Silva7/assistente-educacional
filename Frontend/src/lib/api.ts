@@ -24,7 +24,6 @@ export type UserPublic = {
   phone?: string | null;
   city?: string | null;
   avatar_url?: string | null;
-  bio?: string | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -227,7 +226,7 @@ export async function getMe(token: string, options: Omit<RequestOptions, "token"
 }
 
 export async function updateMe(
-  data: Partial<Pick<UserPublic, "full_name" | "institution" | "phone" | "city" | "avatar_url" | "bio">>,
+  data: Partial<Pick<UserPublic, "full_name" | "institution" | "phone" | "city" | "avatar_url">>,
   token: string,
 ): Promise<UserPublic> {
   return request<UserPublic>(
@@ -239,6 +238,10 @@ export async function updateMe(
     },
     { token },
   );
+}
+
+export async function deleteMe(token: string): Promise<boolean> {
+  return request<boolean>(`${API_V1_PREFIX}/users/me`, { method: "DELETE" }, { token });
 }
 
 export async function createUser(
@@ -517,4 +520,28 @@ export async function updateSchoolProfile(
 
 export async function deleteSchoolProfile(id: string, token: string): Promise<boolean> {
   return request<boolean>(`${API_V1_PREFIX}/school-profiles/${id}`, { method: "DELETE" }, { token });
+}
+
+export async function generateLesson(payload: unknown): Promise<any> {
+  return request<any>(
+    "/generate-lesson",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    {},
+  );
+}
+
+export async function generateSlides(payload: unknown): Promise<any> {
+  return request<any>(
+    "/generate-slides",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    {},
+  );
 }

@@ -27,6 +27,9 @@ import {
   SLIDE_STYLE_OPTIONS,
   COLOR_SCHEME_OPTIONS,
 } from "./SlideTemplates";
+import { useAuth } from "../../../app/AuthContext";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
+import { createMaterial, generateSlides } from "../../../lib/api";
 
 // ==================== TIPAGENS ====================
 
@@ -191,6 +194,8 @@ export default function CreateSlidesAI({
   classes = [],
   subjects = [],
 }: CreateSlidesAIProps) {
+  const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const [step, setStep] = useState<"form" | "loading" | "result" | "saved">(
     "form",
   );
@@ -269,35 +274,20 @@ export default function CreateSlidesAI({
     setStep("loading");
 
     try {
-      const response = await fetch(
-        "https://brennovic08.app.n8n.cloud/webhook/CriadorDeSlide",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            title: formData.title,
-            subject: formData.subject,
-            topic: formData.topic,
-            audience: formData.audience,
-            slideStyle: formData.slideStyle,
-            colorScheme: formData.colorScheme,
-            slideCount: formData.slideCount,
-            includeImages: formData.includeImages,
-            includeDiagrams: formData.includeDiagrams,
-            includeExamples: formData.includeExamples,
-            includeSummary: formData.includeSummary,
-            customInstructions: formData.customInstructions,
-          }),
-        },
-      );
-
-      if (!response.ok) {
-        throw new Error("Erro ao gerar slides");
-      }
-
-      const result = await response.json();
+      const result = await generateSlides({
+        title: formData.title,
+        subject: formData.subject,
+        topic: formData.topic,
+        audience: formData.audience,
+        slideStyle: formData.slideStyle,
+        colorScheme: formData.colorScheme,
+        slideCount: formData.slideCount,
+        includeImages: formData.includeImages,
+        includeDiagrams: formData.includeDiagrams,
+        includeExamples: formData.includeExamples,
+        includeSummary: formData.includeSummary,
+        customInstructions: formData.customInstructions,
+      });
 
       if (result.success && result.data && result.data.apresentacao) {
         const apiData = result.data.apresentacao;
@@ -344,6 +334,17 @@ export default function CreateSlidesAI({
   const handleSaveSlides = async () => {
     if (!generatedSlides) return;
     try {
+      if (token) {
+        await createMaterial(
+          {
+            title: `Slides - ${generatedSlides.title ?? "Sem título"}`,
+            content: JSON.stringify(generatedSlides),
+            type: "presentation",
+            school_profile_id: activeProfile?.id,
+          },
+          token,
+        );
+      }
       const key = `presentation:${generatedSlides.id}`;
       await (window as any).storage?.set(key, JSON.stringify(generatedSlides));
       await loadSavedPresentations();

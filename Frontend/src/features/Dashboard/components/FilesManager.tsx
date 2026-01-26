@@ -69,19 +69,45 @@ export default function FilesManager() {
     }
   };
 
+  const formatBytes = (bytes: number, decimals = 2) => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "—";
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
+  };
+
+  const safeParseJson = (value: string): any | null => {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return null;
+    }
+  };
+
   const materialToRow = (m: MaterialData) => {
     const type = m.type || "file";
     const created = m.created_at ? new Date(m.created_at) : null;
+    const meta = typeof m.content === "string" ? safeParseJson(m.content) : null;
+    const sizeBytes =
+      meta && typeof meta === "object" && typeof meta.size_bytes === "number"
+        ? meta.size_bytes
+        : null;
+    const className =
+      meta && typeof meta === "object" && typeof meta.class_name === "string"
+        ? meta.class_name
+        : "Geral";
     return {
       id: m.id,
       name: m.title,
       type,
-      size: "—",
+      size: typeof sizeBytes === "number" ? formatBytes(sizeBytes) : "—",
       date:
         created && !Number.isNaN(created.getTime())
           ? created.toLocaleDateString("pt-BR")
           : "—",
-      class: "Geral",
+      class: className,
       icon: getIconForType(type),
       color: "#1967d2",
       material: m,
@@ -104,7 +130,7 @@ export default function FilesManager() {
   const fetchClasses = async () => {
     if (!token) return;
     try {
-      const data = await getClasses(token);
+      const data = await getClasses(token, activeProfile?.id);
       setClasses(data);
     } catch (e) {
       console.error("Erro ao buscar turmas:", e);
@@ -120,9 +146,16 @@ export default function FilesManager() {
     if (!token) return;
     try {
       setLoading(true);
+      const meta = {
+        kind: "uploaded_file",
+        original_name: fileData.name,
+        size_bytes: typeof fileData.size_bytes === "number" ? fileData.size_bytes : undefined,
+        class_id: fileData.class_id ?? null,
+        class_name: fileData.class ?? "Geral",
+      };
       const payload = {
         title: fileData.name,
-        content: "Simulação de conteúdo de arquivo",
+        content: JSON.stringify(meta),
         type: fileData.type,
         school_profile_id: activeProfile?.id,
       };

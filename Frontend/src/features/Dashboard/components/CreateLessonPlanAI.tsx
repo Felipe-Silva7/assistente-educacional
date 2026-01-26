@@ -17,6 +17,9 @@ import {
   Wand2,
   AlertCircle,
 } from "lucide-react";
+import { useAuth } from "../../../app/AuthContext";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
+import { createMaterial, generateLesson } from "../../../lib/api";
 
 interface CreateLessonAIProps {
   onClose?: () => void;
@@ -46,6 +49,8 @@ export default function CreateLessonAI({
   classes = [],
   subjects = [],
 }: CreateLessonAIProps) {
+  const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const [step, setStep] = useState<"form" | "loading" | "result" | "error">(
     "form",
   );
@@ -120,26 +125,8 @@ export default function CreateLessonAI({
 
       console.log("📤 Enviando requisição:", payload);
 
-      // Chamar API FastAPI
-      const response = await fetch("http://localhost:8000/generate-lesson", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      console.log("📨 Status da resposta:", response.status);
-
-      if (!response.ok) {
-        const errorData = await response
-          .json()
-          .catch(() => ({ detail: "Erro desconhecido" }));
-        throw new Error(errorData.detail || `Erro HTTP ${response.status}`);
-      }
-
       setLoadingMessage("Processando resposta da IA...");
-      const result = await response.json();
+      const result = await generateLesson(payload);
 
       console.log("✅ Resposta recebida:", result);
 
@@ -496,10 +483,29 @@ export default function CreateLessonAI({
   };
 
   const handleSaveLesson = () => {
-    if (generatedLesson && onSave) {
-      onSave(generatedLesson);
+    if (!generatedLesson) return;
+    if (!token) {
+      alert("Você precisa estar logado para salvar.");
+      return;
     }
-    alert("Aula salva com sucesso!");
+    (async () => {
+      try {
+        await createMaterial(
+          {
+            title: `Plano de aula - ${generatedLesson.title ?? "Sem título"}`,
+            content: JSON.stringify(generatedLesson),
+            type: "lesson_plan",
+            school_profile_id: activeProfile?.id,
+          },
+          token,
+        );
+        if (onSave) onSave(generatedLesson);
+        alert("Aula salva com sucesso!");
+      } catch (e) {
+        console.error(e);
+        alert("Erro ao salvar a aula em Meus arquivos.");
+      }
+    })();
   };
 
   const handleCopyLesson = () => {

@@ -30,7 +30,7 @@ interface ActivityData extends ApiActivityData {
   school?: string; // Add if backend supports it or derived
 }
 
-const SCHOOLS = ["Escola Estadual Modelo", "Colégio Futuro", "Escola Criativa"];
+
 // CLASSES_BY_SCHOOL can be dynamic now, but keeping for now or fetching from API
 
 interface ActivitiesManagerProps {
@@ -101,14 +101,12 @@ export default function ActivitiesManager({
     title: string;
     type: string;
     subject: string;
-    school: string;
     class_id: string;
     dueDate: string;
   }>({
     title: "",
     type: "homework",
     subject: "",
-    school: "",
     class_id: "",
     dueDate: "",
   });
@@ -127,7 +125,6 @@ export default function ActivitiesManager({
         title: activity.title,
         type: activity.type,
         subject: activity.subject || "",
-        school: activity.school || "",
         class_id: activity.class_id,
         dueDate: activity.due_date?.split("T")[0] ?? "",
       });
@@ -137,7 +134,6 @@ export default function ActivitiesManager({
         title: "",
         type: "homework",
         subject: "",
-        school: "",
         class_id: "",
         dueDate: "",
       });
@@ -153,7 +149,7 @@ export default function ActivitiesManager({
         title: formData.title,
         type: formData.type,
         subject: formData.subject,
-        school: formData.school,
+        school: activeProfile?.name || "Escola Padrão",
         class_id: formData.class_id,
         due_date: formData.dueDate
           ? new Date(formData.dueDate).toISOString()
@@ -565,29 +561,7 @@ export default function ActivitiesManager({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
-                  Escola (Vínculo)
-                </label>
-                <select
-                  value={formData.school}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      school: e.target.value,
-                      class_id: "",
-                    })
-                  }
-                  className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
-                >
-                  <option value="">Selecione uma escola...</option>
-                  {SCHOOLS.map((school) => (
-                    <option key={school} value={school}>
-                      {school}
-                    </option>
-                  ))}
-                </select>
-              </div>
+
 
               <div>
                 <label className="block text-sm font-medium text-(--text-secondary) mb-1">

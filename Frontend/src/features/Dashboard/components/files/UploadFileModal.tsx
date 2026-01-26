@@ -23,7 +23,7 @@ export default function UploadFileModal({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // New state for form fields
-  const [className, setClassName] = useState("Geral");
+  const [classId, setClassId] = useState<string>("");
 
   if (!isOpen) return null;
 
@@ -64,12 +64,15 @@ export default function UploadFileModal({
 
     // Simulate upload delay
     setTimeout(() => {
+      const selectedClass = classes.find((c) => c.id === classId) || null;
       const newFile = {
         name: selectedFile.name,
         type: getFileType(selectedFile.name),
         size: formatBytes(selectedFile.size),
+        size_bytes: selectedFile.size,
         date: new Date().toLocaleDateString("pt-BR"),
-        class: className || "Geral", // Use entered class or default to Geral
+        class: selectedClass?.name || "Geral",
+        class_id: selectedClass?.id || null,
         color: "#1967d2", // Default color
         school_profile_id: activeProfile?.id,
       };
@@ -77,7 +80,7 @@ export default function UploadFileModal({
       onUpload(newFile);
       setUploading(false);
       setSelectedFile(null);
-      setClassName("");
+      setClassId("");
       onClose();
     }, 1500);
   };
@@ -177,14 +180,14 @@ export default function UploadFileModal({
               Turma
             </label>
             <select
-              value={className}
-              onChange={(e) => setClassName(e.target.value)}
+              value={classId}
+              onChange={(e) => setClassId(e.target.value)}
               className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-(--primary-color) bg-(--input-bg) text-(--text-primary) transition cursor-pointer"
               style={{ borderColor: "var(--border-color)" }}
             >
-              <option value="Geral">Geral (Todas as turmas)</option>
+              <option value="">Geral (Todas as turmas)</option>
               {classes.map((c) => (
-                <option key={c.id} value={c.name}>
+                <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}

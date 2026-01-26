@@ -1,4 +1,4 @@
-from typing import Any, List
+from typing import Any, List, Optional
 from uuid import UUID
 
 from app.api.deps import get_current_user, get_material_service
@@ -13,13 +13,16 @@ router = APIRouter()
 async def read_materials(
     skip: int = 0,
     limit: int = 100,
+    school_profile_id: Optional[UUID] = None,
     current_user: UserPublic = Depends(get_current_user),
     service: MaterialsService = Depends(get_material_service),
 ) -> Any:
     """
     Retrieve materials.
     """
-    return await service.repository.get_all_owned(current_user.id, skip=skip, limit=limit)
+    return await service.repository.get_all_owned(
+        current_user.id, skip=skip, limit=limit, school_profile_id=school_profile_id
+    )
 
 
 @router.post("/", response_model=Material, status_code=status.HTTP_201_CREATED)

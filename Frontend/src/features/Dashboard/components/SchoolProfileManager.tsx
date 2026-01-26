@@ -29,15 +29,17 @@ const COLORS = [
 interface SchoolProfileManagerProps {
   isOpen: boolean;
   onClose: () => void;
+  initialView?: "list" | "form";
 }
 
 export default function SchoolProfileManager({
   isOpen,
   onClose,
+  initialView = "list",
 }: SchoolProfileManagerProps) {
   const { profiles, addProfile, editProfile, removeProfile, refreshProfiles } =
     useSchoolProfile();
-  const [view, setView] = useState<"list" | "form">("list");
+  const [view, setView] = useState<"list" | "form">(initialView);
   const [editingProfile, setEditingProfile] =
     useState<SchoolProfileData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -68,6 +70,20 @@ export default function SchoolProfileManager({
       });
     }
   }, [editingProfile]);
+
+  useEffect(() => {
+    if (initialView === "form") {
+      setEditingProfile(null);
+      setView("form");
+    }
+  }, [initialView]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setView("list");
+      setEditingProfile(null);
+    }
+  }, [isOpen]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
