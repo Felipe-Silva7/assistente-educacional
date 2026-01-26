@@ -472,6 +472,9 @@ class DashboardStats(BaseModel):
     classes: int
     activities: int
     completion_rate: int
+    total_enrollments: int
+    total_submissions: int
+    expected_submissions: int
 
 class RecentActivity(BaseModel):
     id: UUID

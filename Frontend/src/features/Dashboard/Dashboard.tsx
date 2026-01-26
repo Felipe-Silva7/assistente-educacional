@@ -115,7 +115,13 @@ export default function Dashboard({
     students: overview?.stats.students ?? 0,
     classes: overview?.stats.classes ?? 0,
     activities: overview?.stats.activities ?? 0,
-    completionRatePct: overview?.stats.completion_rate ?? 0,
+    completionRatePct:
+      overview?.stats.expected_submissions && overview.stats.expected_submissions > 0
+        ? Math.round(
+            ((overview.stats.total_submissions || 0) / overview.stats.expected_submissions) *
+              100,
+          )
+        : overview?.stats.completion_rate ?? 0,
   };
 
   const recentClasses = overview?.top_classes.map((c) => ({
@@ -490,8 +496,11 @@ export default function Dashboard({
                     className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color) hover:shadow-md transition"
                   >
                     <div className="flex items-start justify-between mb-4">
-                      <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-(--bg-accent)">
-                        <stat.icon className="w-6 h-6 text-(--primary-color)" />
+                      <div
+                        className="w-12 h-12 rounded-lg flex items-center justify-center"
+                        style={{ backgroundColor: stat.bgColor }}
+                      >
+                        <stat.icon className="w-6 h-6" style={{ color: stat.color }} />
                       </div>
                     </div>
                     <p className="text-sm mb-1 text-(--text-tertiary)">

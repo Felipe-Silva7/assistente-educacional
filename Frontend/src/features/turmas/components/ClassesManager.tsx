@@ -38,11 +38,13 @@ const COLORS = [
 interface ClassesManagerProps {
   onClassClick?: (className: string) => void;
   onRefresh?: () => void;
+  classes?: any[]; // Added to match Dashboard usage
 }
 
 export default function ClassesManager({
   onClassClick,
   onRefresh,
+  classes: initialClasses, // Renamed to avoid confusion with internal state
 }: ClassesManagerProps) {
   const { token } = useAuth();
   const { activeProfile } = useSchoolProfile();

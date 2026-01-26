@@ -348,6 +348,20 @@ class ActivityGradesRepository(
         
         return result
 
+    async def count_submissions(self, user_id: UUID, school_profile_id: Optional[UUID] = None) -> int:
+        """
+        Count total number of submissions (grades with status 'submitted' or 'graded').
+        """
+        def _run():
+            q = self.client.table(self.table_name).select("*", count="exact", head=True).eq("user_id", str(user_id))
+            if school_profile_id:
+                q = q.eq("school_profile_id", str(school_profile_id))
+            q = q.in_("status", ["submitted", "graded"])
+            return q.execute()
+
+        resp = await to_thread.run_sync(_run)
+        return resp.count or 0
+
 
 
 class SupabaseDisciplineRepository(
