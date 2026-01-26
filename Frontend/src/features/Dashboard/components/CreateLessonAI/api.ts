@@ -2,7 +2,7 @@
  * Funções de API do componente CreateLessonAI
  */
 
-import { LESSON_API_URL } from "./constants";
+import { generateLesson as apiGenerateLesson } from "../../../../lib/api";
 import {
   validateAPIResponse,
   mapErrorToUserMessage,
@@ -38,21 +38,7 @@ export async function generateLesson(
 
     console.log("📤 Enviando requisição:", payload);
 
-    const response = await fetch(LESSON_API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      const errorData = await response
-        .json()
-        .catch(() => ({ detail: "Erro desconhecido" }));
-      throw new Error(errorData.detail || `Erro HTTP ${response.status}`);
-    }
-
-    onLoadingMessage("Processando resposta da IA...");
-    const result = await response.json();
+    const result = await apiGenerateLesson(payload);
 
     console.log("✅ Resposta recebida:", result);
 

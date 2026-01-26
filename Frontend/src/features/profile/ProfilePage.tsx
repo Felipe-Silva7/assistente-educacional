@@ -22,14 +22,14 @@ interface ProfilePageProps {
 
 export default function ProfilePage({ onBackClick }: ProfilePageProps) {
   const { user, token, updateProfile } = useAuth();
-  const { activeProfile } = useSchoolProfile();
+  const { activeProfile, editProfile } = useSchoolProfile();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || "",
     email: user?.email || "",
-    school: user?.school || "",
+    school: activeProfile?.institution || user?.school || "",
     phone: user?.phone || "",
-    city: user?.city || "",
+    city: activeProfile?.city || user?.city || "",
     avatarUrl: user?.avatarUrl || "",
   });
   const [metrics, setMetrics] = useState({
@@ -38,6 +38,21 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
     activities: 0,
     loading: false,
   });
+
+  // Sincroniza o formulário quando o perfil ativo ou usuário muda
+  useEffect(() => {
+    if (!isEditing) {
+      setFormData((prev) => ({
+        ...prev,
+        name: user?.name || "",
+        email: user?.email || "",
+        school: activeProfile?.institution || user?.school || "",
+        phone: user?.phone || "",
+        city: activeProfile?.city || user?.city || "",
+        avatarUrl: user?.avatarUrl || "",
+      }));
+    }
+  }, [user, activeProfile, isEditing]);
 
   useEffect(() => {
     if (!token) return;
@@ -72,23 +87,39 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
   }, [token, activeProfile?.id]);
 
   const handleSave = async () => {
-    await updateProfile({
-      name: formData.name.trim() || undefined,
-      school: formData.school.trim() || undefined,
-      phone: formData.phone.trim() || undefined,
-      city: formData.city.trim() || undefined,
-      avatarUrl: formData.avatarUrl.trim() || undefined,
-    });
-    setIsEditing(false);
+    try {
+      // 1. Atualiza dados pessoais do usuário
+      await updateProfile({
+        name: formData.name.trim() || undefined,
+        phone: formData.phone.trim() || undefined,
+        avatarUrl: formData.avatarUrl.trim() || undefined,
+        // Mantém compatibilidade com fallback se não tiver activeProfile
+        school: !activeProfile ? formData.school.trim() || undefined : undefined,
+        city: !activeProfile ? formData.city.trim() || undefined : undefined,
+      });
+
+      // 2. Atualiza dados da escola no perfil ativo
+      if (activeProfile) {
+        await editProfile(activeProfile.id, {
+          institution: formData.school.trim() || undefined,
+          city: formData.city.trim() || undefined,
+        });
+      }
+
+      setIsEditing(false);
+    } catch (error) {
+      console.error("Erro ao salvar perfil:", error);
+      alert("Erro ao salvar alterações. Tente novamente.");
+    }
   };
 
   const handleCancel = () => {
     setFormData({
       name: user?.name || "",
       email: user?.email || "",
-      school: user?.school || "",
+      school: activeProfile?.institution || user?.school || "",
       phone: user?.phone || "",
-      city: user?.city || "",
+      city: activeProfile?.city || user?.city || "",
       avatarUrl: user?.avatarUrl || "",
     });
     setIsEditing(false);

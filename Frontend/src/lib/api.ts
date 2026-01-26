@@ -524,7 +524,7 @@ export async function deleteSchoolProfile(id: string, token: string): Promise<bo
 
 export async function generateLesson(payload: unknown): Promise<any> {
   return request<any>(
-    "/generate-lesson",
+    `${API_V1_PREFIX}/generate-lesson`,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -536,7 +536,7 @@ export async function generateLesson(payload: unknown): Promise<any> {
 
 export async function generateSlides(payload: unknown): Promise<any> {
   return request<any>(
-    "/generate-slides",
+    `${API_V1_PREFIX}/generate-slides`,
     {
       method: "POST",
       headers: { "content-type": "application/json" },

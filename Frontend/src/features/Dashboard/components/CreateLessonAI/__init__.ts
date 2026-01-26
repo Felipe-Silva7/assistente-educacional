@@ -46,7 +46,6 @@ export { generateLesson } from "./api";
 
 // Constants
 export {
-  LESSON_API_URL,
   DEFAULT_FORM_DATA,
   LESSON_TYPE_OPTIONS,
   DIFFICULTY_OPTIONS,

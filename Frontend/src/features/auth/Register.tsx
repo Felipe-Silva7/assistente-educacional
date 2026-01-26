@@ -9,9 +9,25 @@ import {
   Building,
   MapPin,
   Palette,
+  CheckCircle2,
 } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 import { useSchoolProfile } from "../../app/SchoolProfileContext";
+
+const COLORS = [
+  "#1967d2",
+  "#d93025",
+  "#188038",
+  "#f9ab00",
+  "#e91e63",
+  "#9c27b0",
+  "#673ab7",
+  "#3f51b5",
+  "#009688",
+  "#795548",
+  "#607d8b",
+  "#202124",
+];
 
 interface FormErrors {
   name?: string;
@@ -193,16 +209,17 @@ export default function RegisterPage({
               <div className="w-16 h-16 rounded-lg flex items-center justify-center">
                 <User className="w-12 h-12 text-white" />
               </div>
+            </div>
 
-              {/* School Customization Fields */}
-              <div className="space-y-3">
+            {/* School Customization Fields */}
+            <div className="w-full max-w-xs space-y-3 mb-8">
                 <div>
                   <label
                     htmlFor="institution"
                     className="block text-xs font-medium mb-1.5"
                     style={{ color: "var(--text-primary)" }}
                   >
-                    Instituição (Opcional)
+                    Nível de Ensino (Opcional)
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -262,35 +279,32 @@ export default function RegisterPage({
 
                 <div>
                   <label
-                    htmlFor="schoolColor"
                     className="block text-xs font-medium mb-1.5"
                     style={{ color: "var(--text-primary)" }}
                   >
                     Cor de Identificação
                   </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Palette
-                        className="h-4 w-4"
-                        style={{ color: "var(--text-tertiary)" }}
-                      />
-                    </div>
-                    <input
-                      id="schoolColor"
-                      type="color"
-                      value={schoolColor}
-                      onChange={(e) => setSchoolColor(e.target.value)}
-                      disabled={isLoading}
-                      className="block w-full pl-9 pr-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition disabled:opacity-50 h-10"
-                      style={{
-                        borderColor: "var(--border-color)",
-                        color: "var(--text-primary)",
-                        backgroundColor: "var(--input-bg)",
-                      }}
-                    />
+                  <div className="grid grid-cols-6 gap-2">
+                    {COLORS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => setSchoolColor(color)}
+                        className={`h-6 w-6 rounded flex items-center justify-center transition-all ${
+                          schoolColor === color
+                            ? "ring-2 ring-offset-1 ring-(--primary-color) scale-110"
+                            : "hover:scale-105"
+                        }`}
+                        style={{ backgroundColor: color }}
+                        disabled={isLoading}
+                      >
+                        {schoolColor === color && (
+                          <CheckCircle2 className="w-3 h-3 text-white" />
+                        )}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              </div>
             </div>
             <h2
               className="text-xl font-bold mb-2"

@@ -1,85 +1,118 @@
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
-from typing import Optional
-import httpx
+from fastapi import APIRouter, HTTPException, BackgroundTasks
+from app.domain.schemas import GenerateLessonRequest, GenerateSlidesRequest
+from app.rag.CreateLessonAI import CreateLessonAI, LessonRequest
+from app.rag.CreateSlidesAI import CreateSlidesAI, SlidesRequest
 from datetime import datetime
-import asyncio
-import uuid
 
 router = APIRouter()
 
-class LessonRequest(BaseModel):
-    title: str = Field(..., description="Título da aula")
-    subject: str = Field(..., description="Disciplina/Matéria")
-    grade: str = Field(..., description="Série/Turma")
-    topic: str = Field(..., description="Tópico principal")
-    objectives: Optional[str] = Field(None, description="Objetivos")
-    lessonType: str = Field(default="hybrid")
-    duration: str = Field(default="60")
-    difficulty: str = Field(default="intermediate")
-    studentsCount: int = Field(default=30)
-    includeActivities: bool = Field(default=True)
-    includeMaterials: bool = Field(default=True)
-    includeAssessment: bool = Field(default=True)
-    customInstructions: Optional[str] = Field(None)
+# Helper para normalizar respostas N8N
+def _normalize_n8n_response(raw: dict) -> dict:
+    """
+    Produces a stable shape that always includes `plano_aula`
+    and preserves the full raw response for debugging.
+    """
+    if not isinstance(raw, dict):
+        return {"plano_aula": None, "raw": raw}
+
+    data = raw.get("data")
+    plano = None
+
+    # Common shapes returned by N8N
+    if isinstance(data, dict) and "plano_aula" in data:
+        plano = data.get("plano_aula")
+    elif "plano_aula" in raw:
+        plano = raw.get("plano_aula")
+    elif isinstance(data, dict):
+        # Fallback keys sometimes used by different flows
+        plano = data.get("result") or data.get("lesson_plan") or data.get("plano")
+
+    return {"plano_aula": plano, "raw": raw}
+
+
+def _normalize_slides_response(raw: dict) -> dict:
+    """
+    Normaliza a resposta do N8N para sempre incluir 'apresentacao'
+    """
+    if not isinstance(raw, dict):
+        return {"apresentacao": None, "raw": raw}
+
+    data = raw.get("data")
+    apresentacao = None
+
+    # Formatos comuns retornados pelo N8N
+    if isinstance(data, dict) and "apresentacao" in data:
+        apresentacao = data.get("apresentacao")
+    elif "apresentacao" in raw:
+        apresentacao = raw.get("apresentacao")
+    elif isinstance(data, dict):
+        # Fallbacks
+        apresentacao = data.get("result") or data.get("slides") or data.get("presentation")
+
+    return {"apresentacao": apresentacao, "raw": raw}
 
 
 @router.post("/generate-lesson")
-async def generate_lesson(lesson_request: LessonRequest, fast: bool = False):
-    """Gera um plano de aula via N8N"""
-    
-    n8n_webhook_url = "http://localhost:5678/webhook-test/11d239d1-88ab-47d7-af7c-316f4e863405"
-    
-    # NEW: generate a requestId to return immediately in fast mode
-    request_id = str(uuid.uuid4())
-    
-    payload = {
-        "titulo": lesson_request.title,
-        "disciplina": lesson_request.subject,
-        "serie": lesson_request.grade,
-        "tema": lesson_request.topic,
-        "duracao": f"{lesson_request.duration} minutos",
-        "objetivo": lesson_request.objectives or "",
-        "tipo_aula": lesson_request.lessonType,
-        "nivel_dificuldade": lesson_request.difficulty,
-        "quantidade_alunos": lesson_request.studentsCount,
-        "incluir_atividades": lesson_request.includeActivities,
-        "incluir_materiais": lesson_request.includeMaterials,  # fixed attribute name
-        "incluir_avaliacao": lesson_request.includeAssessment,
-        "instrucoes_personalizadas": lesson_request.customInstructions or "",
-        "data_solicitacao": datetime.now().isoformat(),
-        "origem": "fastapi",
-        "timestamp": int(datetime.now().timestamp() * 1000),
-        "request_id": request_id  # NEW: useful to correlate async processing
-    }
-    
-    # NEW: return immediately and process N8N in background (no long UI progress needed)
-    if fast:
-        asyncio.create_task(_post_to_n8n(payload, n8n_webhook_url))
-        return {
-            "success": True,
-            "accepted": True,
-            "requestId": request_id,
-            "metadata": {"timestamp": datetime.now().isoformat()}
-        }
-    
+async def generate_lesson_endpoint(body: GenerateLessonRequest, background_tasks: BackgroundTasks):
+    """
+    Gera um plano de aula usando IA via N8N
+    """
     try:
-        async with httpx.AsyncClient(timeout=120.0) as client:
-            response = await client.post(n8n_webhook_url, json=payload)
-        
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail=response.text)
-        
+        generator = CreateLessonAI()
+        lesson_req = LessonRequest(**body.dict())
+
+        # Geração síncrona para o frontend receber plano_aula
+        result = generator.generate_lesson(lesson_req)
+        normalized = _normalize_n8n_response(result)
+
         return {
             "success": True,
-            "data": response.json(),
-            "metadata": {"timestamp": datetime.now().isoformat()}
+            "data": normalized,
+            "metadata": {"timestamp": datetime.utcnow().isoformat() + "Z"}
         }
-        
+    except TimeoutError as e:
+        raise HTTPException(status_code=504, detail=str(e))
+    except ConnectionError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
-async def _post_to_n8n(payload: dict, url: str):  # NEW: helper to post in background
-    async with httpx.AsyncClient(timeout=120.0) as client:
-        await client.post(url, json=payload)
+@router.post("/generate-slides")
+async def generate_slides_endpoint(body: GenerateSlidesRequest, background_tasks: BackgroundTasks):
+    """
+    Gera apresentação de slides usando IA via N8N
+    """
+    try:
+        generator = CreateSlidesAI()
+        slides_req = SlidesRequest(**body.dict())
+
+        # Geração síncrona para o frontend receber apresentacao
+        result = generator.generate_slides(slides_req)
+        normalized = _normalize_slides_response(result)
+
+        # Validação básica
+        if not normalized.get("apresentacao"):
+            raise HTTPException(
+                status_code=500,
+                detail="N8N não retornou estrutura de apresentação válida"
+            )
+
+        return {
+            "success": True,
+            "data": normalized,
+            "metadata": {
+                "timestamp": datetime.utcnow().isoformat() + "Z",
+                "slide_count": len(normalized["apresentacao"].get("slides", [])),
+                "style": body.slide_style,
+                "color_scheme": body.color_scheme
+            }
+        }
+    except TimeoutError as e:
+        raise HTTPException(status_code=504, detail=f"Timeout ao gerar slides: {str(e)}")
+    except ConnectionError as e:
+        raise HTTPException(status_code=503, detail=f"Erro de conexão com N8N: {str(e)}")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro interno: {str(e)}")
