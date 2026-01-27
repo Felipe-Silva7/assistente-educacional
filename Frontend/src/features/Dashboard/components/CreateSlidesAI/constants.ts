@@ -1,17 +1,4 @@
-/**
- * Constantes para CreateSlidesAI
- */
-
-import {
-  Palette,
-  Layout,
-  Image,
-  Type,
-  Film,
-  Sparkles,
-  Book,
-  Zap,
-} from "lucide-react";
+import { Layout, Type, Sparkles, Book, Zap } from "lucide-react";
 
 export const AUDIENCE_OPTIONS = [
   "Estudantes",

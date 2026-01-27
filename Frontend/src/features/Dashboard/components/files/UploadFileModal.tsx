@@ -22,7 +22,6 @@ export default function UploadFileModal({
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // New state for form fields
   const [classId, setClassId] = useState<string>("");
 
   if (!isOpen) return null;
@@ -62,7 +61,6 @@ export default function UploadFileModal({
 
     setUploading(true);
 
-    // Simulate upload delay
     setTimeout(() => {
       const selectedClass = classes.find((c) => c.id === classId) || null;
       const newFile = {

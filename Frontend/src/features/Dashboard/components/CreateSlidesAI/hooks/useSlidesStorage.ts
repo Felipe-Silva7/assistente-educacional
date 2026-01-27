@@ -1,9 +1,5 @@
-/**
- * Hook para gerenciar armazenamento de apresentações salvas
- */
-
 import { useState, useCallback, useEffect } from "react";
-import { GeneratedSlides } from "../types";
+import type { GeneratedSlides } from "../types";
 import {
   loadPresentationsFromStorage,
   savePresentationToStorage,

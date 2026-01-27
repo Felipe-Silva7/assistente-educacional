@@ -1,9 +1,4 @@
-/**
- * Componente ResultStep - Exibe resultado da geração
- */
-
-import React from "react";
-import { GeneratedLesson } from "../types";
+import type { GeneratedLesson } from "../types";
 import { LessonHeader } from "../result/LessonHeader";
 import { BNCCSection } from "../result/BNCCSection";
 import { ObjectivesSection } from "../result/ObjectivesSection";

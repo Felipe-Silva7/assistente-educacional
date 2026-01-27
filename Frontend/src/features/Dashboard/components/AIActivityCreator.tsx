@@ -38,8 +38,6 @@ export default function AIActivityCreator({
     description: "",
   });
 
-  // Effect to apply initialData
-  // Effect to apply initialData
   useEffect(() => {
     if (initialData) {
       setFormData((prev) => ({ ...prev, ...initialData }));
@@ -57,7 +55,6 @@ export default function AIActivityCreator({
     if (!formData.class) return;
 
     setLoading(true);
-    // Simulating AI generation
     setTimeout(() => {
       setFormData((prev) => ({
         ...prev,
@@ -80,7 +77,6 @@ export default function AIActivityCreator({
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
       <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden border border-(--border-color) animate-in fade-in zoom-in duration-200">
-        {/* Header */}
         <div className="px-6 py-4 border-b border-(--border-color) flex justify-between items-center bg-(--bg-secondary) shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-(--bg-accent) flex items-center justify-center">
@@ -103,7 +99,6 @@ export default function AIActivityCreator({
           </button>
         </div>
 
-        {/* Content */}
         <div className="p-6 overflow-y-auto flex-1">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="col-span-1">
@@ -200,14 +195,7 @@ export default function AIActivityCreator({
           </div>
         </div>
 
-        {/* Footer */}
         <div className="px-6 py-4 bg-(--bg-secondary) border-t border-(--border-color) flex justify-end gap-3 shrink-0">
-          <button
-            onClick={onClose}
-            className="px-6 py-2 text-(--text-secondary) font-bold hover:bg-(--bg-accent) rounded-lg transition"
-          >
-            Cancelar
-          </button>
           <button
             onClick={handleSave}
             disabled={!formData.title || !formData.class || !formData.dueDate}

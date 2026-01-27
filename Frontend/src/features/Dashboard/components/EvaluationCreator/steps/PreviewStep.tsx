@@ -1,4 +1,4 @@
-import {
+import type {
   FormData,
   GeneratedContent,
   UserData,

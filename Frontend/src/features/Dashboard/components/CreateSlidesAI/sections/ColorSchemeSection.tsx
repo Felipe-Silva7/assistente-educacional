@@ -1,14 +1,10 @@
-/**
- * Componente ColorSchemeSection - Seleção de esquema de cores
- */
-
 import React from "react";
-import { FormData } from "../types";
-import { ColorSchemeOption } from "../SlideTemplates";
+import type { FormData } from "../types";
+import type { ColorSchemeOption } from "../SlideTemplates";
 
 interface ColorSchemeSectionProps {
   formData: FormData;
-  onFormChange: (field: string, value: any) => void;
+  onFormChange: (field: keyof FormData, value: any) => void;
   colorSchemeOptions: ColorSchemeOption[];
 }
 

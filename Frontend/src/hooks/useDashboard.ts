@@ -10,13 +10,10 @@ export function useDashboardOverview(token: string | null, schoolProfileId?: str
         queryKey: queryKeys.dashboard.overview(schoolProfileId),
         queryFn: () => getDashboardOverview(token!, schoolProfileId),
         enabled: !!token,
-        staleTime: 5 * 60 * 1000, // 5 minutes
+        staleTime: 5 * 60 * 1000, 
     });
 }
 
-/**
- * Hook for invalidating dashboard cache after mutations
- */
 export function useInvalidateDashboard() {
     const queryClient = useQueryClient();
 

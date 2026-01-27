@@ -202,7 +202,7 @@ export default function Dashboard({
         console.error(e);
       }
     }
-  }, [activeTab]); // Refresh when switching tabs to stay in sync
+  }, [activeTab]); // Intentionally refresh on tab change to keep data in sync
 
   const subjects = Array.from(
     new Set([
@@ -281,9 +281,10 @@ export default function Dashboard({
 
     if (title.includes("slides")) {
       setInitialSuggestionData({
-        title: suggestion.title, // Use title as presentation title
+        title: suggestion.title, 
         topic: topic,
-        subject: "", // Could try to infer from description but keep empty for now
+        // Subject intentionally left empty. Inference from description is unreliable here.
+        subject: "", 
       });
       setShowCreateSlides(true);
     } else if (title.includes("plano de aula")) {
@@ -311,11 +312,9 @@ export default function Dashboard({
 
   return (
     <div className="min-h-screen bg-(--bg-secondary)">
-      {/* Header */}
       <header className="bg-(--header-bg) shadow-sm border-b border-(--border-color) sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            {/* Logo */}
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <img
                 src={LogoCleanRebg}
@@ -333,7 +332,6 @@ export default function Dashboard({
               </div>
             </div>
 
-            {/* Right Section */}
             <div className="flex items-center gap-1 sm:gap-4 shrink-0">
               <div className="hidden sm:block">
                 <SchoolProfileSwitcher
@@ -371,9 +369,7 @@ export default function Dashboard({
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Welcome Section */}
         <div className="mb-8">
           <h2 className="text-3xl font-bold mb-2 text-(--text-primary)">
             Olá, {user?.name || "Professor"}!
@@ -383,7 +379,6 @@ export default function Dashboard({
           </p>
         </div>
 
-        {/* Tabs Navigation */}
         <div className="mb-8 border-b border-(--border-color)">
           <div className="flex gap-6 overflow-x-auto">
             <button
@@ -535,10 +530,8 @@ export default function Dashboard({
           </div>
         </div>
 
-        {/* Overview Tab Content */}
         <div style={{ display: activeTab === "overview" ? "block" : "none" }}>
           <>
-            {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               {overviewLoading ? (
                 <>
@@ -576,7 +569,6 @@ export default function Dashboard({
             </div>
 
             <div className="grid lg:grid-cols-3 gap-6 mb-8">
-              {/* AI Suggestions */}
               <div className="lg:col-span-1">
                 <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
                   <div className="flex items-center gap-2 mb-4">
@@ -614,7 +606,6 @@ export default function Dashboard({
                 </div>
               </div>
 
-              {/* Recent Activities */}
               <div className="lg:col-span-2">
                 <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
                   <div className="flex items-center justify-between mb-4">
@@ -702,7 +693,6 @@ export default function Dashboard({
               </div>
             </div>
 
-            {/* Classes Grid */}
             <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-semibold text-(--text-primary)">
@@ -766,7 +756,6 @@ export default function Dashboard({
               </div>
             </div>
 
-            {/* Quick Actions */}
             <div className="mt-8 grid md:grid-cols-2 lg:grid-cols-5 gap-4">
               <button
                 onClick={() => setShowCreateSlides(true)}
@@ -877,7 +866,6 @@ export default function Dashboard({
           </>
         </div>
 
-        {/* Classes Tab Content */}
         <div style={{ display: activeTab === "classes" ? "block" : "none" }}>
           <ClassesManager
             onClassClick={handleClassClick}
@@ -885,7 +873,6 @@ export default function Dashboard({
           />
         </div>
 
-        {/* Activities Tab Content */}
         <div style={{ display: activeTab === "activities" ? "block" : "none" }}>
           <ActivitiesManager
             initialFilter={selectedClassFilter}
@@ -893,24 +880,20 @@ export default function Dashboard({
           />
         </div>
 
-        {/* Reports Tab Content */}
         <div style={{ display: activeTab === "reports" ? "block" : "none" }}>
           <ReportsManager mode="tab" />
         </div>
 
-        {/* Performance Tab Content */}
         <div
           style={{ display: activeTab === "performance" ? "block" : "none" }}
         >
           <StudentPerformanceManager />
         </div>
 
-        {/* Files Tab Content */}
         <div style={{ display: activeTab === "files" ? "block" : "none" }}>
           <FilesManager />
         </div>
 
-        {/* Subjects Tab Content */}
         <div style={{ display: activeTab === "subjects" ? "block" : "none" }}>
           <SubjectsManager classes={allClasses} />
         </div>

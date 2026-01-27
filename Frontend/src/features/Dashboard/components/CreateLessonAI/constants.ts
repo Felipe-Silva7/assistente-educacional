@@ -1,9 +1,5 @@
-/**
- * Constantes do componente CreateLessonAI
- */
-
 import { FileText, Users, Wand2, Lightbulb, Sparkles } from "lucide-react";
-import { LessonOption, TipoAula, Dificuldade } from "./types";
+import type { LessonOption, TipoAula, Dificuldade } from "./types";
 
 export const DEFAULT_STUDENTS_COUNT = 30;
 export const DEFAULT_DURATION: "60" = "60";

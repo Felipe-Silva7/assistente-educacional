@@ -1,9 +1,5 @@
-/**
- * Hook para gerenciar estado do formulário de slides
- */
-
 import { useState, useCallback } from "react";
-import { FormData, SlidesStep } from "../types";
+import type { FormData, SlidesStep } from "../types";
 
 const INITIAL_FORM_DATA: FormData = {
   title: "",

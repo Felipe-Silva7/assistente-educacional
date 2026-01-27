@@ -8,21 +8,15 @@ import {
 } from '../lib/api';
 import { queryKeys } from '../lib/queryClient';
 
-/**
- * Hook for fetching activities with caching
- */
 export function useActivities(token: string | null, schoolProfileId?: string) {
     return useQuery({
         queryKey: queryKeys.activities.list(schoolProfileId),
         queryFn: () => getActivities(token!, schoolProfileId),
         enabled: !!token,
-        staleTime: 5 * 60 * 1000, // 5 minutes
+        staleTime: 5 * 60 * 1000, 
     });
 }
 
-/**
- * Hook for creating an activity
- */
 export function useCreateActivity(token: string) {
     const queryClient = useQueryClient();
 
@@ -35,9 +29,6 @@ export function useCreateActivity(token: string) {
     });
 }
 
-/**
- * Hook for updating an activity
- */
 export function useUpdateActivity(token: string) {
     const queryClient = useQueryClient();
 
@@ -52,9 +43,6 @@ export function useUpdateActivity(token: string) {
     });
 }
 
-/**
- * Hook for deleting an activity
- */
 export function useDeleteActivity(token: string) {
     const queryClient = useQueryClient();
 

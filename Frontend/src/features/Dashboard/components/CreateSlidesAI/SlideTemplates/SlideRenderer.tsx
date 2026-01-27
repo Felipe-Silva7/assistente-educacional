@@ -1,11 +1,8 @@
-/**
- * Componente SlideRenderer - Renderiza um slide individual
- */
-
 import React from "react";
 import { Layout } from "lucide-react";
-import { Slide, SlideRendererProps } from "../types";
-import { SlideTemplates, TemplateConfig } from "./index";
+import type { SlideRendererProps } from "../types";
+import { SlideTemplates } from "./index";
+import type { TemplateConfig } from "./index";
 
 export const SlideRenderer: React.FC<SlideRendererProps> = ({
   slide,

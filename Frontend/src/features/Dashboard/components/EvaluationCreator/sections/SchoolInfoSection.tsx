@@ -1,5 +1,5 @@
 import { School, User, Loader2 } from "lucide-react";
-import type { UserData, FormData } from "../types";
+import type { UserData } from "../types";
 
 interface SchoolInfoSectionProps {
   isDark: boolean;

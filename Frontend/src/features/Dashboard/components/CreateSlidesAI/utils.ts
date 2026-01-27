@@ -1,8 +1,4 @@
-/**
- * Funções utilitárias para CreateSlidesAI
- */
-
-import { ColorScheme } from "./types";
+import type { ColorScheme } from "./types";
 import { COLOR_VALUES, BG_COLOR_VALUES } from "./constants";
 
 export function getSlideColor(colorScheme: ColorScheme): string {

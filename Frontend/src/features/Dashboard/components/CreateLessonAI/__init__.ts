@@ -1,12 +1,5 @@
-/**
- * Arquivo de exportação central para o módulo CreateLessonAI
- * Facilita importações em toda a aplicação
- */
-
-// Main component
 export { CreateLessonAI as default, CreateLessonAI } from "./index";
 
-// Types & Interfaces
 export type {
   FormData,
   GeneratedLesson,
@@ -23,10 +16,8 @@ export type {
   LessonOption,
 } from "./types";
 
-// Hooks
 export { useLessonForm } from "./hooks/useLessonForm";
 
-// Utils
 export {
   validateFormData,
   mapErrorToUserMessage,
@@ -41,10 +32,8 @@ export {
   transformN8NResponse,
 } from "./utils";
 
-// API
 export { generateLesson } from "./api";
 
-// Constants
 export {
   LESSON_TYPE_OPTIONS,
   DIFFICULTY_OPTIONS,

@@ -1,10 +1,6 @@
-/**
- * Componente SavedStep - Visualização de apresentações salvas
- */
-
 import React from "react";
 import { FolderOpen, Trash2 } from "lucide-react";
-import { GeneratedSlides } from "../types";
+import type { GeneratedSlides } from "../types";
 
 interface SavedStepProps {
   savedPresentations: GeneratedSlides[];

@@ -1,10 +1,6 @@
-/**
- * Componente TipsSection - Dicas de apresentação
- */
-
 import React from "react";
 import { Lightbulb } from "lucide-react";
-import { GeneratedSlides, ColorScheme } from "../types";
+import type { GeneratedSlides, ColorScheme } from "../types";
 import { getSlideColor, getSlideBgColor } from "../utils";
 
 interface TipsSectionProps {

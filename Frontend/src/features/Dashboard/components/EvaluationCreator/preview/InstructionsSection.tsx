@@ -1,4 +1,4 @@
-import type { AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import type { GeneratedContent } from "../types";
 
 interface InstructionsSectionProps {

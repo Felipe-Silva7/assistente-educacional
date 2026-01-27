@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import { useCallback } from "react";
 import { ModalLayout } from "../common/ModalLayout";
 import { Sparkles, X } from "lucide-react";
 
@@ -8,16 +8,10 @@ import { MESSAGES } from "./constants";
 import { pdf } from "@react-pdf/renderer";
 import LessonPDF from "./LessonPDF";
 
-// Steps
 import { FormStep, LoadingStep, ErrorStep, ResultStep } from "./steps/__init__";
 
-// Types
 import type { CreateLessonAIProps } from "./types";
 
-/**
- * Componente principal para criar planos de aula com IA
- * Gerencia fluxo: Formulário → Carregamento → Resultado/Erro
- */
 export function CreateLessonAI({
   isOpen,
   onClose,
@@ -39,9 +33,6 @@ export function CreateLessonAI({
     resetForm,
   } = useLessonForm();
 
-  /**
-   * Gerencia mudanças de formulário
-   */
   const handleFormChange = useCallback(
     (field: keyof typeof formData, value: any) => {
       handleChange(field, value);
@@ -49,9 +40,6 @@ export function CreateLessonAI({
     [handleChange],
   );
 
-  /**
-   * Inicia o processo de geração de aula
-   */
   const handleGenerateLesson = useCallback(async () => {
     try {
       setStep("loading");
@@ -79,24 +67,15 @@ export function CreateLessonAI({
     onLessonGenerated,
   ]);
 
-  /**
-   * Retorna ao formulário
-   */
   const handleBackToForm = useCallback(() => {
     setStep("form");
     setError("");
   }, [setStep, setError]);
 
-  /**
-   * Tenta novamente após erro
-   */
   const handleRetry = useCallback(() => {
     handleBackToForm();
   }, [handleBackToForm]);
 
-  /**
-   * Salva a aula gerada
-   */
   const handleSaveLesson = useCallback(() => {
     if (generatedLesson) {
       onLessonGenerated?.(generatedLesson);
@@ -104,9 +83,6 @@ export function CreateLessonAI({
     }
   }, [generatedLesson, onLessonGenerated, onClose]);
 
-  /**
-   * Copia o conteúdo para a área de transferência
-   */
   const handleCopyLesson = useCallback(() => {
     if (generatedLesson) {
       const content = `
@@ -138,9 +114,6 @@ ${Object.values(generatedLesson.lessonPlan || {})
     }
   }, [generatedLesson]);
 
-  /**
-   * Baixa a aula como PDF
-   */
   const handleDownloadLesson = useCallback(async () => {
     if (generatedLesson) {
       try {
@@ -162,9 +135,6 @@ ${Object.values(generatedLesson.lessonPlan || {})
     }
   }, [generatedLesson]);
 
-  /**
-   * Regenera a aula
-   */
   const handleRegenerateLesson = useCallback(() => {
     handleGenerateLesson();
   }, [handleGenerateLesson]);
@@ -210,16 +180,6 @@ ${Object.values(generatedLesson.lessonPlan || {})
               onRegenerate={handleRegenerateLesson}
             />
           )}
-        </div>
-
-        {/* Footer Actions */}
-        <div className="flex justify-end gap-3 pt-6 border-t border-(--border-color)">
-          <button
-            onClick={onClose}
-            className="px-6 py-2 rounded-lg text-(--text-secondary) font-bold hover:bg-(--bg-accent) transition"
-          >
-            Fechar
-          </button>
         </div>
       </div>
     </ModalLayout>

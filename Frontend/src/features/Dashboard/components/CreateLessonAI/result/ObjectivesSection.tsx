@@ -1,8 +1,3 @@
-/**
- * Componente ObjectivesSection - Exibição dos objetivos de aprendizado (resultado)
- */
-
-import React from "react";
 import type { GeneratedLesson } from "../types";
 import { Target } from "lucide-react";
 

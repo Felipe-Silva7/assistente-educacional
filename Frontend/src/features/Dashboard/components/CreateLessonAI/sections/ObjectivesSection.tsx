@@ -1,7 +1,3 @@
-/**
- * Componente ObjectivesSection - Seção de objetivos de aprendizado
- */
-
 import type { FormData } from "../types";
 
 interface ObjectivesSectionProps {

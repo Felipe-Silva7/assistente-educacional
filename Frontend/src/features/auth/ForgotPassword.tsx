@@ -57,10 +57,8 @@ export default function ForgotPasswordPage({
 
   const handleBackClick = () => {
     if (emailSent) {
-      // Se está na tela de sucesso, volta para o formulário
       setEmailSent(false);
     } else if (onLoginClick) {
-      // Se está no formulário, volta para o login
       onLoginClick();
     }
   };

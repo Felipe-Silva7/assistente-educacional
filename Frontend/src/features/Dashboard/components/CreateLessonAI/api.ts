@@ -1,7 +1,3 @@
-/**
- * Funções de API do componente CreateLessonAI
- */
-
 import { generateLesson as apiGenerateLesson } from "../../../../lib/api";
 import {
   validateAPIResponse,
@@ -10,9 +6,6 @@ import {
 } from "./utils";
 import type { FormData, GeneratedLesson } from "./types";
 
-/**
- * Gera um plano de aula chamando a API
- */
 export async function generateLesson(
   formData: FormData,
   onLoadingMessage: (msg: string) => void,
