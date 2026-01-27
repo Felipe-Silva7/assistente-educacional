@@ -1,4 +1,4 @@
-import { generateProvaHTML } from "./PDFGenerator";
+import { generateProvaHTML, normalizeN8nResponse } from "./PDFGenerator";
 import type { FormData, GeneratedContent } from "../types";
 
 export const downloadProvaAsPDF = (
@@ -6,7 +6,9 @@ export const downloadProvaAsPDF = (
   generatedContent: GeneratedContent,
   userData: any,
 ) => {
-  const html = generateProvaHTML(formData, generatedContent, userData);
+  // Normaliza resposta do N8N para formato esperado
+  const normalized = normalizeN8nResponse(generatedContent);
+  const html = generateProvaHTML(formData, normalized, userData);
   const printWindow = window.open("", "", "width=900,height=700");
 
   if (!printWindow) {

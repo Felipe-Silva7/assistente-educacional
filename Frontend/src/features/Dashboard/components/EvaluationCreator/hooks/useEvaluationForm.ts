@@ -8,7 +8,7 @@ export const useEvaluationForm = (initialData?: Partial<FormData>) => {
     ...initialData,
   });
 
-  const updateField = useCallback((field: keyof FormData, value: string) => {
+  const updateField = useCallback((field: keyof FormData, value: any) => {
     setFormData((prev) => ({
       ...prev,
       [field]: value,

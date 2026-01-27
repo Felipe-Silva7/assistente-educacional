@@ -28,6 +28,13 @@ export interface FormData {
   dueDate: string;
   professorName: string;
   schoolName: string;
+  additionalInfo?: string;
+  pdfText?: string;
+  numberOfQuestions?: string;
+  difficulty?: "easy" | "medium" | "hard";
+  customPrompt?: string;
+  objetivas?: number;
+  dissertativas?: number;
 }
 
 export interface EvaluationType_Option {
