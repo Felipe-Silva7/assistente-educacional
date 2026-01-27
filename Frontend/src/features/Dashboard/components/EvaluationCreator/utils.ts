@@ -28,6 +28,14 @@ export const buildN8nPayload = (
     tipo_avaliacao: getEvaluationTypeLabel(formData.type, types),
     peso: formData.weight,
     objetivo: `Criar uma ${getEvaluationTypeLabel(formData.type, types)} sobre ${formData.title} para alunos do ${formData.class}`,
+    informacoes_adicionais: formData.additionalInfo || "",
+    conteudo_pdf: formData.pdfText || "",
+    numero_questoes: formData.numberOfQuestions || "5",
+    dificuldade: formData.difficulty || "medium",
+    instrucoes_customizadas: formData.customPrompt || "",
     origem: "evaluation_creator",
+    // Valores do QuestionsDistributionSection
+    objetivas: formData.objetivas || 0,
+    dissertativas: formData.dissertativas || 0,
   };
 };

@@ -6,6 +6,52 @@ import type {
 import { EVALUATION_TYPES } from "../constants";
 import { formatDate } from "../utils";
 
+/**
+ * Normaliza dados do N8N para o formato esperado
+ */
+export const normalizeN8nResponse = (data: any): GeneratedContent => {
+  // Se for um array, pega o primeiro item
+  const item = Array.isArray(data) ? data[0] : data;
+
+  // Se tiver estrutura N8N nova (com plano_aula e avaliacao)
+  if (item?.plano_aula && item?.avaliacao) {
+    const questoesObjetivas = item.avaliacao.questoes_objetivas?.questoes || [];
+    const questoesDissertativas =
+      item.avaliacao.questoes_dissertativas?.questoes || [];
+
+    const result = {
+      orientacoes_professor: item.plano_aula.orientacoes_professor || [],
+      estrutura_avaliacao: {
+        questoes_objetivas: {
+          valor_cada: item.avaliacao.questoes_objetivas?.valor_cada || "0.4",
+          exemplos: questoesObjetivas.map((q: any) => ({
+            numero: q.numero,
+            enunciado: q.texto,
+            alternativas: [
+              `a) ${q.opcoes?.a || "Opção A"}`,
+              `b) ${q.opcoes?.b || "Opção B"}`,
+              `c) ${q.opcoes?.c || "Opção C"}`,
+              `d) ${q.opcoes?.d || "Opção D"}`,
+            ],
+          })),
+        },
+        questoes_dissertativas: {
+          exemplos: questoesDissertativas.map((q: any) => ({
+            numero: q.numero,
+            enunciado: q.texto,
+            valor: q.valor || "2.00",
+          })),
+        },
+      },
+    };
+
+    return result;
+  }
+
+  // Se for estrutura antiga, retorna como está
+  return item;
+};
+
 export const generateProvaHTML = (
   formData: FormData,
   generatedContent: GeneratedContent,

@@ -19,39 +19,19 @@ export const SchoolInfoSection: React.FC<SchoolInfoSectionProps> = ({
   onProfessorNameChange,
 }) => {
   return (
-    <div
-      className={`col-span-full ${
-        isDark ? "bg-blue-900/30 border-blue-800" : "bg-blue-50 border-blue-200"
-      } border rounded-lg p-4`}
-    >
-      <h3
-        className={`font-bold ${
-          isDark ? "text-blue-300" : "text-blue-900"
-        } mb-3 flex items-center gap-2`}
-      >
+    <div className="col-span-full border rounded-lg p-4" style={{ backgroundColor: "rgba(25, 103, 210, 0.1)", borderColor: "var(--primary-color)" }}>
+      <h3 className="font-bold mb-3 flex items-center gap-2" style={{ color: "var(--primary-color)" }}>
         <School className="w-5 h-5" />
         Dados da Instituição
       </h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label
-            className={`block text-sm font-semibold ${
-              isDark ? "text-gray-300" : "text-gray-700"
-            } mb-2`}
-          >
+          <label className="block text-sm font-semibold mb-2" style={{ color: "var(--text-primary)" }}>
             Escola
           </label>
-          <div
-            className={`w-full rounded-lg border ${
-              isDark
-                ? "border-gray-700 bg-gray-700/50 text-gray-200"
-                : "border-gray-300 bg-white text-gray-900"
-            } p-3 flex items-center gap-2`}
-          >
-            <School
-              className={`w-4 h-4 ${isDark ? "text-gray-500" : "text-gray-400"}`}
-            />
-            <span>
+          <div className="w-full rounded-lg border p-3 flex items-center gap-2" style={{ borderColor: "var(--border-color)", backgroundColor: "var(--card-bg)" }}>
+            <School className="w-4 h-4" style={{ color: "var(--text-tertiary)" }} />
+            <span style={{ color: "var(--text-primary)" }}>
               {activeProfile?.name ||
                 activeProfile?.institution ||
                 "Nenhuma escola selecionada"}
@@ -60,21 +40,11 @@ export const SchoolInfoSection: React.FC<SchoolInfoSectionProps> = ({
         </div>
 
         <div>
-          <label
-            className={`block text-sm font-semibold ${
-              isDark ? "text-gray-300" : "text-gray-700"
-            } mb-2`}
-          >
+          <label className="block text-sm font-semibold mb-2" style={{ color: "var(--text-primary)" }}>
             Professor(a)
           </label>
           {loadingUser ? (
-            <div
-              className={`w-full rounded-lg border ${
-                isDark
-                  ? "border-gray-700 bg-gray-700/50 text-gray-400"
-                  : "border-gray-300 bg-gray-100 text-gray-500"
-              } p-3 flex items-center gap-2`}
-            >
+            <div className="w-full rounded-lg border p-3 flex items-center gap-2" style={{ borderColor: "var(--border-color)", backgroundColor: "var(--bg-accent)" }}>
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>Carregando...</span>
             </div>
@@ -84,32 +54,19 @@ export const SchoolInfoSection: React.FC<SchoolInfoSectionProps> = ({
                 type="text"
                 value={professorName}
                 onChange={(e) => onProfessorNameChange(e.target.value)}
-                className={`w-full rounded-lg border ${
-                  isDark
-                    ? "border-gray-700 bg-gray-700/50 text-gray-100 focus:ring-indigo-400"
-                    : "border-gray-300 bg-white text-gray-900 focus:ring-indigo-500"
-                } p-3 focus:ring-2 outline-none pl-10`}
+                className="w-full rounded-lg border p-3 focus:ring-2 outline-none pl-10"
+                style={{ borderColor: "var(--border-color)", backgroundColor: "var(--card-bg)", color: "var(--text-primary)" }}
                 placeholder="Nome do professor"
               />
-              <User
-                className={`absolute left-3 top-3.5 w-4 h-4 ${
-                  isDark ? "text-gray-500" : "text-gray-400"
-                }`}
-              />
+              <User className="absolute left-3 top-3.5 w-4 h-4" style={{ color: "var(--text-tertiary)" }} />
             </div>
           )}
         </div>
       </div>
 
       {userData && (
-        <div
-          className={`mt-3 pt-3 border-t ${
-            isDark ? "border-blue-800" : "border-blue-200"
-          }`}
-        >
-          <p
-            className={`text-xs ${isDark ? "text-blue-300" : "text-blue-700"}`}
-          >
+        <div className="mt-3 pt-3 border-t" style={{ borderColor: "var(--border-color)" }}>
+          <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
             <strong>Usuário:</strong> {userData.email}
             {userData.institution && ` • ${userData.institution}`}
             {userData.city && ` • ${userData.city}`}

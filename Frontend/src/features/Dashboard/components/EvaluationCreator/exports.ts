@@ -47,3 +47,4 @@ export { ClassSection } from "./sections/ClassSection";
 export { EvaluationInfoSection } from "./sections/EvaluationInfoSection";
 export { EvaluationTypeSection } from "./sections/EvaluationTypeSection";
 export { ActionsSection } from "./sections/ActionsSection";
+export { QuestionsDistributionSection } from "./sections/QuestionsDistributionSection";

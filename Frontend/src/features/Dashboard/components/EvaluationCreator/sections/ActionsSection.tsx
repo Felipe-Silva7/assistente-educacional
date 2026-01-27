@@ -20,7 +20,8 @@ export const ActionsSection: React.FC<ActionsSectionProps> = ({
       <button
         onClick={onGenerateClick}
         disabled={isGenerating || !isFormValid}
-        className="w-full py-4 px-6 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold rounded-xl hover:from-purple-700 hover:to-indigo-700 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        className="w-full py-4 px-6 text-white font-bold rounded-xl hover:opacity-90 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        style={{ backgroundColor: "var(--primary-color)" }}
       >
         {isGenerating ? (
           <>
@@ -36,9 +37,8 @@ export const ActionsSection: React.FC<ActionsSectionProps> = ({
       </button>
       {error && (
         <p
-          className={`text-sm mt-3 text-center font-medium ${
-            isDark ? "text-red-400" : "text-red-600"
-          }`}
+          className="text-sm mt-3 text-center font-medium text-red-600"
+          style={{ color: "var(--danger-color, #dc2626)" }}
         >
           {error}
         </p>
