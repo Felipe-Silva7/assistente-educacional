@@ -1,10 +1,6 @@
-/**
- * Componente StructureSection - Estrutura da apresentação
- */
-
 import React from "react";
 import { Layout } from "lucide-react";
-import { GeneratedSlides, ColorScheme } from "../types";
+import type { GeneratedSlides, ColorScheme } from "../types";
 import { getSlideColor } from "../utils";
 
 interface StructureSectionProps {

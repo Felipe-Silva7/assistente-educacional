@@ -3,10 +3,8 @@ import { render, fireEvent, cleanup } from "@testing-library/react";
 import * as matchers from "@testing-library/jest-dom/matchers";
 import Dashboard from "./Dashboard";
 
-// Extend expect with jest-dom matchers
 expect.extend(matchers);
 
-// Mocks
 const mockUser = {
   name: "Rafael",
   email: "rafael@example.com",
@@ -18,7 +16,6 @@ const mockSettingsClick = vi.fn();
 const mockClassesClick = vi.fn();
 const mockActivitiesClick = vi.fn();
 
-// Mock AuthContext
 vi.mock("../../app/AuthContext", () => ({
   useAuth: () => ({
     user: mockUser,
@@ -47,7 +44,6 @@ vi.mock("../../app/SchoolProfileContext", () => ({
   }),
 }));
 
-// Mock Child Components
 vi.mock("../turmas/components/ClassesManager", () => ({
   default: () => <div data-testid="classes-manager">Classes Manager Mock</div>,
 }));
@@ -74,7 +70,6 @@ vi.mock("./components/AIActivityCreator", () => ({
   ),
 }));
 
-// Setup default props
 const defaultProps = {
   onLogout: mockLogout,
   onProfileClick: mockProfileClick,

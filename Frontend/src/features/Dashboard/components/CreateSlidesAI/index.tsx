@@ -7,13 +7,11 @@ import { useSlidesStorage } from "./hooks/useSlidesStorage";
 import { generateSlides } from "./api";
 import { getSlideColor, getSlideBgColor } from "./utils";
 
-// Steps
 import { FormStep } from "./steps/FormStep";
 import { LoadingStep } from "./steps/LoadingStep";
 import { ResultStep } from "./steps/ResultStep";
 import { SavedStep } from "./steps/SavedStep";
 
-// Types
 import type { CreateSlidesAIProps, GeneratedSlides } from "./types";
 
 export default function CreateSlidesAI({
@@ -39,19 +37,16 @@ export default function CreateSlidesAI({
   const [selectedSlide, setSelectedSlide] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(false);
 
-  // Carregar apresentações salvas ao montar
   useEffect(() => {
     loadPresentations();
   }, [loadPresentations]);
 
-  // Aplicar dados iniciais se fornecidos
   useEffect(() => {
     if (initialData) {
       setInitialData(initialData);
     }
   }, [initialData, setInitialData]);
 
-  // Gerar apresentação
   const handleGenerateSlides = useCallback(async () => {
     setStep("loading");
     setIsLoading(true);
@@ -70,7 +65,6 @@ export default function CreateSlidesAI({
     }
   }, [formData, setStep]);
 
-  // Salvar apresentação
   const handleSaveSlides = useCallback(async () => {
     if (!generatedSlides) return;
 
@@ -87,7 +81,6 @@ export default function CreateSlidesAI({
     }
   }, [generatedSlides, savePresentation, onSave]);
 
-  // Carregar apresentação salva
   const handleLoadPresentation = useCallback(
     (pres: GeneratedSlides) => {
       setGeneratedSlides(pres);
@@ -103,7 +96,6 @@ export default function CreateSlidesAI({
     [setStep, updateFormData],
   );
 
-  // Deletar apresentação
   const handleDeletePresentation = useCallback(
     async (id: string) => {
       try {
@@ -118,13 +110,11 @@ export default function CreateSlidesAI({
     [deletePresentation],
   );
 
-  // Download de apresentação
   const handleDownloadSlides = useCallback((format: string) => {
     console.log(`Baixando slides em formato: ${format}`);
     alert(`Download iniciado em formato ${format}`);
   }, []);
 
-  // Regenerar apresentação
   const handleRegenerate = useCallback(() => {
     setStep("form");
     setGeneratedSlides(null);
@@ -147,7 +137,6 @@ export default function CreateSlidesAI({
       }
     >
       <div className="flex flex-col h-full max-h-[calc(90vh-140px)]">
-        {/* Top Actions / Navigation */}
         <div className="px-6 py-2 border-b border-(--border-color) bg-(--bg-secondary) flex justify-end gap-2 shrink-0">
           <button
             onClick={() => setStep("saved")}
@@ -158,7 +147,6 @@ export default function CreateSlidesAI({
           </button>
         </div>
 
-        {/* Main Scrollable Content */}
         <div className="overflow-y-auto flex-1">
           {step === "saved" && (
             <SavedStep
@@ -198,8 +186,7 @@ export default function CreateSlidesAI({
           )}
         </div>
 
-        {/* Standardized Footer */}
-        <div className="p-4 border-t border-(--border-color) flex justify-between items-center bg-(--bg-secondary) shrink-0">
+        <div className="p-4 border-t border-(--border-color) flex items-center bg-(--bg-secondary) shrink-0">
           <div className="flex items-center gap-2">
             <div
               className="w-8 h-8 rounded-lg flex items-center justify-center"
@@ -220,13 +207,6 @@ export default function CreateSlidesAI({
                   : "Sua apresentação está pronta! Revise e faça ajustes."}
             </span>
           </div>
-
-          <button
-            onClick={onClose}
-            className="px-6 py-2 rounded-lg text-(--text-secondary) font-bold hover:bg-(--bg-accent) transition"
-          >
-            Fechar
-          </button>
         </div>
       </div>
     </ModalLayout>

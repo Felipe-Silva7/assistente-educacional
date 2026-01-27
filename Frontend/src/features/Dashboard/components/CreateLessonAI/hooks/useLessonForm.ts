@@ -1,7 +1,3 @@
-/**
- * Custom hook para gerenciar o formulário de criação de aulas
- */
-
 import { useState, useCallback } from "react";
 import type { FormData, LessonStep, GeneratedLesson } from "../types";
 import {

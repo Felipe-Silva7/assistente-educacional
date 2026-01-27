@@ -1,8 +1,3 @@
-/**
- * Componente MaterialsSection - Exibição de materiais necessários
- */
-
-import React from "react";
 import type { GeneratedLesson } from "../types";
 import { Package } from "lucide-react";
 

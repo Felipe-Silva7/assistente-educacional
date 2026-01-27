@@ -1,8 +1,3 @@
-/**
- * Componente LessonPlanSection - Exibição do plano de aula estruturado
- */
-
-import React from "react";
 import type {
   GeneratedLesson,
   LessonPlanSection as LessonPlanSectionType,

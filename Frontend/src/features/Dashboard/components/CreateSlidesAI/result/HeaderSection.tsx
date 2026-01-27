@@ -1,10 +1,6 @@
-/**
- * Componente HeaderSection - Cabeçalho da apresentação gerada
- */
-
 import React from "react";
 import { Palette, Layout, Eye, CheckCircle } from "lucide-react";
-import { GeneratedSlides } from "../types";
+import type { GeneratedSlides } from "../types";
 import { getSlideColor, getSlideBgColor } from "../utils";
 
 interface HeaderSectionProps {

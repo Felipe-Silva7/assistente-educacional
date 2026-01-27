@@ -1,7 +1,3 @@
-/**
- * Componente LessonInfoSection - Seção de informações básicas da aula
- */
-
 import type { FormData } from "../types";
 
 interface LessonInfoSectionProps {

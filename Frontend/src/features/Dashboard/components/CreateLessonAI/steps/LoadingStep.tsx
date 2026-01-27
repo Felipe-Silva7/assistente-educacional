@@ -1,7 +1,3 @@
-/**
- * Componente LoadingStep - Exibe loading durante geração
- */
-
 import { Brain } from "lucide-react";
 import { MESSAGES } from "../constants";
 

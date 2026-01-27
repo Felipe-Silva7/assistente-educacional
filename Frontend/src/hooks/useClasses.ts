@@ -8,9 +8,6 @@ import {
 } from '../lib/api';
 import { queryKeys } from '../lib/queryClient';
 
-/**
- * Hook for fetching classes with caching
- */
 export function useClasses(token: string | null, schoolProfileId?: string) {
     return useQuery({
         queryKey: queryKeys.classes.list(schoolProfileId),
@@ -20,9 +17,6 @@ export function useClasses(token: string | null, schoolProfileId?: string) {
     });
 }
 
-/**
- * Hook for creating a class with optimistic updates
- */
 export function useCreateClass(token: string, schoolProfileId?: string) {
     const queryClient = useQueryClient();
 
@@ -36,9 +30,6 @@ export function useCreateClass(token: string, schoolProfileId?: string) {
     });
 }
 
-/**
- * Hook for updating a class
- */
 export function useUpdateClass(token: string) {
     const queryClient = useQueryClient();
 
@@ -53,9 +44,7 @@ export function useUpdateClass(token: string) {
     });
 }
 
-/**
- * Hook for deleting a class with optimistic updates
- */
+
 export function useDeleteClass(token: string) {
     const queryClient = useQueryClient();
 
@@ -83,7 +72,6 @@ export function useDeleteClass(token: string) {
                 queryClient.setQueryData(queryKeys.classes.lists(), context.previousClasses);
             }
         },
-        // Always refetch after error or success
         onSettled: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.classes.lists() });
             queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });

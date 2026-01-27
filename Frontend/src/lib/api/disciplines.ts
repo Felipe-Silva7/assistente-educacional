@@ -24,7 +24,6 @@ export async function getDisciplinesByClass(
   token: string,
   classId: string,
 ): Promise<Discipline[]> {
-  // Busca disciplinas vinculadas a uma turma específica
   return request<Discipline[]>(
     `${API_V1_PREFIX}/classes/${classId}/disciplines`,
     { method: "GET" },

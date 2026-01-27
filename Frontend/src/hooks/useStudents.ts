@@ -15,13 +15,10 @@ export function useStudents(token: string | null, schoolProfileId?: string) {
         queryKey: queryKeys.students.list(schoolProfileId),
         queryFn: () => getStudents(token!, schoolProfileId),
         enabled: !!token,
-        staleTime: 2 * 60 * 1000, // 2 minutes
+        staleTime: 2 * 60 * 1000,
     });
 }
 
-/**
- * Hook for creating a student
- */
 export function useCreateStudent(token: string) {
     const queryClient = useQueryClient();
 
@@ -35,9 +32,6 @@ export function useCreateStudent(token: string) {
     });
 }
 
-/**
- * Hook for deleting a student
- */
 export function useDeleteStudent(token: string) {
     const queryClient = useQueryClient();
 

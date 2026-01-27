@@ -8,7 +8,7 @@ export function useGrades(token: string | null, activityId?: string, studentId?:
         queryKey: ['grades', activityId, studentId],
         queryFn: () => getGrades(token!, activityId, studentId),
         enabled: !!token,
-        staleTime: 5 * 60 * 1000, // 5 minutes
+        staleTime: 5 * 60 * 1000, 
     });
 }
 

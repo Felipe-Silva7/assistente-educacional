@@ -14,7 +14,7 @@ export function useEnrollments(token: string | null, schoolProfileId?: string) {
         queryKey: queryKeys.enrollments.list(schoolProfileId),
         queryFn: () => getEnrollments(token!, schoolProfileId),
         enabled: !!token,
-        staleTime: 2 * 60 * 1000, // 2 minutes
+        staleTime: 2 * 60 * 1000, 
     });
 }
 

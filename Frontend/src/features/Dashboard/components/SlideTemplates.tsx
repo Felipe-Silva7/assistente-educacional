@@ -1,4 +1,5 @@
-// Tipos para os templates de slides
+import React from "react";
+
 export type SlideStyle = "modern" | "minimal" | "colorful" | "professional" | "gradient";
 
 export interface TemplateConfig {
@@ -10,7 +11,6 @@ export interface TemplateConfig {
   renderDecorations: (primaryColor: string) => React.ReactNode;
 }
 
-// Opções de estilo de slides
 export const SLIDE_STYLE_OPTIONS: { value: SlideStyle; label: string }[] = [
   { value: "modern", label: "Moderno" },
   { value: "minimal", label: "Minimalista" },
@@ -19,7 +19,6 @@ export const SLIDE_STYLE_OPTIONS: { value: SlideStyle; label: string }[] = [
   { value: "gradient", label: "Gradiente" },
 ];
 
-// Opções de esquema de cores
 export const COLOR_SCHEME_OPTIONS: { value: string; label: string; colors: string[] }[] = [
   { value: "blue", label: "Azul", colors: ["#1967d2", "#4285f4"] },
   { value: "red", label: "Vermelho", colors: ["#d93025", "#ea4335"] },
@@ -28,7 +27,6 @@ export const COLOR_SCHEME_OPTIONS: { value: string; label: string; colors: strin
   { value: "purple", label: "Roxo", colors: ["#9c27b0", "#e91e63"] },
 ];
 
-// Templates de slides com configurações visuais
 export const SlideTemplates: Record<SlideStyle, TemplateConfig> = {
   modern: {
     padding: "p-8",
@@ -92,7 +90,7 @@ export const SlideTemplates: Record<SlideStyle, TemplateConfig> = {
       background: `linear-gradient(45deg, ${bgColor}, ${primaryColor})`,
     }),
     renderDecorations: () => (
-      <div className="absolute inset-0 bg-gradient-to-br from-transparent to-black/10" />
+      <div className="absolute inset-0 bg-linear-to-br from-transparent to-black/10" />
     ),
   },
 };

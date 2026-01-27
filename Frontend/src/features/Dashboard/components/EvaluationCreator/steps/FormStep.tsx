@@ -1,10 +1,10 @@
-import type { FormData, EvaluationType_Option } from "../types";
+import type { FormData, EvaluationType_Option, UserData } from "../types";
 import { SchoolInfoSection } from "../sections/SchoolInfoSection";
 import { EvaluationInfoSection } from "../sections/EvaluationInfoSection";
 import { ClassSection } from "../sections/ClassSection";
 import { EvaluationTypeSection } from "../sections/EvaluationTypeSection";
 import { ActionsSection } from "../sections/ActionsSection";
-import type { UserData, ClassData } from "@/lib/api/types";
+import type { ClassData } from "../../../../../lib/api/types";
 
 interface FormStepProps {
   isDark: boolean;

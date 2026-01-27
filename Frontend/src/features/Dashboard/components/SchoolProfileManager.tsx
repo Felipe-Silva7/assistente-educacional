@@ -130,9 +130,8 @@ export default function SchoolProfileManager({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-(--border-color) flex flex-col max-h-[90vh]">
-        {/* Header */}
         <div className="p-6 border-b border-(--border-color) flex items-center justify-between bg-(--bg-secondary)">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-(--primary-color)/10 flex items-center justify-center">
@@ -161,7 +160,6 @@ export default function SchoolProfileManager({
           </button>
         </div>
 
-        {/* Content */}
         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
           {error && (
             <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg flex items-center gap-2 text-sm">

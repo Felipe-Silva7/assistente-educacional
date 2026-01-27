@@ -1,7 +1,3 @@
-/**
- * Funções utilitárias do componente CreateLessonAI
- */
-
 import {
   DIFFICULTY_MAP,
   LESSON_TYPE_MAP,
@@ -11,9 +7,6 @@ import {
 } from "./constants";
 import type { FormData, GeneratedLesson, BNCCInfo } from "./types";
 
-/**
- * Valida os campos obrigatórios do formulário
- */
 export function validateFormData(formData: FormData): string | null {
   if (!formData.subject?.trim()) {
     return "Por favor, selecione uma matéria!";
@@ -27,9 +20,6 @@ export function validateFormData(formData: FormData): string | null {
   return null;
 }
 
-/**
- * Mapeia erros técnicos para mensagens amigáveis
- */
 export function mapErrorToUserMessage(error: Error): string {
   const message = error.message;
 
@@ -48,9 +38,6 @@ export function mapErrorToUserMessage(error: Error): string {
   return "Erro desconhecido ao gerar aula";
 }
 
-/**
- * Valida resposta da API
- */
 export function validateAPIResponse(response: any): void {
   if (!response.success) {
     throw new Error(response.error || "Erro ao gerar plano de aula");
@@ -61,9 +48,6 @@ export function validateAPIResponse(response: any): void {
   }
 }
 
-/**
- * Sanitiza string para ser usada em nome de arquivo
- */
 export function sanitizeFileName(filename: string): string {
   return filename
     .replace(/[^a-z0-9]/gi, "_")
@@ -72,14 +56,10 @@ export function sanitizeFileName(filename: string): string {
     .replace(/^_|_$/g, "");
 }
 
-/**
- * Extrai objetivos dos dados da API
- */
 export function extractObjectives(n8nData: any, formData: FormData): string[] {
   const planoAula = n8nData.plano_aula || {};
   let objectives: string[] = [];
 
-  // Tentar obter objetivos específicos primeiro
   if (
     planoAula.objetivos_especificos &&
     Array.isArray(planoAula.objetivos_especificos)
@@ -89,19 +69,16 @@ export function extractObjectives(n8nData: any, formData: FormData): string[] {
       .slice(0, 4);
   }
 
-  // Se não tiver, usar objetivo geral
   if (objectives.length === 0 && planoAula.objetivo_geral) {
     objectives = [planoAula.objetivo_geral];
   }
 
-  // Se ainda não tiver, usar do formulário
   if (objectives.length === 0 && formData.objectives) {
     objectives = formData.objectives
       .split("\n")
       .filter((o: string) => o.trim());
   }
 
-  // Garantir que temos pelo menos alguns objetivos
   if (objectives.length === 0) {
     objectives = FALLBACK_OBJECTIVES;
   }
@@ -109,9 +86,6 @@ export function extractObjectives(n8nData: any, formData: FormData): string[] {
   return objectives;
 }
 
-/**
- * Constrói o plano de aula
- */
 export function buildLessonPlan(
   n8nData: any,
   formData: FormData,
@@ -119,7 +93,6 @@ export function buildLessonPlan(
   const planoAula = n8nData.plano_aula || {};
   const lessonPlan: any = {};
 
-  // Introdução
   if (planoAula.desenvolvimento_aula?.aula_1?.[0]) {
     const intro = planoAula.desenvolvimento_aula.aula_1[0];
     lessonPlan.introduction = {
@@ -146,7 +119,6 @@ export function buildLessonPlan(
     };
   }
 
-  // Desenvolvimento
   const desenvolvimentoAtividades: string[] = [];
   if (planoAula.desenvolvimento_aula?.aula_1?.[1]) {
     desenvolvimentoAtividades.push(
@@ -175,7 +147,6 @@ export function buildLessonPlan(
         : FALLBACK_ACTIVITIES,
   };
 
-  // Prática
   const praticaAtividades: string[] = [];
   if (planoAula.desenvolvimento_aula?.aula_2?.[1]) {
     praticaAtividades.push(
@@ -203,7 +174,6 @@ export function buildLessonPlan(
           ],
   };
 
-  // Conclusão
   lessonPlan.conclusion = {
     title: "Conclusão (5-10 minutos)",
     description:
@@ -218,9 +188,6 @@ export function buildLessonPlan(
   return lessonPlan;
 }
 
-/**
- * Extrai atividades detalhadas
- */
 export function extractActivities(n8nData: any): any[] {
   const planoAula = n8nData.plano_aula || {};
   const activities: any[] = [];
@@ -277,9 +244,6 @@ export function extractActivities(n8nData: any): any[] {
   return activities;
 }
 
-/**
- * Extrai materiais necessários
- */
 export function extractMaterials(n8nData: any): string[] {
   const planoAula = n8nData.plano_aula || {};
   const materials: string[] = [];
@@ -298,9 +262,6 @@ export function extractMaterials(n8nData: any): string[] {
   return materials.length > 0 ? materials : FALLBACK_MATERIALS;
 }
 
-/**
- * Extrai informações de avaliação
- */
 export function extractAssessment(n8nData: any): any {
   const planoAula = n8nData.plano_aula || {};
   const assessment = {
@@ -331,9 +292,6 @@ export function extractAssessment(n8nData: any): any {
   return assessment;
 }
 
-/**
- * Extrai informações BNCC
- */
 export function extractBNCCInfo(n8nData: any): any {
   const planoAula = n8nData.plano_aula || {};
   const bnccInfo: BNCCInfo = {
@@ -353,9 +311,6 @@ export function extractBNCCInfo(n8nData: any): any {
   return bnccInfo;
 }
 
-/**
- * Transforma resposta da API N8N para o formato interno
- */
 export function transformN8NResponse(
   n8nData: any,
   formData: FormData,
