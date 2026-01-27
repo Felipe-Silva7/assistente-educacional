@@ -35,6 +35,6 @@ export const INITIAL_FORM_DATA = {
 };
 
 export const N8N_WEBHOOK_URL =
-  "https://brennovic08.app.n8n.cloud/webhook-test/CriadorDeAvaliaçao";
+  "https://brennovic08.app.n8n.cloud/webhook/CriadorDeAvaliaçao";
 
 export const MODAL_ANIMATION_CLASS = "animate-in fade-in zoom-in duration-200";
