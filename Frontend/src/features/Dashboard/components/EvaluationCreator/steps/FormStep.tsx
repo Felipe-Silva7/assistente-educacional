@@ -1,4 +1,4 @@
-import { FormData, EvaluationType_Option } from "../types";
+import type { FormData, EvaluationType_Option } from "../types";
 import { SchoolInfoSection } from "../sections/SchoolInfoSection";
 import { EvaluationInfoSection } from "../sections/EvaluationInfoSection";
 import { ClassSection } from "../sections/ClassSection";

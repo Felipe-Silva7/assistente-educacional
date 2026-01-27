@@ -25,7 +25,13 @@ import { useStudents } from "../../../hooks/useStudents";
 import { useActivities } from "../../../hooks/useActivities";
 import { useEnrollments } from "../../../hooks/useEnrollments";
 import { useGrades } from "../../../hooks/useGrades";
-import type { ClassData, ActivityData, EnrollmentData, ActivityGradeData, StudentData } from "../../../lib/api";
+import type {
+  ClassData,
+  ActivityData,
+  EnrollmentData,
+  ActivityGradeData,
+  StudentData,
+} from "../../../lib/api";
 
 interface ReportsManagerProps {
   onClose?: () => void;
@@ -115,13 +121,28 @@ export default function ReportsManager({
   const [showFilters, setShowFilters] = useState(false);
 
   // Use React Query hooks for optimized data fetching
-  const { data: apiClasses = [], isLoading: loadingClasses } = useClasses(token, activeProfile?.id);
-  const { data: students = [], isLoading: loadingStudents } = useStudents(token, activeProfile?.id);
-  const { data: activities = [], isLoading: loadingActivities } = useActivities(token, activeProfile?.id);
-  const { data: enrollments = [], isLoading: loadingEnrollments } = useEnrollments(token, activeProfile?.id);
+  const { data: apiClasses = [], isLoading: loadingClasses } = useClasses(
+    token,
+    activeProfile?.id,
+  );
+  const { data: students = [], isLoading: loadingStudents } = useStudents(
+    token,
+    activeProfile?.id,
+  );
+  const { data: activities = [], isLoading: loadingActivities } = useActivities(
+    token,
+    activeProfile?.id,
+  );
+  const { data: enrollments = [], isLoading: loadingEnrollments } =
+    useEnrollments(token, activeProfile?.id);
   const { data: grades = [], isLoading: loadingGrades } = useGrades(token);
 
-  const loading = loadingClasses || loadingStudents || loadingActivities || loadingEnrollments || loadingGrades;
+  const loading =
+    loadingClasses ||
+    loadingStudents ||
+    loadingActivities ||
+    loadingEnrollments ||
+    loadingGrades;
 
   const classes = useMemo(() => {
     const opts = [{ id: "all", name: "Todas as Turmas" }];
@@ -183,8 +204,11 @@ export default function ReportsManager({
 
     // Map enrollments count by class ID for accurate completion rate calculation
     const enrollmentsByClass = new Map<string, number>();
-    enrollments.forEach(e => {
-      enrollmentsByClass.set(e.class_id, (enrollmentsByClass.get(e.class_id) || 0) + 1);
+    enrollments.forEach((e) => {
+      enrollmentsByClass.set(
+        e.class_id,
+        (enrollmentsByClass.get(e.class_id) || 0) + 1,
+      );
     });
 
     // Determine relevant students
@@ -209,7 +233,7 @@ export default function ReportsManager({
       expectedSubmissions = scopedActivities.length * studentsInClass;
     } else {
       // If all classes: iterate activities and add students for each activity's class
-      scopedActivities.forEach(activity => {
+      scopedActivities.forEach((activity) => {
         expectedSubmissions += enrollmentsByClass.get(activity.class_id) || 0;
       });
     }
@@ -225,7 +249,7 @@ export default function ReportsManager({
     const averageScore =
       scored.length > 0
         ? scored.reduce((acc, g) => acc + (g.score as number), 0) /
-        scored.length
+          scored.length
         : 0;
 
     return {
@@ -295,7 +319,7 @@ export default function ReportsManager({
         const avg =
           actGrades.length > 0
             ? actGrades.reduce((a, g) => a + (g.score as number), 0) /
-            actGrades.length
+              actGrades.length
             : 0;
         return { week: `Sem ${idx + 1}`, score: avg };
       });
@@ -338,7 +362,9 @@ export default function ReportsManager({
 
         // Calculate participation based on activities assigned to this student's class
         // Find which class the student belongs to
-        const studentEnrollment = enrollments.find(e => e.student_id === studentId); // This might be multiple if student is in multiple classes, simplifying for now
+        const studentEnrollment = enrollments.find(
+          (e) => e.student_id === studentId,
+        ); // This might be multiple if student is in multiple classes, simplifying for now
         // A better approach: for each activity, check if student is in that class
 
         // Simplified: percentage of total activities in scope
@@ -418,7 +444,15 @@ export default function ReportsManager({
       default:
         return performanceData;
     }
-  }, [activities, grades, reportType, scoped, students, apiClasses, enrollments]);
+  }, [
+    activities,
+    grades,
+    reportType,
+    scoped,
+    students,
+    apiClasses,
+    enrollments,
+  ]);
 
   const handleExport = (format: string) => {
     console.log(`Exportando relatório em ${format}`);
@@ -762,10 +796,11 @@ export default function ReportsManager({
       }
     >
       <div
-        className={`${mode === "modal"
-          ? "bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden"
-          : "bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) overflow-hidden w-full"
-          }`}
+        className={`${
+          mode === "modal"
+            ? "bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden"
+            : "bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) overflow-hidden w-full"
+        }`}
       >
         {/* Header */}
         <div className="p-6 border-b border-(--border-color) flex items-center justify-between">
@@ -804,18 +839,11 @@ export default function ReportsManager({
                   onChange={(e) => setReportType(e.target.value as ReportType)}
                   className="px-3 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary) focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  {reportTypes.map((type) => {
-                    const Icon = type.icon;
-                    return (
-                      <option
-                        key={type.value}
-                        value={type.value}
-                        className="flex items-center gap-2"
-                      >
-                        <Icon className="w-4 h-4" /> {type.label}
-                      </option>
-                    );
-                  })}
+                  {reportTypes.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 

@@ -9,7 +9,7 @@ import {
   FALLBACK_ACTIVITIES,
   FALLBACK_MATERIALS,
 } from "./constants";
-import { FormData, GeneratedLesson } from "./types";
+import type { FormData, GeneratedLesson, BNCCInfo } from "./types";
 
 /**
  * Valida os campos obrigatórios do formulário
@@ -336,7 +336,7 @@ export function extractAssessment(n8nData: any): any {
  */
 export function extractBNCCInfo(n8nData: any): any {
   const planoAula = n8nData.plano_aula || {};
-  const bnccInfo = {
+  const bnccInfo: BNCCInfo = {
     competencias: [],
     habilidades: [],
     objetosConhecimento: [],
@@ -377,6 +377,7 @@ export function transformN8NResponse(
     topic: tema || formData.topic,
     objectives: extractObjectives(n8nData, formData),
     duration: parseInt(formData.duration),
+    studentsCount: formData.studentsCount || 0,
     difficulty: formData.difficulty,
     difficultyLabel: DIFFICULTY_MAP[formData.difficulty],
     lessonType: formData.lessonType,

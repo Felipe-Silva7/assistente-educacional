@@ -3,7 +3,7 @@
  */
 
 import { useState, useCallback } from "react";
-import { FormData, LessonStep, GeneratedLesson } from "../types";
+import type { FormData, LessonStep, GeneratedLesson } from "../types";
 import {
   DEFAULT_LESSON_TYPE,
   DEFAULT_DURATION,
@@ -76,7 +76,7 @@ export function useLessonForm(initialData?: {
     });
     setGeneratedLesson(null);
     setError("");
-    setStep("formulario");
+    setStep("form");
   }, []);
 
   return {

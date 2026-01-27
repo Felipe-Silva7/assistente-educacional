@@ -3,7 +3,7 @@
  */
 
 import React from "react";
-import { GeneratedLesson } from "../types";
+import type { GeneratedLesson } from "../types";
 import { Download, Copy, RefreshCw, Save } from "lucide-react";
 
 interface ActionButtonsProps {
@@ -15,6 +15,7 @@ interface ActionButtonsProps {
 }
 
 export function ActionButtons({
+  lesson,
   onSave,
   onCopy,
   onDownload,

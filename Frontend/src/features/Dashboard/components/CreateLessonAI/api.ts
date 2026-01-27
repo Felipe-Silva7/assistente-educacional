@@ -8,7 +8,7 @@ import {
   mapErrorToUserMessage,
   transformN8NResponse,
 } from "./utils";
-import { FormData, GeneratedLesson } from "./types";
+import type { FormData, GeneratedLesson } from "./types";
 
 /**
  * Gera um plano de aula chamando a API

@@ -3,7 +3,7 @@
  */
 
 import React from "react";
-import { GeneratedLesson } from "../types";
+import type { GeneratedLesson } from "../types";
 import { Award } from "lucide-react";
 
 interface BNCCSectionProps {
@@ -55,7 +55,7 @@ export function BNCCSection({ lesson }: BNCCSectionProps) {
                     style={{ backgroundColor: "var(--bg-accent)" }}
                   >
                     <span
-                      className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold"
+                      className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold"
                       style={{
                         backgroundColor: "var(--primary-color)",
                         color: "white",
@@ -89,7 +89,7 @@ export function BNCCSection({ lesson }: BNCCSectionProps) {
                     style={{ backgroundColor: "var(--bg-accent)" }}
                   >
                     <span
-                      className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold"
+                      className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold"
                       style={{
                         backgroundColor: "var(--primary-color)",
                         color: "white",
@@ -123,7 +123,7 @@ export function BNCCSection({ lesson }: BNCCSectionProps) {
                     style={{ backgroundColor: "var(--bg-accent)" }}
                   >
                     <span
-                      className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold"
+                      className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold"
                       style={{
                         backgroundColor: "var(--primary-color)",
                         color: "white",

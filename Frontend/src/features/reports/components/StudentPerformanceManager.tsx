@@ -14,9 +14,6 @@ import {
 import {
   TrendingUp,
   AlertTriangle,
-  Award,
-  BookOpen,
-  Calendar,
   CheckCircle2,
   Clock,
   User,

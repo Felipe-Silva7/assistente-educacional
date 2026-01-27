@@ -2,8 +2,7 @@
  * Componente ObjectivesSection - Seção de objetivos de aprendizado
  */
 
-import React from "react";
-import { FormData } from "../types";
+import type { FormData } from "../types";
 
 interface ObjectivesSectionProps {
   formData: FormData;

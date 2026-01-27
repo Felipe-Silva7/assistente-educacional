@@ -2,7 +2,6 @@
  * Componente ErrorStep - Exibe erro e opções de retry
  */
 
-import React from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 
 interface ErrorStepProps {

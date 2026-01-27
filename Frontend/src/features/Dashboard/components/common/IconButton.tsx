@@ -1,9 +1,5 @@
-/**
- * Componente IconButton - Botão com ícone reutilizável
- */
-
 import React from "react";
-import { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 interface IconButtonProps {
   icon: LucideIcon;

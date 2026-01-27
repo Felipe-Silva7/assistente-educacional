@@ -1,4 +1,4 @@
-import { GeneratedContent } from "../types";
+import type { GeneratedContent } from "../types";
 
 interface EssayQuestionsProps {
   content: GeneratedContent;
