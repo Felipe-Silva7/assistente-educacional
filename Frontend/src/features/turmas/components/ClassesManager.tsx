@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useAuth } from "../../../app/AuthContext";
 import {
   Plus,
   Search,
   MoreVertical,
   Users,
-  BookOpen,
   Trash2,
   Edit,
   GraduationCap,
@@ -12,15 +12,17 @@ import {
   X,
 } from "lucide-react";
 import StudentsManager from "./StudentsManager";
-
-interface ClassData {
-  id: string;
-  name: string;
-  subject: string;
-  studentsCount: number;
-  schedule: string;
-  color: string;
-}
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
+import {
+  createClass,
+  deleteClass,
+  updateClass,
+  type ClassData,
+} from "../../../lib/api";
+import { useClasses } from "../../../hooks/useClasses";
+import { useEnrollments } from "../../../hooks/useEnrollments";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../../../lib/queryClient";
 
 const COLORS = [
   "#1967d2", // Blue
@@ -35,36 +37,35 @@ const COLORS = [
 
 interface ClassesManagerProps {
   onClassClick?: (className: string) => void;
+  onRefresh?: () => void;
+  classes?: any[]; // Added to match Dashboard usage
 }
 
-export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
-  const [classes, setClasses] = useState<ClassData[]>([
-    {
-      id: "1",
-      name: "9º Ano A",
-      subject: "Matemática",
-      studentsCount: 32,
-      schedule: "Seg, Qua - 08:00",
-      color: "#1967d2",
-    },
-    {
-      id: "2",
-      name: "8º Ano B",
-      subject: "Português",
-      studentsCount: 28,
-      schedule: "Ter, Qui - 10:00",
-      color: "#188038",
-    },
-    {
-      id: "3",
-      name: "7º Ano C",
-      subject: "Ciências",
-      studentsCount: 30,
-      schedule: "Sex - 08:00",
-      color: "#f9ab00",
-    },
-  ]);
+export default function ClassesManager({
+  onClassClick,
+  onRefresh,
+  classes: initialClasses, // Renamed to avoid confusion with internal state
+}: ClassesManagerProps) {
+  const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
+  const queryClient = useQueryClient();
 
+  // Use React Query hooks - data is cached and shared across components!
+  const { data: classes = [], isLoading: classesLoading } = useClasses(token, activeProfile?.id);
+  const { data: enrollments = [], isLoading: enrollmentsLoading } = useEnrollments(token, activeProfile?.id);
+
+  const loading = classesLoading || enrollmentsLoading;
+
+  // Calculate enrollment counts from cached enrollments
+  const enrollmentCountByClassId = useMemo(() => {
+    const counts: Record<string, number> = {};
+    enrollments.forEach((e: any) => {
+      counts[e.class_id] = (counts[e.class_id] || 0) + 1;
+    });
+    return counts;
+  }, [enrollments]);
+
+  // UI state
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isStudentsModalOpen, setIsStudentsModalOpen] = useState(false);
@@ -72,71 +73,180 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
     useState<ClassData | null>(null);
   const [editingclass, setEditingClass] = useState<ClassData | null>(null);
 
-  // Form State
   const [formData, setFormData] = useState<{
     name: string;
-    subject: string;
-    schedule: string;
+    schedules: Array<{ dayOfWeek: string; startTime: string; endTime: string }>;
     color: string;
   }>({
     name: "",
-    subject: "",
-    schedule: "",
+    schedules: [
+      { dayOfWeek: "Segunda-feira", startTime: "08:00", endTime: "10:00" },
+    ],
     color: COLORS[0] || "#1967d2",
   });
 
-  const filteredClasses = classes.filter(
-    (c) =>
-      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.subject.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+  // Invalidate cache after mutations
+  const invalidateCache = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.classes.lists() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.lists() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+  };
+
+  const filteredClasses = useMemo(() => {
+    return classes.filter((c) => {
+      const subject = c.subject || "";
+      return (
+        c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        subject.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    });
+  }, [classes, searchTerm]);
 
   const handleOpenModal = (cls?: ClassData) => {
     if (cls) {
       setEditingClass(cls);
+
+      let parsedSchedules: Array<{
+        dayOfWeek: string;
+        startTime: string;
+        endTime: string;
+      }> = [];
+
+      if (cls.schedule) {
+        const slots = cls.schedule.split(" | ");
+        slots.forEach((slot) => {
+          if (slot.includes(" - ") && slot.includes(" às ")) {
+            const parts = slot.split(" - ");
+            const day = parts[0] || "Segunda-feira";
+            if (parts[1]) {
+              const times = parts[1].split(" às ");
+              parsedSchedules.push({
+                dayOfWeek: day,
+                startTime: times[0] || "08:00",
+                endTime: times[1] || "10:00",
+              });
+            }
+          }
+        });
+      }
+
+      if (parsedSchedules.length === 0) {
+        parsedSchedules = [
+          { dayOfWeek: "Segunda-feira", startTime: "08:00", endTime: "10:00" },
+        ];
+      }
+
       setFormData({
         name: cls.name,
-        subject: cls.subject,
-        schedule: cls.schedule,
-        color: cls.color,
+        schedules: parsedSchedules,
+        color: cls.color || COLORS[0] || "#1967d2",
       });
     } else {
       setEditingClass(null);
       setFormData({
         name: "",
-        subject: "",
-        schedule: "",
+        schedules: [
+          { dayOfWeek: "Segunda-feira", startTime: "08:00", endTime: "10:00" },
+        ],
         color: COLORS[0] || "#1967d2",
       });
     }
     setIsModalOpen(true);
   };
 
-  const handleSave = () => {
-    if (editingclass) {
-      setClasses(
-        classes.map((c) =>
-          c.id === editingclass.id ? { ...c, ...formData } : c,
-        ),
-      );
-    } else {
-      const newClass: ClassData = {
-        id: Date.now().toString(),
-        name: formData.name,
-        subject: formData.subject,
-        schedule: formData.schedule,
-        studentsCount: 0,
-        color: formData.color,
-      };
-      setClasses([...classes, newClass]);
+  const inferGradeYear = (name: string) => {
+    const match = name.match(/(\d+)/);
+    if (!match) return 1;
+    const n = Number(match[1]);
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  };
+
+  const inferSchoolLevel = (gradeYear: number) => {
+    return gradeYear <= 9 ? "fundamental" : "medio";
+  };
+
+  const addSchedule = () => {
+    setFormData((prev) => ({
+      ...prev,
+      schedules: [
+        ...prev.schedules,
+        { dayOfWeek: "Segunda-feira", startTime: "08:00", endTime: "10:00" },
+      ],
+    }));
+  };
+
+  const removeSchedule = (index: number) => {
+    if (formData.schedules.length <= 1) return;
+    setFormData((prev) => ({
+      ...prev,
+      schedules: prev.schedules.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleSave = async () => {
+    if (!token) return;
+    try {
+      // Create or update class using mutations could be implemented here as well
+      // But for minimal changes let's stick to API calls + cache invalidation
+      // ideally we should use the useCreateClass/useUpdateClass hooks we imported
+
+      const scheduleString = formData.schedules
+        .map((s) => `${s.dayOfWeek} - ${s.startTime} às ${s.endTime}`)
+        .join(" | ");
+
+      if (editingclass) {
+        // Prune read-only fields
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { id, created_at, updated_at, studentsCount, ...writableData } =
+          editingclass as any;
+
+        const payload = {
+          ...writableData,
+          name: formData.name.trim(),
+          schedule: scheduleString,
+          color: formData.color,
+          subject: writableData.subject || "",
+        };
+
+        await updateClass(editingclass.id, payload, token);
+        // Note: setClasses is removed because data comes from React Query now
+      } else {
+        const gradeYear = inferGradeYear(formData.name);
+        await createClass(
+          {
+            name: formData.name.trim(),
+            schedule: scheduleString,
+            color: formData.color,
+            grade_year: gradeYear,
+            school_level: inferSchoolLevel(gradeYear),
+            school_year: new Date().getFullYear(),
+            school_profile_id: activeProfile?.id,
+          },
+          token,
+        );
+      }
+      setIsModalOpen(false);
+      invalidateCache();
+      if (onRefresh) onRefresh();
+    } catch (e) {
+      console.error(e);
+      alert("Erro ao salvar turma.");
     }
-    setIsModalOpen(false);
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm("Tem certeza que deseja excluir esta turma?")) {
-      setClasses(classes.filter((c) => c.id !== id));
-    }
+    if (!window.confirm("Tem certeza que deseja excluir esta turma?")) return;
+    if (!token) return;
+    (async () => {
+      try {
+        await deleteClass(id, token);
+        invalidateCache();
+        if (onRefresh) onRefresh();
+      } catch (e) {
+        console.error(e);
+        alert("Erro ao excluir turma.");
+      }
+    })();
   };
 
   return (
@@ -185,7 +295,10 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
               className="bg-(--card-bg) rounded-xl shadow-sm border overflow-hidden hover:shadow-md transition group cursor-pointer"
               style={{ borderColor: "var(--border-color)" }}
             >
-              <div className="h-2" style={{ backgroundColor: cls.color }}></div>
+              <div
+                className="h-2"
+                style={{ backgroundColor: cls.color || "var(--primary-color)" }}
+              ></div>
               <div className="p-6">
                 <div className="flex justify-between items-start mb-4">
                   <div>
@@ -197,9 +310,9 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
                     </h3>
                     <p
                       className="text-sm font-medium"
-                      style={{ color: cls.color }}
+                      style={{ color: cls.color || "var(--primary-color)" }}
                     >
-                      {cls.subject}
+                      {cls.subject || ""}
                     </p>
                   </div>
                   <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
@@ -227,11 +340,21 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 text-sm text-(--text-tertiary)">
                     <Users className="w-4 h-4" />
-                    <span>{cls.studentsCount} Alunos</span>
+                    <span>{enrollmentCountByClassId[cls.id] || 0} Alunos</span>
                   </div>
-                  <div className="flex items-center gap-3 text-sm text-(--text-tertiary)">
-                    <Calendar className="w-4 h-4" />
-                    <span>{cls.schedule}</span>
+                  <div className="flex items-start gap-3 text-sm text-(--text-tertiary)">
+                    <Calendar className="w-4 h-4 mt-0.5 shrink-0" />
+                    <div className="flex flex-col gap-1">
+                      {cls.schedule ? (
+                        cls.schedule.split(" | ").map((slot, i) => (
+                          <span key={i} className="leading-tight">
+                            {slot}
+                          </span>
+                        ))
+                      ) : (
+                        <span>Sem horário</span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -256,7 +379,7 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
                       onClassClick && onClassClick(cls.name);
                     }}
                     className="text-sm font-medium hover:underline flex items-center gap-1"
-                    style={{ color: cls.color }}
+                    style={{ color: cls.color || "var(--primary-color)" }}
                   >
                     Ver Atividades <MoreVertical className="w-4 h-4" />
                   </button>
@@ -322,46 +445,116 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
-                  Matéria
-                </label>
-                <input
-                  type="text"
-                  value={formData.subject}
-                  onChange={(e) =>
-                    setFormData({ ...formData, subject: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 outline-none bg-(--input-bg) text-(--text-primary)"
-                  style={
-                    {
-                      borderColor: "var(--border-color)",
-                      "--tw-ring-color": formData.color,
-                    } as any
-                  }
-                  placeholder="Ex: Matemática"
-                />
-              </div>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <label className="block text-sm font-medium text-(--text-secondary)">
+                    Horários da Turma
+                  </label>
+                  <button
+                    onClick={addSchedule}
+                    className="flex items-center gap-1 text-xs font-medium text-(--primary-color) hover:bg-(--bg-accent) px-2 py-1 rounded-md transition"
+                  >
+                    <Plus className="w-3 h-3" /> Adicionar Dia
+                  </button>
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
-                  Horário
-                </label>
-                <input
-                  type="text"
-                  value={formData.schedule}
-                  onChange={(e) =>
-                    setFormData({ ...formData, schedule: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 outline-none bg-(--input-bg) text-(--text-primary)"
-                  style={
-                    {
-                      borderColor: "var(--border-color)",
-                      "--tw-ring-color": formData.color,
-                    } as any
-                  }
-                  placeholder="Ex: Seg, Qua - 08:00"
-                />
+                <div className="space-y-4 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+                  {formData.schedules.map((schedule, index) => (
+                    <div
+                      key={index}
+                      className="p-3 bg-(--bg-secondary) rounded-xl border border-(--border-color) relative group"
+                    >
+                      {formData.schedules.length > 1 && (
+                        <button
+                          onClick={() => removeSchedule(index)}
+                          className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow-sm z-10"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-(--text-tertiary) mb-1">
+                            Dia da Semana
+                          </label>
+                          <select
+                            value={schedule.dayOfWeek}
+                            onChange={(e) => {
+                              const newSchedules = [...formData.schedules];
+                              if (newSchedules[index]) {
+                                newSchedules[index].dayOfWeek = e.target.value;
+                                setFormData({
+                                  ...formData,
+                                  schedules: newSchedules,
+                                });
+                              }
+                            }}
+                            className="w-full px-3 py-1.5 text-sm border rounded-lg outline-none bg-(--input-bg) border-(--border-color) text-(--text-primary)"
+                          >
+                            {[
+                              "Segunda-feira",
+                              "Terça-feira",
+                              "Quarta-feira",
+                              "Quinta-feira",
+                              "Sexta-feira",
+                              "Sábado",
+                              "Domingo",
+                            ].map((day) => (
+                              <option key={day} value={day}>
+                                {day}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-(--text-tertiary) mb-1">
+                              Início
+                            </label>
+                            <input
+                              type="time"
+                              value={schedule.startTime}
+                              onChange={(e) => {
+                                const newSchedules = [...formData.schedules];
+                                if (newSchedules[index]) {
+                                  newSchedules[index].startTime =
+                                    e.target.value;
+                                  setFormData({
+                                    ...formData,
+                                    schedules: newSchedules,
+                                  });
+                                }
+                              }}
+                              className="w-full px-3 py-1.5 text-sm border rounded-lg outline-none bg-(--input-bg) border-(--border-color) text-(--text-primary)"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-(--text-tertiary) mb-1">
+                              Término
+                            </label>
+                            <input
+                              type="time"
+                              value={schedule.endTime}
+                              onChange={(e) => {
+                                const newSchedules = [...formData.schedules];
+                                if (newSchedules[index]) {
+                                  newSchedules[index].endTime = e.target.value;
+                                  setFormData({
+                                    ...formData,
+                                    schedules: newSchedules,
+                                  });
+                                }
+                              }}
+                              className="w-full px-3 py-1.5 text-sm border rounded-lg outline-none bg-(--input-bg) border-(--border-color) text-(--text-primary)"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               <div>
@@ -373,11 +566,10 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
                     <button
                       key={color}
                       onClick={() => setFormData({ ...formData, color })}
-                      className={`w-8 h-8 rounded-full transition-transform hover:scale-110 ${
-                        formData.color === color
-                          ? "ring-2 ring-offset-2 ring-gray-400"
-                          : ""
-                      }`}
+                      className={`w-8 h-8 rounded-full transition-transform hover:scale-110 ${formData.color === color
+                        ? "ring-2 ring-offset-2 ring-gray-400"
+                        : ""
+                        }`}
                       style={{ backgroundColor: color }}
                     />
                   ))}
@@ -394,7 +586,7 @@ export default function ClassesManager({ onClassClick }: ClassesManagerProps) {
               </button>
               <button
                 onClick={handleSave}
-                disabled={!formData.name || !formData.subject}
+                disabled={!formData.name.trim()}
                 className="px-4 py-2 text-white font-medium rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ backgroundColor: formData.color }}
               >

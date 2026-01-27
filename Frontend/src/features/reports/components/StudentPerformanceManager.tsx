@@ -1,377 +1,323 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
-  Search,
-  User,
-  BookOpen,
-  ArrowRight,
-  ChevronLeft,
-  CheckCircle2,
-  XCircle,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  Legend,
+} from "recharts";
+import {
   TrendingUp,
-  Award,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  User,
 } from "lucide-react";
-import type { Student } from "../../turmas/components/StudentsManager";
-
-interface ActivitySummary {
-  id: string;
-  title: string;
-  class: string;
-  completed: boolean;
-  score?: string;
-}
-
-interface StudentPerformance extends Student {
-  activitiesCompleted: number;
-  totalActivities: number;
-  averageScore: number;
-  activities: ActivitySummary[];
-}
-
-const CLASSES = ["9º Ano A", "9º Ano B", "8º Ano B", "7º Ano C"];
-
-// Mock students data (In a real app, from API)
-const MOCK_STUDENTS: Student[] = [
-  { id: "s1", name: "Ana Silva", email: "ana.silva@escola.com" },
-  { id: "s2", name: "Bruno Oliveira", email: "bruno.oliveira@escola.com" },
-  { id: "s3", name: "Carla Santos", email: "carla.santos@escola.com" },
-  { id: "s4", name: "Diego Pereira", email: "diego.pereira@escola.com" },
-  { id: "s5", name: "Elena Ramos", email: "elena.ramos@escola.com" },
-  { id: "s6", name: "Felipe Costa", email: "felipe.costa@escola.com" },
-];
+import { useAuth } from "../../../app/AuthContext";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
+import { useClasses } from "../../../hooks/useClasses";
+import { useStudents } from "../../../hooks/useStudents";
+import { useActivities } from "../../../hooks/useActivities";
+import { useEnrollments } from "../../../hooks/useEnrollments";
+import { useGrades } from "../../../hooks/useGrades";
 
 export default function StudentPerformanceManager() {
-  const [selectedClass, setSelectedClass] = useState<string | null>(null);
-  const [selectedStudent, setSelectedStudent] =
-    useState<StudentPerformance | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [performanceData, setPerformanceData] = useState<StudentPerformance[]>(
-    [],
-  );
+  const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
 
-  useEffect(() => {
-    if (selectedClass) {
-      // Simulate fetching activities for this class from localStorage/Mock
-      // In a real app, we'd fetch activities assigned to this class
-      const mockActivities = [
-        { id: "1", title: "Prova de Geometria", class: "9º Ano A" },
-        { id: "2", title: "Trabalho de Frações", class: "9º Ano A" },
-        { id: "3", title: "Lição de Casa #4", class: "9º Ano A" },
-      ].filter(
-        (a) => a.class === selectedClass || selectedClass === "9º Ano A",
-      ); // Lazy filter for demo
+  const [selectedClassId, setSelectedClassId] = useState<string>("");
+  const [selectedStudentId, setSelectedStudentId] = useState<string>("");
 
-      const studentsWithPerformance: StudentPerformance[] = MOCK_STUDENTS.map(
-        (student) => {
-          const studentActivities: ActivitySummary[] = mockActivities.map(
-            (activity) => {
-              const checkins = JSON.parse(
-                localStorage.getItem(`checkin-${activity.id}`) || "[]",
-              );
-              const record = checkins.find(
-                (c: any) => c.studentId === student.id,
-              );
+  // Use React Query hooks
+  const { data: classes = [] } = useClasses(token, activeProfile?.id);
+  const { data: allStudents = [] } = useStudents(token, activeProfile?.id);
+  const { data: allActivities = [] } = useActivities(token, activeProfile?.id);
+  const { data: allEnrollments = [] } = useEnrollments(token, activeProfile?.id);
+  const { data: allGrades = [] } = useGrades(token);
 
-              return {
-                id: activity.id,
-                title: activity.title,
-                class: activity.class,
-                completed: record?.completed || false,
-                score: record?.score || "",
-              };
-            },
-          );
-
-          const completedCount = studentActivities.filter(
-            (a) => a.completed,
-          ).length;
-          const totalWithScores = studentActivities.filter((a) => {
-            const val = a.score?.replace(",", ".");
-            return val && !isNaN(Number(val));
-          }).length;
-          const totalScore = studentActivities.reduce((acc, a) => {
-            const val = a.score?.replace(",", ".");
-            return acc + (Number(val) || 0);
-          }, 0);
-
-          return {
-            ...student,
-            activitiesCompleted: completedCount,
-            totalActivities: studentActivities.length,
-            averageScore:
-              totalWithScores > 0 ? totalScore / totalWithScores : 0,
-            activities: studentActivities,
-          };
-        },
-      );
-
-      setPerformanceData(studentsWithPerformance);
+  // Derived state based on selections
+  const { students, activities, grades, classGrades } = useMemo(() => {
+    if (!selectedClassId) {
+      return { students: [], activities: [], grades: [], classGrades: [] };
     }
-  }, [selectedClass]);
 
-  const filteredData = performanceData.filter((s) =>
-    s.name.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+    // Filter students by class
+    const classEnrollments = allEnrollments.filter(e => e.class_id === selectedClassId);
+    const studentIds = new Set(classEnrollments.map(e => e.student_id));
+    const classStudents = allStudents.filter(s => studentIds.has(s.id));
 
-  if (selectedStudent) {
-    return (
-      <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) min-h-[600px] flex flex-col">
-        <div className="p-6 border-b border-(--border-color) flex items-center gap-4">
-          <button
-            onClick={() => setSelectedStudent(null)}
-            className="p-2 hover:bg-(--bg-accent) rounded-full transition text-(--text-tertiary)"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-          <div>
-            <h2 className="text-xl font-bold text-(--text-primary)">
-              Situação do Aluno
-            </h2>
-            <p className="text-sm text-(--text-tertiary)">
-              {selectedStudent.name} &bull; {selectedClass}
-            </p>
-          </div>
-        </div>
+    // Filter activities by class
+    const classActivities = allActivities.filter(a => a.class_id === selectedClassId);
 
-        <div className="p-6 grid md:grid-cols-3 gap-6 bg-(--bg-secondary)/30">
-          <div className="bg-(--card-bg) p-6 rounded-xl border border-(--border-color) shadow-sm">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-blue-600" />
-              </div>
-              <span className="text-sm font-medium text-(--text-tertiary)">
-                Conclusão
-              </span>
-            </div>
-            <p className="text-2xl font-bold text-(--text-primary)">
-              {selectedStudent.activitiesCompleted}/
-              {selectedStudent.totalActivities}
-            </p>
-            <div className="mt-2 w-full bg-gray-200 dark:bg-gray-700 h-2 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-blue-600 transition-all"
-                style={{
-                  width: `${(selectedStudent.activitiesCompleted / selectedStudent.totalActivities) * 100}%`,
-                }}
-              ></div>
-            </div>
-          </div>
-
-          <div className="bg-(--card-bg) p-6 rounded-xl border border-(--border-color) shadow-sm">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-lg bg-green-50 dark:bg-green-900/20 flex items-center justify-center">
-                <Award className="w-5 h-5 text-green-600" />
-              </div>
-              <span className="text-sm font-medium text-(--text-tertiary)">
-                Média Geral
-              </span>
-            </div>
-            <p className="text-2xl font-bold text-(--text-primary)">
-              {selectedStudent.averageScore.toFixed(1)}
-            </p>
-            <p className="text-xs text-(--text-tertiary) mt-1">
-              Baseado em atividades com nota
-            </p>
-          </div>
-
-          <div className="bg-(--card-bg) p-6 rounded-xl border border-(--border-color) shadow-sm">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-lg bg-orange-50 dark:bg-orange-900/20 flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-orange-600 rotate-90" />
-              </div>
-              <span className="text-sm font-medium text-(--text-tertiary)">
-                Status
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span
-                className={`px-2 py-1 rounded-full text-xs font-bold ${
-                  selectedStudent.averageScore >= 7
-                    ? "bg-green-100 text-green-700"
-                    : selectedStudent.averageScore >= 5
-                      ? "bg-yellow-100 text-yellow-700"
-                      : "bg-red-100 text-red-700"
-                }`}
-              >
-                {selectedStudent.averageScore >= 7
-                  ? "Excelente"
-                  : selectedStudent.averageScore >= 5
-                    ? "Regular"
-                    : "Atenção"}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex-1 p-6 overflow-y-auto">
-          <h3 className="font-bold text-(--text-primary) mb-4">
-            Registro de Atividades
-          </h3>
-          <div className="space-y-3">
-            {selectedStudent.activities.map((activity) => (
-              <div
-                key={activity.id}
-                className="flex items-center justify-between p-4 border border-(--border-color) rounded-lg hover:bg-(--bg-accent) transition"
-              >
-                <div className="flex items-center gap-3">
-                  {activity.completed ? (
-                    <CheckCircle2 className="w-5 h-5 text-green-600" />
-                  ) : (
-                    <XCircle className="w-5 h-5 text-(--text-tertiary)" />
-                  )}
-                  <div>
-                    <p className="font-medium text-(--text-primary)">
-                      {activity.title}
-                    </p>
-                    <p className="text-xs text-(--text-tertiary)">
-                      {activity.completed ? "Entregue" : "Pendente"}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-lg font-bold text-(--text-primary)">
-                    {activity.score || "--"}
-                  </p>
-                  <p className="text-[10px] text-(--text-tertiary) uppercase font-bold">
-                    Nota
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+    const activityIds = new Set(classActivities.map((a) => a.id));
+    const classStudentIds = new Set(classStudents.map((s) => s.id));
+    const scopedGrades = allGrades.filter(
+      (g) => activityIds.has(g.activity_id) && classStudentIds.has(g.student_id),
     );
-  }
+
+    // Filter grades for the selected student
+    const studentGrades = selectedStudentId
+      ? allGrades.filter(g => g.student_id === selectedStudentId && activityIds.has(g.activity_id))
+      : [];
+
+    return {
+      students: classStudents,
+      activities: classActivities,
+      grades: studentGrades,
+      classGrades: scopedGrades
+    };
+  }, [selectedClassId, selectedStudentId, allStudents, allActivities, allEnrollments, allGrades]);
+
+  // Calculate Metrics
+  const metrics = useMemo(() => {
+    if (!selectedStudentId || grades.length === 0) return null;
+
+    const scores = grades.filter(g => g.score !== undefined && g.score !== null).map(g => g.score as number);
+    const average = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+
+    const classAverageByActivityId = new Map<string, number>();
+    const grouped: Record<string, number[]> = {};
+    classGrades.forEach((g) => {
+      if (g.score === undefined || g.score === null) return;
+      (grouped[g.activity_id] ||= []).push(g.score as number);
+    });
+    Object.entries(grouped).forEach(([activityId, scores]) => {
+      if (scores.length === 0) return;
+      const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+      classAverageByActivityId.set(activityId, avg);
+    });
+
+    // Performance Trend (last 5 grades)
+    const performanceData = grades
+      .filter(g => g.score !== undefined)
+      .slice(-5)
+      .map((g, i) => ({
+        month: `Ativ ${i + 1}`,
+        nota: g.score,
+        media: classAverageByActivityId.get(g.activity_id) ?? average
+      }));
+
+    // Subject Performance
+    const subjectScores: Record<string, number[]> = {};
+    grades.forEach(g => {
+      const activity = activities.find(a => a.id === g.activity_id);
+      const cls = activity ? classes.find((c) => c.id === activity.class_id) : undefined;
+      const subject = activity?.subject || cls?.subject;
+      if (subject && g.score !== undefined) {
+        const bucket = (subjectScores[subject] ??= []);
+        bucket.push(g.score as number);
+      }
+    });
+
+    const subjectPerformance = Object.keys(subjectScores).map(subject => ({
+      subject,
+      score:
+        (subjectScores[subject]?.reduce((a, b) => a + b, 0) ?? 0) /
+        (subjectScores[subject]?.length ?? 1),
+    }));
+
+    return {
+      average,
+      attendance: Math.round((grades.filter(g => g.status === 'submitted' || g.status === 'graded').length / (activities.length || 1)) * 100),
+      tasksCompleted: grades.filter(g => g.status === 'submitted' || g.status === 'graded').length,
+      totalTasks: activities.length,
+      performanceData,
+      subjectPerformance
+    };
+  }, [selectedStudentId, grades, classGrades, activities, classes]);
 
   return (
-    <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) min-h-[600px] flex flex-col">
-      {!selectedClass ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-          <div className="w-20 h-20 bg-(--bg-accent) rounded-full flex items-center justify-center mb-6">
-            <BookOpen className="w-10 h-10 text-(--text-tertiary)" />
-          </div>
-          <h2 className="text-2xl font-bold text-(--text-primary) mb-2">
-            Análise de Desempenho
-          </h2>
-          <p className="text-(--text-tertiary) max-w-md mb-8">
-            Selecione uma turma para visualizar a situação detalhada de cada
-            aluno, incluindo atividades entregues e notas.
-          </p>
-          <div className="grid grid-cols-2 gap-4 w-full max-w-lg">
-            {CLASSES.map((cls) => (
-              <button
-                key={cls}
-                onClick={() => setSelectedClass(cls)}
-                className="p-6 border border-(--border-color) rounded-xl hover:border-(--primary-color) hover:bg-(--bg-accent) transition text-left group"
-              >
-                <p className="font-bold text-(--text-primary) group-hover:text-(--primary-color)">
-                  {cls}
-                </p>
-                <p className="text-xs text-(--text-tertiary)">
-                  Clique para analisar
-                </p>
-              </button>
-            ))}
-          </div>
+    <div className="space-y-6">
+      <div className="flex gap-4 mb-6">
+        <select
+          className="px-4 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary)"
+          value={selectedClassId}
+          onChange={(e) => {
+            setSelectedClassId(e.target.value);
+            setSelectedStudentId("");
+          }}
+        >
+          <option value="">Selecione uma turma</option>
+          {classes.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
+
+        <select
+          className="px-4 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary)"
+          value={selectedStudentId}
+          onChange={(e) => setSelectedStudentId(e.target.value)}
+          disabled={!selectedClassId}
+        >
+          <option value="">Selecione um aluno</option>
+          {students.map((s) => (
+            <option key={s.id} value={s.id}>{s.full_name}</option>
+          ))}
+        </select>
+      </div>
+
+      {!selectedStudentId ? (
+        <div className="text-center py-20 text-(--text-tertiary)">
+          <User className="w-16 h-16 mx-auto mb-4 opacity-20" />
+          <p>Selecione uma turma e um aluno para ver o desempenho</p>
         </div>
-      ) : (
+      ) : metrics ? (
         <>
-          <div className="p-6 border-b border-(--border-color)">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setSelectedClass(null)}
-                  className="p-2 hover:bg-(--bg-accent) rounded-full transition text-(--text-tertiary)"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <div>
-                  <h2 className="text-xl font-bold text-(--text-primary)">
-                    Desempenho da Turma
-                  </h2>
-                  <p className="text-sm text-(--text-tertiary)">
-                    {selectedClass}
-                  </p>
+          {/* KPI Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                  <TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                 </div>
+                <span className="text-sm text-(--text-tertiary)">
+                  Média Geral
+                </span>
               </div>
-              <div className="relative w-full md:w-72">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-(--text-tertiary)" />
-                <input
-                  type="text"
-                  placeholder="Buscar aluno..."
-                  className="w-full pl-9 pr-4 py-2 border border-(--border-color) rounded-lg bg-(--input-bg) text-(--text-primary) outline-none focus:ring-2 focus:ring-(--primary-color)"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+              <div className="flex items-end gap-2">
+                <span className="text-2xl font-bold text-(--text-primary)">
+                  {metrics.average.toFixed(1)}
+                </span>
+                <span className={`text-xs px-1.5 py-0.5 rounded ${metrics.average >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                  {metrics.average >= 7 ? 'Bom' : 'Atenção'}
+                </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-4 px-4 py-2 text-xs font-bold text-(--text-tertiary) uppercase tracking-wider">
-              <div className="col-span-2">Aluno</div>
-              <div className="text-center">Atividades</div>
-              <div className="text-right">Média</div>
+            <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="p-2 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+                  <CheckCircle2 className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                </div>
+                <span className="text-sm text-(--text-tertiary)">
+                  Tarefas Entregues
+                </span>
+              </div>
+              <div className="flex items-end gap-2">
+                <span className="text-2xl font-bold text-(--text-primary)">
+                  {metrics.tasksCompleted}/{metrics.totalTasks}
+                </span>
+                <span className="text-xs text-(--text-tertiary) mb-1">
+                  {Math.round((metrics.tasksCompleted / (metrics.totalTasks || 1)) * 100)}%
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                  <Clock className="w-5 h-5 text-green-600 dark:text-green-400" />
+                </div>
+                <span className="text-sm text-(--text-tertiary)">
+                  Presença (Est.)
+                </span>
+              </div>
+              <div className="flex items-end gap-2">
+                <span className="text-2xl font-bold text-(--text-primary)">
+                  {metrics.attendance}%
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="p-2 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+                  <AlertTriangle className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                </div>
+                <span className="text-sm text-(--text-tertiary)">
+                  Ocorrências
+                </span>
+              </div>
+              <div className="flex items-end gap-2">
+                <span className="text-2xl font-bold text-(--text-primary)">
+                  0
+                </span>
+                <span className="text-xs text-(--text-tertiary) mb-1">
+                  Sem registros
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
-            {filteredData.map((student) => (
-              <div
-                key={student.id}
-                onClick={() => setSelectedStudent(student)}
-                className="grid grid-cols-4 items-center px-6 py-4 border-b border-(--border-color) hover:bg-(--bg-accent) transition cursor-pointer group"
-              >
-                <div className="col-span-2 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-(--bg-secondary) flex items-center justify-center text-(--text-secondary) group-hover:bg-(--card-bg)">
-                    <User className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-(--text-primary)">
-                      {student.name}
-                    </p>
-                    <p className="text-xs text-(--text-tertiary)">
-                      {student.email}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-center">
-                  <span className="text-sm font-semibold text-(--text-primary)">
-                    {student.activitiesCompleted}/{student.totalActivities}
-                  </span>
-                  <div className="w-16 bg-gray-200 dark:bg-gray-700 h-1.5 rounded-full mx-auto mt-1">
-                    <div
-                      className="h-full bg-green-500 rounded-full"
-                      style={{
-                        width: `${(student.activitiesCompleted / student.totalActivities) * 100}%`,
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-(--card-bg) p-6 rounded-xl border border-(--border-color)">
+              <h3 className="text-lg font-bold text-(--text-primary) mb-6">
+                Evolução das Notas
+              </h3>
+              <div className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={metrics.performanceData}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                    <XAxis dataKey="month" stroke="var(--text-tertiary)" />
+                    <YAxis domain={[0, 10]} stroke="var(--text-tertiary)" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "var(--card-bg)",
+                        borderColor: "var(--border-color)",
                       }}
-                    ></div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-end gap-3 text-right">
-                  <p
-                    className={`font-bold ${
-                      student.averageScore >= 7
-                        ? "text-green-600"
-                        : student.averageScore >= 5
-                          ? "text-yellow-600"
-                          : "text-red-500"
-                    }`}
-                  >
-                    {student.averageScore > 0
-                      ? student.averageScore.toFixed(1)
-                      : "--"}
-                  </p>
-                  <ArrowRight className="w-4 h-4 text-(--text-tertiary) opacity-0 group-hover:opacity-100 transition" />
-                </div>
+                    />
+                    <Legend />
+                    <Line
+                      type="monotone"
+                      dataKey="nota"
+                      stroke="var(--primary-color)"
+                      strokeWidth={2}
+                      name="Aluno"
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="media"
+                      stroke="#94a3b8"
+                      strokeDasharray="5 5"
+                      name="Média da Turma"
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
               </div>
-            ))}
+            </div>
 
-            {filteredData.length === 0 && (
-              <div className="p-20 text-center text-(--text-tertiary)">
-                Nenhum aluno encontrado para "{searchTerm}"
+            <div className="bg-(--card-bg) p-6 rounded-xl border border-(--border-color)">
+              <h3 className="text-lg font-bold text-(--text-primary) mb-6">
+                Desempenho por Matéria
+              </h3>
+              <div className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={metrics.subjectPerformance} layout="vertical">
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                    <XAxis type="number" domain={[0, 10]} hide />
+                    <YAxis
+                      dataKey="subject"
+                      type="category"
+                      width={100}
+                      tick={{ fill: "var(--text-secondary)" }}
+                    />
+                    <Tooltip
+                      cursor={{ fill: "var(--bg-secondary)" }}
+                      contentStyle={{
+                        backgroundColor: "var(--card-bg)",
+                        borderColor: "var(--border-color)",
+                      }}
+                    />
+                    <Bar
+                      dataKey="score"
+                      fill="var(--primary-color)"
+                      radius={[0, 4, 4, 0]}
+                      barSize={20}
+                      name="Média"
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-            )}
+            </div>
           </div>
         </>
+      ) : (
+        <div className="text-center py-10">Nenhum dado encontrado para este aluno.</div>
       )}
     </div>
   );

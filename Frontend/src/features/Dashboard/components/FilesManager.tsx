@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FileText,
   Search,
@@ -15,77 +15,69 @@ import {
   X,
 } from "lucide-react";
 import UploadFileModal from "./files/UploadFileModal";
+import { useAuth } from "../../../app/AuthContext";
+import { useSchoolProfile } from "../../../app/SchoolProfileContext";
+import {
+  createMaterial,
+  deleteMaterial,
+  getMaterials,
+  updateMaterial,
+  getClasses,
+  type MaterialData,
+  type ClassData,
+} from "../../../lib/api";
 
 export default function FilesManager() {
+  const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [editingFileId, setEditingFileId] = useState<string | null>(null);
   const [newFileName, setNewFileName] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [classes, setClasses] = useState<ClassData[]>([]);
 
-  // Dados mockados
-  const [files, setFiles] = useState([
-    {
-      id: "1",
-      name: "Prova de Matemática - 9º Ano.pdf",
-      type: "pdf",
-      size: "2.4 MB",
-      date: "15/01/2025",
-      class: "9º Ano A",
-      icon: BarChart3,
-      color: "#d93025",
-    },
-    {
-      id: "2",
-      name: "Exercícios de Geometria.docx",
-      type: "document",
-      size: "1.2 MB",
-      date: "14/01/2025",
-      class: "9º Ano B",
-      icon: FileText,
-      color: "#1967d2",
-    },
-    {
-      id: "3",
-      name: "Apresentação Frações.pptx",
-      type: "presentation",
-      size: "5.8 MB",
-      date: "13/01/2025",
-      class: "8º Ano A",
-      icon: Presentation,
-      color: "#f9ab00",
-    },
-    {
-      id: "4",
-      name: "Video Aula - Equações.mp4",
-      type: "video",
-      size: "45.2 MB",
-      date: "12/01/2025",
-      class: "9º Ano A",
-      icon: FileVideo,
-      color: "#9334e6",
-    },
-    {
-      id: "5",
-      name: "Diagrama Teorema de Pitágoras.png",
-      type: "image",
-      size: "856 KB",
-      date: "11/01/2025",
-      class: "8º Ano B",
-      icon: FileImage,
-      color: "#188038",
-    },
-    {
-      id: "6",
-      name: "Lista de Exercícios - Álgebra.pdf",
-      type: "pdf",
-      size: "1.8 MB",
-      date: "10/01/2025",
-      class: "9º Ano A",
-      icon: BarChart3,
-      color: "#d93025",
-    },
-  ]);
+  const [files, setFiles] = useState<
+    Array<{
+      id: string;
+      name: string;
+      type: string;
+      size: string;
+      date: string;
+      class: string;
+      icon: any;
+      color: string;
+      material: MaterialData;
+    }>
+  >([]);
+
+  // Fetch only on mount, not on every render
+  useEffect(() => {
+    if (token) {
+      setLoading(true);
+      Promise.all([
+        getMaterials(token, activeProfile?.id),
+        getClasses(token, activeProfile?.id)
+      ]).then(([materials, classesData]) => {
+        setClasses(classesData);
+        // Process materials...
+        const processedFiles = materials.map((m) => {
+          const row = materialToRow(m);
+          // Enrich with icon and color...
+          return {
+             ...row,
+             icon: getIconForType(row.type),
+             color: "#1967d2", // Default color
+             material: m
+          };
+        });
+        setFiles(processedFiles);
+      }).catch(console.error)
+      .finally(() => setLoading(false));
+    }
+  }, [token, activeProfile?.id]);
+
 
   const getIconForType = (type: string) => {
     switch (type) {
@@ -104,14 +96,78 @@ export default function FilesManager() {
     }
   };
 
-  const handleUploadFile = (fileData: any) => {
-    const newFile = {
-      id: Date.now().toString(),
-      ...fileData,
-      icon: getIconForType(fileData.type),
-    };
-    setFiles([newFile, ...files]);
+  const formatBytes = (bytes: number, decimals = 2) => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "—";
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
   };
+
+  const safeParseJson = (value: string): any | null => {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return null;
+    }
+  };
+
+  const materialToRow = (m: MaterialData) => {
+    const type = m.type || "file";
+    const created = m.created_at ? new Date(m.created_at) : null;
+    const meta = typeof m.content === "string" ? safeParseJson(m.content) : null;
+    const sizeBytes =
+      meta && typeof meta === "object" && typeof meta.size_bytes === "number"
+        ? meta.size_bytes
+        : null;
+    const className =
+      meta && typeof meta === "object" && typeof meta.class_name === "string"
+        ? meta.class_name
+        : "Geral";
+    return {
+      id: m.id,
+      name: m.title,
+      type,
+      size: typeof sizeBytes === "number" ? formatBytes(sizeBytes) : "—",
+      date:
+        created && !Number.isNaN(created.getTime())
+          ? created.toLocaleDateString("pt-BR")
+          : "—",
+      class: className,
+      icon: getIconForType(type),
+      color: "#1967d2",
+      material: m,
+    };
+  };
+
+  const handleUploadFile = async (fileData: any) => {
+    if (!token) return;
+    try {
+      setLoading(true);
+      const meta = {
+        kind: "uploaded_file",
+        original_name: fileData.name,
+        size_bytes: typeof fileData.size_bytes === "number" ? fileData.size_bytes : undefined,
+        class_id: fileData.class_id ?? null,
+        class_name: fileData.class ?? "Geral",
+      };
+      const payload = {
+        title: fileData.name,
+        content: JSON.stringify(meta),
+        type: fileData.type,
+        school_profile_id: activeProfile?.id,
+      };
+      const created = await createMaterial(payload, token);
+      setFiles((prev) => [materialToRow(created), ...prev]);
+    } catch (e) {
+      console.error(e);
+      alert("Erro ao salvar arquivo no banco.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
 
   const handleFileSelect = (fileId: string) => {
     if (selectedFiles.includes(fileId)) {
@@ -126,10 +182,21 @@ export default function FilesManager() {
     const confirm = window.confirm(
       `Deseja deletar ${selectedFiles.length} arquivo(s)?`,
     );
-    if (confirm) {
-      console.log("Deletando arquivos:", selectedFiles);
-      setSelectedFiles([]);
-    }
+    if (!confirm) return;
+    if (!token) return;
+    (async () => {
+      try {
+        setLoading(true);
+        await Promise.all(selectedFiles.map((id) => deleteMaterial(id, token)));
+        setFiles((prev) => prev.filter((f) => !selectedFiles.includes(f.id)));
+        setSelectedFiles([]);
+      } catch (e) {
+        console.error(e);
+        alert("Erro ao deletar arquivos.");
+      } finally {
+        setLoading(false);
+      }
+    })();
   };
 
   const handleDownloadFile = (fileName: string) => {
@@ -144,13 +211,31 @@ export default function FilesManager() {
 
   const handleSaveRename = () => {
     if (!editingFileId) return;
-    setFiles(
-      files.map((f) =>
-        f.id === editingFileId ? { ...f, name: newFileName } : f,
-      ),
-    );
-    setEditingFileId(null);
-    setNewFileName("");
+    if (!token) return;
+    (async () => {
+      try {
+        setLoading(true);
+        const updated = await updateMaterial(
+          editingFileId,
+          { title: newFileName },
+          token,
+        );
+        setFiles((prev) =>
+          prev.map((f) =>
+            f.id === editingFileId
+              ? { ...materialToRow(updated), material: updated }
+              : f,
+          ),
+        );
+        setEditingFileId(null);
+        setNewFileName("");
+      } catch (e) {
+        console.error(e);
+        alert("Erro ao renomear arquivo.");
+      } finally {
+        setLoading(false);
+      }
+    })();
   };
 
   const handleCancelRename = () => {
@@ -158,11 +243,23 @@ export default function FilesManager() {
     setNewFileName("");
   };
 
-  const handleDeleteFile = (fileName: string) => {
+  const handleDeleteFile = (fileId: string, fileName: string) => {
     const confirm = window.confirm(`Deseja deletar "${fileName}"?`);
-    if (confirm) {
-      console.log("Deletando arquivo:", fileName);
-    }
+    if (!confirm) return;
+    if (!token) return;
+    (async () => {
+      try {
+        setLoading(true);
+        await deleteMaterial(fileId, token);
+        setFiles((prev) => prev.filter((f) => f.id !== fileId));
+        setSelectedFiles((prev) => prev.filter((id) => id !== fileId));
+      } catch (e) {
+        console.error(e);
+        alert("Erro ao deletar arquivo.");
+      } finally {
+        setLoading(false);
+      }
+    })();
   };
 
   const handleSelectAllFiles = () => {
@@ -344,7 +441,7 @@ export default function FilesManager() {
                           <Edit className="w-4 h-4 text-(--text-tertiary)" />
                         </button>
                         <button
-                          onClick={() => handleDeleteFile(file.name)}
+                          onClick={() => handleDeleteFile(file.id, file.name)}
                           className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
                           title="Deletar"
                         >
@@ -373,7 +470,10 @@ export default function FilesManager() {
                 ? "Tente uma busca diferente"
                 : "Comece adicionando seu primeiro arquivo"}
             </p>
-            <button className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white mx-auto bg-(--primary-color)">
+            <button
+              onClick={() => setShowUploadModal(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white mx-auto bg-(--primary-color)"
+            >
               <Plus className="w-4 h-4" />
               Adicionar Arquivo
             </button>
@@ -406,6 +506,7 @@ export default function FilesManager() {
         isOpen={showUploadModal}
         onClose={() => setShowUploadModal(false)}
         onUpload={handleUploadFile}
+        classes={classes}
       />
     </div>
   );

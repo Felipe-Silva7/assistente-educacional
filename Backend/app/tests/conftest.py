@@ -4,11 +4,12 @@ from typing import Generator, List, Optional
 from uuid import UUID, uuid4
 
 import pytest
-from app.api.deps import get_material_service, get_supabase_anon, get_supabase_service
+from app.api.deps import get_current_user, get_material_service, get_supabase_anon, get_supabase_service
 from app.domain.schemas import (
     Material,
     MaterialCreate,
     MaterialUpdate,
+    UserPublic,
 )
 from app.main import app
 from app.services.materials_service import MaterialsService
@@ -27,6 +28,24 @@ class FakeMaterialRepository:
 
     async def get_all(self, skip: int = 0, limit: int = 100) -> List[Material]:
         return self._db[skip : skip + limit]
+
+    async def get_all_owned(
+        self,
+        user_id: UUID,
+        skip: int = 0,
+        limit: int = 100,
+        school_profile_id: Optional[UUID] = None,
+    ) -> List[Material]:
+        items = [m for m in self._db if m.user_id == user_id]
+        if school_profile_id:
+            items = [m for m in items if m.school_profile_id == school_profile_id]
+        return items[skip : skip + limit]
+
+    async def get_owned(self, id: UUID, user_id: UUID) -> Optional[Material]:
+        for item in self._db:
+            if item.id == id and item.user_id == user_id:
+                return item
+        return None
 
     async def create(self, schema: MaterialCreate) -> Material:
         material = Material(
@@ -63,6 +82,7 @@ def override_material_service(
 class FakeSupabaseAuth:
     def __init__(self) -> None:
         self._users_by_email: dict[str, dict[str, str]] = {}
+        self.admin = FakeSupabaseAdmin(self)
 
     def sign_up(self, payload: dict) -> SimpleNamespace:
         email = payload["email"]
@@ -99,6 +119,18 @@ class FakeSupabaseAuth:
         )
 
 
+class FakeSupabaseAdmin:
+    def __init__(self, auth: FakeSupabaseAuth) -> None:
+        self._auth = auth
+
+    def delete_user(self, user_id: str) -> SimpleNamespace:
+        for email, user in list(self._auth._users_by_email.items()):
+            if user.get("id") == user_id:
+                self._auth._users_by_email.pop(email, None)
+                break
+        return SimpleNamespace(user=None)
+
+
 class FakeSupabaseClient:
     def __init__(self) -> None:
         self.auth = FakeSupabaseAuth()
@@ -118,6 +150,10 @@ class FakeSupabaseTable:
         self._pending = payload
         return self
 
+    def insert(self, payload: dict):
+        self._pending = payload
+        return self
+
     def execute(self) -> SimpleNamespace:
         if self._pending is None:
             return SimpleNamespace(data=[])
@@ -130,14 +166,17 @@ class FakeSupabaseTable:
 def client() -> Generator:
     material_repo = FakeMaterialRepository()
     supabase_client = FakeSupabaseClient()
+    fake_user = UserPublic(id=uuid4(), email="teacher@example.com", is_active=True)
 
     app.dependency_overrides[get_material_service] = lambda: override_material_service(
         material_repo
     )
     app.dependency_overrides[get_supabase_anon] = lambda: supabase_client
     app.dependency_overrides[get_supabase_service] = lambda: supabase_client
+    app.dependency_overrides[get_current_user] = lambda: fake_user
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.pop(get_material_service, None)
     app.dependency_overrides.pop(get_supabase_anon, None)
     app.dependency_overrides.pop(get_supabase_service, None)
+    app.dependency_overrides.pop(get_current_user, None)

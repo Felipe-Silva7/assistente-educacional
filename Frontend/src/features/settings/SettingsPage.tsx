@@ -10,28 +10,43 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 import { useTheme } from "../../app/ThemeContext";
+import { deleteMe } from "../../lib/api";
 
 interface SettingsPageProps {
   onBackClick?: () => void;
 }
 
 export default function SettingsPage({ onBackClick }: SettingsPageProps) {
-  const { user } = useAuth();
+  const { user, token, logout } = useAuth();
 
   const { theme, setTheme } = useTheme();
   const [language, setLanguage] = useState("pt-BR");
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const handleChangePassword = () => {
     // Navegar para página de trocar senha
     alert("Funcionalidade de trocar senha em desenvolvimento");
   };
 
-  const handleDeleteAccount = () => {
-    // Implementar lógica de deletar conta
-    alert("Funcionalidade de deletar conta em desenvolvimento");
-    setShowDeleteModal(false);
+  const handleDeleteAccount = async () => {
+    if (!token) {
+      alert("Você precisa estar logado para deletar a conta.");
+      return;
+    }
+    try {
+      setDeleteLoading(true);
+      await deleteMe(token);
+      logout();
+      setShowDeleteModal(false);
+      if (onBackClick) onBackClick();
+    } catch (e) {
+      console.error(e);
+      alert("Não foi possível deletar a conta. Tente novamente.");
+    } finally {
+      setDeleteLoading(false);
+    }
   };
 
   return (
@@ -259,9 +274,10 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
               </button>
               <button
                 onClick={handleDeleteAccount}
-                className="flex-1 px-4 py-2.5 bg-(--danger-color) text-white rounded-lg font-medium transition"
+                disabled={deleteLoading}
+                className="flex-1 px-4 py-2.5 bg-(--danger-color) text-white rounded-lg font-medium transition disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Sim, Deletar
+                {deleteLoading ? "Deletando..." : "Sim, Deletar"}
               </button>
             </div>
           </div>

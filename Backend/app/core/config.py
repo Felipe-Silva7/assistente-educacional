@@ -25,8 +25,11 @@ class Settings(BaseSettings):
     SUPABASE_KEY: str = os.getenv("SUPABASE_KEY", "")
     SUPABASE_SERVICE_ROLE_KEY: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 
-    # OpenAI / LLM
-    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    # N8N Integration
+    N8N_LESSON_WEBHOOK: str = os.getenv("N8N_LESSON_WEBHOOK", "https://brennovic08.app.n8n.cloud/webhook/11d239d1-88ab-47d7-af7c-316f4e863405")
+    N8N_SLIDES_WEBHOOK: str = os.getenv("N8N_SLIDES_WEBHOOK", "https://brennovic08.app.n8n.cloud/webhook/CriadorDeSlide")
+    N8N_EVALUATION_WEBHOOK: str = os.getenv("N8N_EVALUATION_WEBHOOK", "https://planoaula.app.n8n.cloud/webhook/evaluation-activity")
+    N8N_TIMEOUT: int = 600  # 10 minutes default timeout
 
     model_config = SettingsConfigDict(
         env_file=".env", case_sensitive=True, extra="ignore"

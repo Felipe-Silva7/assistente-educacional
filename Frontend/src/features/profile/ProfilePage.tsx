@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   User,
@@ -13,36 +13,114 @@ import {
   Camera,
 } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
+import { useSchoolProfile } from "../../app/SchoolProfileContext";
+import { getActivities, getClasses, getEnrollments, getStudents } from "../../lib/api";
 
 interface ProfilePageProps {
   onBackClick?: () => void;
 }
 
 export default function ProfilePage({ onBackClick }: ProfilePageProps) {
-  const { user } = useAuth();
+  const { user, token, updateProfile } = useAuth();
+  const { activeProfile, editProfile } = useSchoolProfile();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || "",
     email: user?.email || "",
-    school: user?.school || "",
-    phone: "",
-    city: "",
+    school: activeProfile?.institution || user?.school || "",
+    phone: user?.phone || "",
+    city: activeProfile?.city || user?.city || "",
+    avatarUrl: user?.avatarUrl || "",
+  });
+  const [metrics, setMetrics] = useState({
+    classes: 0,
+    students: 0,
+    activities: 0,
+    loading: false,
   });
 
-  const handleSave = () => {
-    // Aqui você salvaria os dados na API
-    console.log("Salvando dados:", formData);
-    setIsEditing(false);
-    // TODO: Atualizar contexto com novos dados
+  // Sincroniza o formulário quando o perfil ativo ou usuário muda
+  useEffect(() => {
+    if (!isEditing) {
+      setFormData((prev) => ({
+        ...prev,
+        name: user?.name || "",
+        email: user?.email || "",
+        school: activeProfile?.institution || user?.school || "",
+        phone: user?.phone || "",
+        city: activeProfile?.city || user?.city || "",
+        avatarUrl: user?.avatarUrl || "",
+      }));
+    }
+  }, [user, activeProfile, isEditing]);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        setMetrics((m) => ({ ...m, loading: true }));
+        const [classes, students, activities, enrollments] = await Promise.all([
+          getClasses(token, activeProfile?.id),
+          getStudents(token, activeProfile?.id),
+          getActivities(token, activeProfile?.id),
+          getEnrollments(token, activeProfile?.id),
+        ]);
+        if (cancelled) return;
+        const classIds = new Set(classes.map((c) => c.id));
+        const scopedEnrollments = enrollments.filter((e) => classIds.has(e.class_id));
+        const enrolledStudentIds = new Set(scopedEnrollments.map((e) => e.student_id));
+        setMetrics({
+          classes: classes.length,
+          students: enrolledStudentIds.size,
+          activities: activities.length,
+          loading: false,
+        });
+      } catch {
+        if (cancelled) return;
+        setMetrics((m) => ({ ...m, loading: false }));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, activeProfile?.id]);
+
+  const handleSave = async () => {
+    try {
+      // 1. Atualiza dados pessoais do usuário
+      await updateProfile({
+        name: formData.name.trim() || undefined,
+        phone: formData.phone.trim() || undefined,
+        avatarUrl: formData.avatarUrl.trim() || undefined,
+        // Mantém compatibilidade com fallback se não tiver activeProfile
+        school: !activeProfile ? formData.school.trim() || undefined : undefined,
+        city: !activeProfile ? formData.city.trim() || undefined : undefined,
+      });
+
+      // 2. Atualiza dados da escola no perfil ativo
+      if (activeProfile) {
+        await editProfile(activeProfile.id, {
+          institution: formData.school.trim() || undefined,
+          city: formData.city.trim() || undefined,
+        });
+      }
+
+      setIsEditing(false);
+    } catch (error) {
+      console.error("Erro ao salvar perfil:", error);
+      alert("Erro ao salvar alterações. Tente novamente.");
+    }
   };
 
   const handleCancel = () => {
     setFormData({
       name: user?.name || "",
       email: user?.email || "",
-      school: user?.school || "",
-      phone: "",
-      city: "",
+      school: activeProfile?.institution || user?.school || "",
+      phone: user?.phone || "",
+      city: activeProfile?.city || user?.city || "",
+      avatarUrl: user?.avatarUrl || "",
     });
     setIsEditing(false);
   };
@@ -98,9 +176,17 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
           <div className="lg:col-span-1">
             <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) p-6 text-center">
               <div className="relative inline-block mb-4">
-                <div className="w-32 h-32 rounded-full flex items-center justify-center text-white font-bold text-4xl mx-auto bg-(--primary-color)">
-                  {getInitials()}
-                </div>
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt="Avatar"
+                    className="w-32 h-32 rounded-full object-cover mx-auto bg-(--bg-accent)"
+                  />
+                ) : (
+                  <div className="w-32 h-32 rounded-full flex items-center justify-center text-white font-bold text-4xl mx-auto bg-(--primary-color)">
+                    {getInitials()}
+                  </div>
+                )}
                 <button className="absolute bottom-0 right-0 w-10 h-10 rounded-full flex items-center justify-center shadow-lg hover:opacity-90 transition bg-(--primary-color)">
                   <Camera className="w-5 h-5 text-white" />
                 </button>
@@ -127,14 +213,16 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   <span className="text-sm text-(--text-tertiary)">
                     Turmas Ativas
                   </span>
-                  <span className="font-semibold text-(--text-primary)">8</span>
+                  <span className="font-semibold text-(--text-primary)">
+                    {metrics.loading ? "—" : metrics.classes}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-(--text-tertiary)">
                     Total de Alunos
                   </span>
                   <span className="font-semibold text-(--text-primary)">
-                    248
+                    {metrics.loading ? "—" : metrics.students}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -142,7 +230,7 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                     Atividades Criadas
                   </span>
                   <span className="font-semibold text-(--text-primary)">
-                    124
+                    {metrics.loading ? "—" : metrics.activities}
                   </span>
                 </div>
               </div>
@@ -264,6 +352,29 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   )}
                 </div>
 
+                {/* Avatar URL */}
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
+                    <Camera className="w-4 h-4" />
+                    Avatar (URL)
+                  </label>
+                  {isEditing ? (
+                    <input
+                      type="url"
+                      value={formData.avatarUrl}
+                      onChange={(e) =>
+                        setFormData({ ...formData, avatarUrl: e.target.value })
+                      }
+                      placeholder="https://..."
+                      className="w-full px-4 py-3 border border-(--border-color) rounded-lg focus:outline-none focus:ring-2 transition bg-(--input-bg) text-(--text-primary)"
+                    />
+                  ) : (
+                    <p className="px-4 py-3 rounded-lg bg-(--bg-secondary) text-(--text-primary)">
+                      {formData.avatarUrl || "Não informado"}
+                    </p>
+                  )}
+                </div>
+
                 {/* Cidade */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
@@ -293,10 +404,21 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   <Calendar className="w-4 h-4" />
                   <span>
                     Membro desde{" "}
-                    {new Date().toLocaleDateString("pt-BR", {
-                      month: "long",
-                      year: "numeric",
-                    })}
+                    {user?.createdAt
+                      ? new Date(user.createdAt).toLocaleString("pt-BR", {
+                          day: "2-digit",
+                          month: "long",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : new Date().toLocaleString("pt-BR", {
+                          day: "2-digit",
+                          month: "long",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
                   </span>
                 </div>
               </div>

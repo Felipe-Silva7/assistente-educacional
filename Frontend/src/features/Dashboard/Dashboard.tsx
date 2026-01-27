@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BookOpen,
   Users,
@@ -18,17 +18,32 @@ import {
 
 import LogoCleanRebg from "../../assets/images/logo-clean-removebg.png";
 import ProfileMenu from "../../components/layout/ProfileMenu";
-import CreateLessonAI from "./components/CreateLessonPlanAI";
+import CreateLessonAI from "./components/CreateLessonAI";
 import CreateSlidesAI from "./components/CreateSlidesAI";
-import EvaluationActivityCreator from "./components/EvaluationActivityCreator";
+import EvaluationActivityCreator from "./components/EvaluationCreator";
 import AIActivityCreator from "./components/AIActivityCreator";
 import ReportsManager from "./components/ReportsManager";
+import SubjectsManager from "./components/SubjectsManager";
 import StudentPerformanceManager from "../reports/components/StudentPerformanceManager";
 import ClassesManager from "../turmas/components/ClassesManager";
 import ActivitiesManager from "../activities/components/ActivitiesManager";
 import FilesManager from "./components/FilesManager";
+import SchoolProfileSwitcher from "./components/SchoolProfileSwitcher";
+import SchoolProfileManager from "./components/SchoolProfileManager";
 import { useAuth } from "../../app/AuthContext";
+import { useSchoolProfile } from "../../app/SchoolProfileContext";
 import { useTheme } from "../../app/ThemeContext";
+import { useDashboardOverview } from "../../hooks/useDashboard";
+import { useClasses } from "../../hooks/useClasses";
+import type { ClassData } from "../../lib/api";
+import {
+  StatCardSkeleton,
+  ActivityCardSkeleton,
+  ClassCardSkeleton,
+} from "../../components/ui/Skeletons";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "../../lib/supabase";
+import { queryKeys } from "../../lib/queryClient";
 
 interface DashboardProps {
   onLogout?: () => void;
@@ -45,87 +60,185 @@ export default function Dashboard({
   onClassesClick,
   onActivitiesClick,
 }: DashboardProps) {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const { theme } = useTheme();
+  const { activeProfile } = useSchoolProfile();
+  const [showProfileManager, setShowProfileManager] = useState(false);
+  const [profileManagerInitialView, setProfileManagerInitialView] = useState<
+    "list" | "form"
+  >("list");
   const [showCreateSlides, setShowCreateSlides] = useState(false);
   const [showCreateLesson, setShowCreateLesson] = useState(false);
   const [showEvaluationCreator, setShowEvaluationCreator] = useState(false);
   const [showAICreator, setShowAICreator] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "overview" | "files" | "classes" | "activities" | "reports" | "performance"
+    | "overview"
+    | "files"
+    | "classes"
+    | "activities"
+    | "reports"
+    | "performance"
+    | "subjects"
   >("overview");
   const [selectedClassFilter, setSelectedClassFilter] = useState<string | null>(
     null,
   );
+  const [customSubjects, setCustomSubjects] = useState<string[]>([]);
+
+  // Use React Query hooks for data fetching with automatic caching
+  const { data: overview, isLoading: overviewLoading } = useDashboardOverview(
+    token,
+    activeProfile?.id,
+  );
+  const { data: allClasses = [] } = useClasses(token, activeProfile?.id);
+  const queryClient = useQueryClient();
+
+  // Realtime Subscription
+  useEffect(() => {
+    if (!activeProfile?.id) return;
+
+    const channel = supabase
+      .channel("dashboard-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "activities" },
+        () => {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.dashboard.overview(activeProfile.id),
+          });
+          queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "activity_grades" },
+        () => {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.dashboard.overview(activeProfile.id),
+          });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "enrollments" },
+        () => {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.dashboard.overview(activeProfile.id),
+          });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [activeProfile?.id, queryClient]);
 
   const handleClassClick = (className: string) => {
     setSelectedClassFilter(className);
     setActiveTab("activities");
   };
 
-  // Dados mockados
+  // Helper function to format due dates
+  const formatDueLabel = (iso?: string) => {
+    if (!iso) return "Sem prazo";
+    const due = new Date(iso);
+    if (Number.isNaN(due.getTime())) return "Sem prazo";
+    const now = new Date();
+    const startOfToday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    );
+    const startOfDue = new Date(
+      due.getFullYear(),
+      due.getMonth(),
+      due.getDate(),
+    );
+    const diffDays = Math.round(
+      (startOfDue.getTime() - startOfToday.getTime()) / 86400000,
+    );
+    if (diffDays === 0) return "Hoje";
+    if (diffDays === 1) return "Amanhã";
+    if (diffDays < 0) return "Atrasado";
+    return `${diffDays} dias`;
+  };
+
+  // Extract overview data with defaults
+  const overviewTotals = {
+    students: overview?.stats.students ?? 0,
+    classes: overview?.stats.classes ?? 0,
+    activities: overview?.stats.activities ?? 0,
+    // Use the RPC calculated rate directly, falling back to calculation if needed
+    completionRatePct: overview?.stats.completion_rate ?? 0,
+  };
+
+  const recentClasses =
+    overview?.top_classes.map((c) => ({
+      id: c.id,
+      name: c.name,
+      subject: c.subject || "Geral",
+      students: c.students_count,
+      color: c.color || "var(--primary-color)",
+    })) ?? [];
+
+  const recentActivities =
+    overview?.recent_activities.map((a) => ({
+      id: a.id,
+      title: a.title,
+      class: a.class_name,
+      dueDate: formatDueLabel(a.due_date),
+      status: a.status,
+      submissions: a.submissions,
+      total: a.total_students,
+    })) ?? [];
+
+  useEffect(() => {
+    const saved = localStorage.getItem("custom_subjects");
+    if (saved) {
+      try {
+        setCustomSubjects(JSON.parse(saved));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, [activeTab]); // Refresh when switching tabs to stay in sync
+
+  const subjects = Array.from(
+    new Set([
+      ...allClasses.map((c) => c.subject).filter(Boolean),
+      ...customSubjects,
+    ]),
+  ).sort() as string[];
+
   const stats = [
     {
       label: "Total de Alunos",
-      value: "248",
+      value: String(overviewTotals.students),
       icon: Users,
       color: "#1967d2",
       bgColor: "#e8f0fe",
     },
     {
       label: "Turmas Ativas",
-      value: "8",
+      value: String(overviewTotals.classes),
       icon: BookOpen,
       color: "#188038",
       bgColor: "#e6f4ea",
     },
     {
       label: "Atividades Criadas",
-      value: "124",
+      value: String(overviewTotals.activities),
       icon: FileText,
       color: "#f9ab00",
       bgColor: "#fef7e0",
     },
     {
       label: "Taxa de Conclusão",
-      value: "87%",
+      value: `${overviewTotals.completionRatePct}%`,
       icon: TrendingUp,
       color: "#d93025",
       bgColor: "#fce8e6",
-    },
-  ];
-
-  const recentClasses = [
-    { name: "9º Ano A", subject: "Matemática", students: 32, color: "#1967d2" },
-    { name: "8º Ano B", subject: "Português", students: 28, color: "#188038" },
-    { name: "7º Ano C", subject: "Ciências", students: 30, color: "#f9ab00" },
-    { name: "9º Ano B", subject: "História", students: 29, color: "#d93025" },
-  ];
-
-  const recentActivities = [
-    {
-      title: "Prova de Geometria",
-      class: "9º Ano A",
-      dueDate: "Hoje",
-      status: "pending",
-      submissions: 12,
-      total: 32,
-    },
-    {
-      title: "Redação sobre Literatura",
-      class: "8º Ano B",
-      dueDate: "Amanhã",
-      status: "active",
-      submissions: 28,
-      total: 28,
-    },
-    {
-      title: "Exercícios de Química",
-      class: "7º Ano C",
-      dueDate: "3 dias",
-      status: "active",
-      submissions: 15,
-      total: 30,
     },
   ];
 
@@ -159,8 +272,6 @@ export default function Dashboard({
     const title = suggestion.title.toLowerCase();
     const description = suggestion.description;
 
-    // Parser simples para extrair tópico
-    // "Criar slides sobre frações" -> topic: "frações"
     let topic = "";
     if (title.includes("sobre ")) {
       topic = title.split("sobre ")[1];
@@ -224,6 +335,19 @@ export default function Dashboard({
 
             {/* Right Section */}
             <div className="flex items-center gap-1 sm:gap-4 shrink-0">
+              <div className="hidden sm:block">
+                <SchoolProfileSwitcher
+                  onOpenManagement={() => {
+                    setProfileManagerInitialView("list");
+                    setShowProfileManager(true);
+                  }}
+                  onOpenAddForm={() => {
+                    setProfileManagerInitialView("form");
+                    setShowProfileManager(true);
+                  }}
+                />
+              </div>
+
               <button
                 className="hidden md:block p-2 hover:bg-(--bg-accent) rounded-lg transition"
                 onClick={onSettingsClick}
@@ -237,7 +361,10 @@ export default function Dashboard({
                 onLogout={onLogout}
                 onProfileClick={onProfileClick}
                 onSettingsClick={onSettingsClick}
-                onClassesClick={() => setActiveTab("classes")}
+                onSchoolProfileClick={() => {
+                  setProfileManagerInitialView("list");
+                  setShowProfileManager(true);
+                }}
               />
             </div>
           </div>
@@ -343,6 +470,27 @@ export default function Dashboard({
               Gerenciar Atividades
             </button>
             <button
+              onClick={() => setActiveTab("subjects")}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "subjects"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
+              style={{
+                borderColor:
+                  activeTab === "subjects"
+                    ? "var(--primary-color)"
+                    : "transparent",
+                color:
+                  activeTab === "subjects"
+                    ? "var(--primary-color)"
+                    : "var(--text-tertiary)",
+              }}
+            >
+              <BookMarked className="w-4 h-4" />
+              Gerenciar Matérias
+            </button>
+            <button
               onClick={() => setActiveTab("reports")}
               className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
                 activeTab === "reports"
@@ -388,28 +536,43 @@ export default function Dashboard({
         </div>
 
         {/* Overview Tab Content */}
-        {activeTab === "overview" && (
+        <div style={{ display: activeTab === "overview" ? "block" : "none" }}>
           <>
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              {stats.map((stat, index) => (
-                <div
-                  key={index}
-                  className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color) hover:shadow-md transition"
-                >
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-(--bg-accent)">
-                      <stat.icon className="w-6 h-6 text-(--primary-color)" />
+              {overviewLoading ? (
+                <>
+                  <StatCardSkeleton />
+                  <StatCardSkeleton />
+                  <StatCardSkeleton />
+                  <StatCardSkeleton />
+                </>
+              ) : (
+                stats.map((stat, index) => (
+                  <div
+                    key={index}
+                    className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color) hover:shadow-md transition"
+                  >
+                    <div className="flex items-start justify-between mb-4">
+                      <div
+                        className="w-12 h-12 rounded-lg flex items-center justify-center"
+                        style={{ backgroundColor: stat.bgColor }}
+                      >
+                        <stat.icon
+                          className="w-6 h-6"
+                          style={{ color: stat.color }}
+                        />
+                      </div>
                     </div>
+                    <p className="text-sm mb-1 text-(--text-tertiary)">
+                      {stat.label}
+                    </p>
+                    <p className="text-3xl font-bold text-(--text-primary)">
+                      {stat.value}
+                    </p>
                   </div>
-                  <p className="text-sm mb-1 text-(--text-tertiary)">
-                    {stat.label}
-                  </p>
-                  <p className="text-3xl font-bold text-(--text-primary)">
-                    {stat.value}
-                  </p>
-                </div>
-              ))}
+                ))
+              )}
             </div>
 
             <div className="grid lg:grid-cols-3 gap-6 mb-8">
@@ -467,60 +630,73 @@ export default function Dashboard({
                     </button>
                   </div>
                   <div className="space-y-4">
-                    {recentActivities.map((activity, index) => (
-                      <div
-                        key={index}
-                        className="p-4 rounded-lg border border-(--border-color) hover:shadow-sm transition"
-                      >
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex-1">
-                            <h4
-                              className="font-semibold mb-1"
-                              style={{ color: "var(--text-primary)" }}
-                            >
-                              {activity.title}
-                            </h4>
-                            <p className="text-sm text-(--text-tertiary)">
-                              {activity.class}
-                            </p>
-                          </div>
-                          <span
-                            className="px-3 py-1 rounded-full text-xs font-medium"
-                            style={{
-                              backgroundColor:
-                                activity.status === "pending"
-                                  ? "#fef7e0"
-                                  : "#e6f4ea",
-                              color:
-                                activity.status === "pending"
-                                  ? "#f9ab00"
-                                  : "#188038",
-                            }}
-                          >
-                            Entrega: {activity.dueDate}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-4">
-                          <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
-                            <div
-                              className="h-full rounded-full transition-all"
-                              style={{
-                                width: `${
-                                  (activity.submissions / activity.total) * 100
-                                }%`,
-                                backgroundColor: "var(--primary-color)",
-                              }}
-                            ></div>
-                          </div>
-                          <span
-                            className="text-sm font-medium whitespace-nowrap"
-                            style={{ color: "var(--text-tertiary)" }}
-                          >
-                            {activity.submissions}/{activity.total}
-                          </span>
-                        </div>
+                    {overviewLoading ? (
+                      <>
+                        <ActivityCardSkeleton />
+                        <ActivityCardSkeleton />
+                        <ActivityCardSkeleton />
+                      </>
+                    ) : recentActivities.length === 0 ? (
+                      <div className="text-center py-8 text-(--text-tertiary)">
+                        Nenhuma atividade recente
                       </div>
-                    ))}
+                    ) : (
+                      recentActivities.map((activity, index) => (
+                        <div
+                          key={index}
+                          className="p-4 rounded-lg border border-(--border-color) hover:shadow-sm transition"
+                        >
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex-1">
+                              <h4
+                                className="font-semibold mb-1"
+                                style={{ color: "var(--text-primary)" }}
+                              >
+                                {activity.title}
+                              </h4>
+                              <p className="text-sm text-(--text-tertiary)">
+                                {activity.class}
+                              </p>
+                            </div>
+                            <span
+                              className="px-3 py-1 rounded-full text-xs font-medium"
+                              style={{
+                                backgroundColor:
+                                  activity.status === "pending"
+                                    ? "#fef7e0"
+                                    : "#e6f4ea",
+                                color:
+                                  activity.status === "pending"
+                                    ? "#f9ab00"
+                                    : "#188038",
+                              }}
+                            >
+                              Entrega: {activity.dueDate}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
+                              <div
+                                className="h-full rounded-full transition-all"
+                                style={{
+                                  width: `${
+                                    (activity.submissions / activity.total) *
+                                    100
+                                  }%`,
+                                  backgroundColor: "var(--primary-color)",
+                                }}
+                              ></div>
+                            </div>
+                            <span
+                              className="text-sm font-medium whitespace-nowrap"
+                              style={{ color: "var(--text-tertiary)" }}
+                            >
+                              {activity.submissions}/{activity.total}
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -541,39 +717,52 @@ export default function Dashboard({
                 </button>
               </div>
               <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {recentClasses.map((classItem, index) => (
-                  <div
-                    key={index}
-                    onClick={() => handleClassClick(classItem.name)}
-                    className="p-5 rounded-xl cursor-pointer hover:shadow-md transition border-2"
-                    style={{
-                      borderColor: classItem.color,
-                      backgroundColor:
-                        "color-mix(in srgb, var(--card-bg), transparent 90%)",
-                    }}
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <div
-                        className="w-10 h-10 rounded-lg flex items-center justify-center"
-                        style={{ backgroundColor: classItem.color }}
-                      >
-                        <BookOpen className="w-5 h-5 text-white" />
-                      </div>
-                      <span
-                        className="text-xs font-medium px-2 py-1 rounded-full bg-(--card-bg)"
-                        style={{ color: classItem.color }}
-                      >
-                        {classItem.students} alunos
-                      </span>
-                    </div>
-                    <h4 className="font-bold text-lg mb-1 text-(--text-primary)">
-                      {classItem.name}
-                    </h4>
-                    <p className="text-sm text-(--text-tertiary)">
-                      {classItem.subject}
-                    </p>
+                {overviewLoading ? (
+                  <>
+                    <ClassCardSkeleton />
+                    <ClassCardSkeleton />
+                    <ClassCardSkeleton />
+                    <ClassCardSkeleton />
+                  </>
+                ) : recentClasses.length === 0 ? (
+                  <div className="col-span-full text-center py-8 text-(--text-tertiary)">
+                    Nenhuma turma cadastrada
                   </div>
-                ))}
+                ) : (
+                  recentClasses.map((classItem, index) => (
+                    <div
+                      key={index}
+                      onClick={() => handleClassClick(classItem.name)}
+                      className="p-5 rounded-xl cursor-pointer hover:shadow-md transition border-2"
+                      style={{
+                        borderColor: classItem.color,
+                        backgroundColor:
+                          "color-mix(in srgb, var(--card-bg), transparent 90%)",
+                      }}
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div
+                          className="w-10 h-10 rounded-lg flex items-center justify-center"
+                          style={{ backgroundColor: classItem.color }}
+                        >
+                          <BookOpen className="w-5 h-5 text-white" />
+                        </div>
+                        <span
+                          className="text-xs font-medium px-2 py-1 rounded-full bg-(--card-bg)"
+                          style={{ color: classItem.color }}
+                        >
+                          {classItem.students} alunos
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-lg mb-1 text-(--text-primary)">
+                        {classItem.name}
+                      </h4>
+                      <p className="text-sm text-(--text-tertiary)">
+                        {classItem.subject}
+                      </p>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
@@ -686,41 +875,57 @@ export default function Dashboard({
               </button>
             </div>
           </>
-        )}
+        </div>
 
         {/* Classes Tab Content */}
-        {activeTab === "classes" && (
-          <ClassesManager onClassClick={handleClassClick} />
-        )}
+        <div style={{ display: activeTab === "classes" ? "block" : "none" }}>
+          <ClassesManager
+            onClassClick={handleClassClick}
+            classes={allClasses}
+          />
+        </div>
 
         {/* Activities Tab Content */}
-        {activeTab === "activities" && (
-          <ActivitiesManager initialFilter={selectedClassFilter} />
-        )}
+        <div style={{ display: activeTab === "activities" ? "block" : "none" }}>
+          <ActivitiesManager
+            initialFilter={selectedClassFilter}
+            classes={allClasses}
+          />
+        </div>
 
         {/* Reports Tab Content */}
-        {activeTab === "reports" && <ReportsManager mode="tab" />}
+        <div style={{ display: activeTab === "reports" ? "block" : "none" }}>
+          <ReportsManager mode="tab" />
+        </div>
 
         {/* Performance Tab Content */}
-        {activeTab === "performance" && <StudentPerformanceManager />}
+        <div
+          style={{ display: activeTab === "performance" ? "block" : "none" }}
+        >
+          <StudentPerformanceManager />
+        </div>
 
         {/* Files Tab Content */}
-        {/* Files Tab Content */}
-        {activeTab === "files" && <FilesManager />}
+        <div style={{ display: activeTab === "files" ? "block" : "none" }}>
+          <FilesManager />
+        </div>
+
+        {/* Subjects Tab Content */}
+        <div style={{ display: activeTab === "subjects" ? "block" : "none" }}>
+          <SubjectsManager classes={allClasses} />
+        </div>
       </main>
 
       {showEvaluationCreator && (
         <EvaluationActivityCreator
           onClose={() => setShowEvaluationCreator(false)}
-          onSave={(activity: any) => {
-            console.log("Nova atividade avaliativa criada:", activity);
-            setShowEvaluationCreator(false);
-          }}
         />
       )}
 
       {showAICreator && (
         <AIActivityCreator
+          classes={allClasses.map((c) => c.name)}
+          subjects={subjects}
           initialData={initialSuggestionData}
           onClose={() => {
             setShowAICreator(false);
@@ -736,6 +941,8 @@ export default function Dashboard({
 
       {showCreateSlides && (
         <CreateSlidesAI
+          classes={allClasses.map((c) => c.name)}
+          subjects={subjects}
           initialData={initialSuggestionData}
           onClose={() => {
             setShowCreateSlides(false);
@@ -749,21 +956,23 @@ export default function Dashboard({
         />
       )}
 
-      {showCreateLesson && (
-        <CreateLessonAI
-          initialData={initialSuggestionData}
-          onClose={() => {
-            setShowCreateLesson(false);
-            setInitialSuggestionData(null);
-          }}
-          onSave={(lesson) => {
-            console.log("Aula salva:", lesson);
-            // Aqui você pode implementar a lógica para salvar a aula
-            setShowCreateLesson(false);
-            setInitialSuggestionData(null);
-          }}
-        />
-      )}
+      <CreateLessonAI
+        isOpen={showCreateLesson}
+        onClose={() => {
+          setShowCreateLesson(false);
+          setInitialSuggestionData(null);
+        }}
+        subjects={subjects}
+        classes={allClasses.map((c) => c.name)}
+        onLessonGenerated={(lesson) => {
+          console.log("Aula gerada:", lesson);
+        }}
+      />
+      <SchoolProfileManager
+        isOpen={showProfileManager}
+        onClose={() => setShowProfileManager(false)}
+        initialView={profileManagerInitialView}
+      />
     </div>
   );
 }
