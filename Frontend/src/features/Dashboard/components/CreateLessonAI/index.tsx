@@ -1,23 +1,18 @@
-/**
- * Componente CreateLessonAI - Componente principal para geração de planos de aula com IA
- */
-
 import React, { useState, useCallback } from "react";
-import { X } from "lucide-react";
+import { ModalLayout } from "../common/ModalLayout";
+import { Sparkles, X } from "lucide-react";
+
 import { useLessonForm } from "./hooks/useLessonForm";
 import { generateLesson } from "./api";
 import { MESSAGES } from "./constants";
 import { pdf } from "@react-pdf/renderer";
-import LessonPDF from "../CreateLessonAI/LessonPDF";
+import LessonPDF from "./LessonPDF";
 
 // Steps
-import { FormStep } from "./steps/FormStep";
-import { LoadingStep } from "./steps/LoadingStep";
-import { ErrorStep } from "./steps/ErrorStep";
-import { ResultStep } from "./steps/ResultStep";
+import { FormStep, LoadingStep, ErrorStep, ResultStep } from "./steps/__init__";
 
 // Types
-import { CreateLessonAIProps } from "./types";
+import type { CreateLessonAIProps } from "./types";
 
 /**
  * Componente principal para criar planos de aula com IA
@@ -60,7 +55,7 @@ export function CreateLessonAI({
   const handleGenerateLesson = useCallback(async () => {
     try {
       setStep("loading");
-      setError(null);
+      setError("");
 
       const lesson = await generateLesson(formData, (message) => {
         setLoadingMessage(message);
@@ -89,7 +84,7 @@ export function CreateLessonAI({
    */
   const handleBackToForm = useCallback(() => {
     setStep("form");
-    setError(null);
+    setError("");
   }, [setStep, setError]);
 
   /**
@@ -127,11 +122,13 @@ ${generatedLesson.objectives.map((obj) => `- ${obj}`).join("\n")}
 PLANO DE AULA:
 // ✅ CORRETO - Substitua por:
 ${Object.values(generatedLesson.lessonPlan || {})
-  .map((section: any) => `
-    ${section.title || 'Seção'}
-    ${section.description || ''}
-    Atividades: ${Array.isArray(section.activities) ? section.activities.join(', ') : section.activities || 'N/A'}
-  `)
+  .map(
+    (section: any) => `
+    ${section.title || "Seção"}
+    ${section.description || ""}
+    Atividades: ${Array.isArray(section.activities) ? section.activities.join(", ") : section.activities || "N/A"}
+  `,
+  )
   .join("\n")}
       `.trim();
 
@@ -175,40 +172,15 @@ ${Object.values(generatedLesson.lessonPlan || {})
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ backgroundColor: "rgba(0, 0, 0, 0.5)" }}
+    <ModalLayout
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Gerar Plano de Aula com IA"
+      subtitle="Crie planos de aula personalizados em segundos"
+      icon={<Sparkles className="w-7 h-7 text-(--primary-color)" />}
     >
-      <div
-        className="relative w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col"
-        style={{ backgroundColor: "var(--card-bg)" }}
-      >
-        {/* Header */}
-        <div
-          className="flex items-center justify-between p-6 border-b"
-          style={{ borderColor: "var(--border-color)" }}
-        >
-          <div>
-            <h1
-              className="text-2xl font-bold"
-              style={{ color: "var(--text-primary)" }}
-            >
-              Gerar Plano de Aula com IA
-            </h1>
-            <p style={{ color: "var(--text-tertiary)" }}>
-              Crie planos de aula personalizados em segundos
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg hover:bg-(--bg-accent) transition"
-          >
-            <X className="w-6 h-6" style={{ color: "var(--text-primary)" }} />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+      <div className="p-6">
+        <div className="mb-6">
           {step === "form" && (
             <FormStep
               formData={formData}
@@ -240,24 +212,17 @@ ${Object.values(generatedLesson.lessonPlan || {})
           )}
         </div>
 
-        {/* Footer */}
-        <div
-          className="p-6 border-t flex justify-end gap-3"
-          style={{ borderColor: "var(--border-color)" }}
-        >
+        {/* Footer Actions */}
+        <div className="flex justify-end gap-3 pt-6 border-t border-(--border-color)">
           <button
             onClick={onClose}
-            className="px-6 py-2 rounded-lg border transition hover:bg-(--bg-accent)"
-            style={{
-              borderColor: "var(--border-color)",
-              color: "var(--text-primary)",
-            }}
+            className="px-6 py-2 rounded-lg text-(--text-secondary) font-bold hover:bg-(--bg-accent) transition"
           >
             Fechar
           </button>
         </div>
       </div>
-    </div>
+    </ModalLayout>
   );
 }
 

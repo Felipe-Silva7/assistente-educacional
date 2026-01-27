@@ -3,7 +3,7 @@
  */
 
 import React from "react";
-import { GeneratedLesson } from "../types";
+import type { GeneratedLesson } from "../types";
 import { Target } from "lucide-react";
 
 interface ObjectivesSectionProps {
@@ -31,7 +31,7 @@ export function ObjectivesSection({ lesson }: ObjectivesSectionProps) {
             style={{ backgroundColor: "var(--bg-accent)" }}
           >
             <span
-              className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold"
+              className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold"
               style={{
                 backgroundColor: "var(--primary-color)",
                 color: "white",

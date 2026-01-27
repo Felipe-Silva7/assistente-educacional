@@ -1,4 +1,4 @@
-import { GeneratedContent, EvaluationType_Option } from "../types";
+import type { GeneratedContent, EvaluationType_Option } from "../types";
 
 interface ObjectiveQuestionsProps {
   content: GeneratedContent;

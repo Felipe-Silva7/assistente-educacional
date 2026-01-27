@@ -1,6 +1,3 @@
-// ✅ Índice de Exportações - EvaluationCreator
-
-// Componente Principal
 export { default } from "./index";
 
 // Types
@@ -37,7 +34,6 @@ export { downloadProvaAsPDF, printProva } from "./pdf/PDFRenderer";
 // API
 export { fetchUserData, generateProvaWithAI } from "./api";
 
-// Componentes (se necessário importar individualmente)
 export { ModalHeader } from "./layout/ModalHeader";
 export { ModalLayout } from "./layout/ModalLayout";
 export { FormStep } from "./steps/FormStep";

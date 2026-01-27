@@ -4,8 +4,7 @@
  */
 
 // Main component
-export { CreateLessonAI as default } from "./index";
-export type { CreateLessonAIProps } from "./types";
+export { CreateLessonAI as default, CreateLessonAI } from "./index";
 
 // Types & Interfaces
 export type {
@@ -14,6 +13,7 @@ export type {
   LessonPlanSection,
   Activity,
   Assessment,
+  Differentiation,
   BNCCInfo,
   CreateLessonAIProps,
   Dificuldade,
@@ -46,7 +46,6 @@ export { generateLesson } from "./api";
 
 // Constants
 export {
-  DEFAULT_FORM_DATA,
   LESSON_TYPE_OPTIONS,
   DIFFICULTY_OPTIONS,
   DURATION_OPTIONS,

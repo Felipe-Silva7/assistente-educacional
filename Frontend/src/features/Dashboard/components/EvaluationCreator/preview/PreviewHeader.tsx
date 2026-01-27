@@ -1,5 +1,5 @@
-import { formatDate } from "../utils";
-import {
+import type { formatDate } from "../utils";
+import type {
   GeneratedContent,
   FormData,
   UserData,

@@ -36,7 +36,11 @@ import { useTheme } from "../../app/ThemeContext";
 import { useDashboardOverview } from "../../hooks/useDashboard";
 import { useClasses } from "../../hooks/useClasses";
 import type { ClassData } from "../../lib/api";
-import { StatCardSkeleton, ActivityCardSkeleton, ClassCardSkeleton } from "../../components/ui/Skeletons";
+import {
+  StatCardSkeleton,
+  ActivityCardSkeleton,
+  ClassCardSkeleton,
+} from "../../components/ui/Skeletons";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../../lib/supabase";
 import { queryKeys } from "../../lib/queryClient";
@@ -60,7 +64,9 @@ export default function Dashboard({
   const { theme } = useTheme();
   const { activeProfile } = useSchoolProfile();
   const [showProfileManager, setShowProfileManager] = useState(false);
-  const [profileManagerInitialView, setProfileManagerInitialView] = useState<"list" | "form">("list");
+  const [profileManagerInitialView, setProfileManagerInitialView] = useState<
+    "list" | "form"
+  >("list");
   const [showCreateSlides, setShowCreateSlides] = useState(false);
   const [showCreateLesson, setShowCreateLesson] = useState(false);
   const [showEvaluationCreator, setShowEvaluationCreator] = useState(false);
@@ -80,7 +86,10 @@ export default function Dashboard({
   const [customSubjects, setCustomSubjects] = useState<string[]>([]);
 
   // Use React Query hooks for data fetching with automatic caching
-  const { data: overview, isLoading: overviewLoading } = useDashboardOverview(token, activeProfile?.id);
+  const { data: overview, isLoading: overviewLoading } = useDashboardOverview(
+    token,
+    activeProfile?.id,
+  );
   const { data: allClasses = [] } = useClasses(token, activeProfile?.id);
   const queryClient = useQueryClient();
 
@@ -89,28 +98,34 @@ export default function Dashboard({
     if (!activeProfile?.id) return;
 
     const channel = supabase
-      .channel('dashboard-realtime')
+      .channel("dashboard-realtime")
       .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'activities' },
+        "postgres_changes",
+        { event: "*", schema: "public", table: "activities" },
         () => {
-          queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.overview(activeProfile.id) });
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.dashboard.overview(activeProfile.id),
+          });
           queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
-        }
+        },
       )
       .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'activity_grades' },
+        "postgres_changes",
+        { event: "*", schema: "public", table: "activity_grades" },
         () => {
-          queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.overview(activeProfile.id) });
-        }
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.dashboard.overview(activeProfile.id),
+          });
+        },
       )
       .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'enrollments' },
+        "postgres_changes",
+        { event: "*", schema: "public", table: "enrollments" },
         () => {
-          queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.overview(activeProfile.id) });
-        }
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.dashboard.overview(activeProfile.id),
+          });
+        },
       )
       .subscribe();
 
@@ -158,23 +173,25 @@ export default function Dashboard({
     completionRatePct: overview?.stats.completion_rate ?? 0,
   };
 
-  const recentClasses = overview?.top_classes.map((c) => ({
-    id: c.id,
-    name: c.name,
-    subject: c.subject || "Geral",
-    students: c.students_count,
-    color: c.color || "var(--primary-color)",
-  })) ?? [];
+  const recentClasses =
+    overview?.top_classes.map((c) => ({
+      id: c.id,
+      name: c.name,
+      subject: c.subject || "Geral",
+      students: c.students_count,
+      color: c.color || "var(--primary-color)",
+    })) ?? [];
 
-  const recentActivities = overview?.recent_activities.map((a) => ({
-    id: a.id,
-    title: a.title,
-    class: a.class_name,
-    dueDate: formatDueLabel(a.due_date),
-    status: a.status,
-    submissions: a.submissions,
-    total: a.total_students,
-  })) ?? [];
+  const recentActivities =
+    overview?.recent_activities.map((a) => ({
+      id: a.id,
+      title: a.title,
+      class: a.class_name,
+      dueDate: formatDueLabel(a.due_date),
+      status: a.status,
+      submissions: a.submissions,
+      total: a.total_students,
+    })) ?? [];
 
   useEffect(() => {
     const saved = localStorage.getItem("custom_subjects");
@@ -255,8 +272,6 @@ export default function Dashboard({
     const title = suggestion.title.toLowerCase();
     const description = suggestion.description;
 
-    // Parser simples para extrair tópico
-    // "Criar slides sobre frações" -> topic: "frações"
     let topic = "";
     if (title.includes("sobre ")) {
       topic = title.split("sobre ")[1];
@@ -320,16 +335,18 @@ export default function Dashboard({
 
             {/* Right Section */}
             <div className="flex items-center gap-1 sm:gap-4 shrink-0">
-              <SchoolProfileSwitcher
-                onOpenManagement={() => {
-                  setProfileManagerInitialView("list");
-                  setShowProfileManager(true);
-                }}
-                onOpenAddForm={() => {
-                  setProfileManagerInitialView("form");
-                  setShowProfileManager(true);
-                }}
-              />
+              <div className="hidden sm:block">
+                <SchoolProfileSwitcher
+                  onOpenManagement={() => {
+                    setProfileManagerInitialView("list");
+                    setShowProfileManager(true);
+                  }}
+                  onOpenAddForm={() => {
+                    setProfileManagerInitialView("form");
+                    setShowProfileManager(true);
+                  }}
+                />
+              </div>
 
               <button
                 className="hidden md:block p-2 hover:bg-(--bg-accent) rounded-lg transition"
@@ -371,10 +388,11 @@ export default function Dashboard({
           <div className="flex gap-6 overflow-x-auto">
             <button
               onClick={() => setActiveTab("overview")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap ${activeTab === "overview"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap ${
+                activeTab === "overview"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "overview"
@@ -390,10 +408,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("files")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "files"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "files"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "files"
@@ -410,10 +429,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("classes")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "classes"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "classes"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "classes"
@@ -430,10 +450,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("activities")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "activities"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "activities"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "activities"
@@ -450,10 +471,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("subjects")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "subjects"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "subjects"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "subjects"
@@ -470,10 +492,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("reports")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "reports"
-                ? "border-b-2"
-                : "hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "reports"
+                  ? "border-b-2"
+                  : "hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "reports"
@@ -490,10 +513,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("performance")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "performance"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "performance"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "performance"
@@ -534,7 +558,10 @@ export default function Dashboard({
                         className="w-12 h-12 rounded-lg flex items-center justify-center"
                         style={{ backgroundColor: stat.bgColor }}
                       >
-                        <stat.icon className="w-6 h-6" style={{ color: stat.color }} />
+                        <stat.icon
+                          className="w-6 h-6"
+                          style={{ color: stat.color }}
+                        />
                       </div>
                     </div>
                     <p className="text-sm mb-1 text-(--text-tertiary)">
@@ -652,8 +679,10 @@ export default function Dashboard({
                               <div
                                 className="h-full rounded-full transition-all"
                                 style={{
-                                  width: `${(activity.submissions / activity.total) * 100
-                                    }%`,
+                                  width: `${
+                                    (activity.submissions / activity.total) *
+                                    100
+                                  }%`,
                                   backgroundColor: "var(--primary-color)",
                                 }}
                               ></div>
@@ -870,7 +899,9 @@ export default function Dashboard({
         </div>
 
         {/* Performance Tab Content */}
-        <div style={{ display: activeTab === "performance" ? "block" : "none" }}>
+        <div
+          style={{ display: activeTab === "performance" ? "block" : "none" }}
+        >
           <StudentPerformanceManager />
         </div>
 
@@ -887,13 +918,7 @@ export default function Dashboard({
 
       {showEvaluationCreator && (
         <EvaluationActivityCreator
-          classes={allClasses.map((c) => c.name)}
-          subjects={subjects}
           onClose={() => setShowEvaluationCreator(false)}
-          onSave={(activity: any) => {
-            console.log("Nova atividade avaliativa criada:", activity);
-            setShowEvaluationCreator(false);
-          }}
         />
       )}
 
@@ -941,7 +966,6 @@ export default function Dashboard({
         classes={allClasses.map((c) => c.name)}
         onLessonGenerated={(lesson) => {
           console.log("Aula gerada:", lesson);
-          // Aqui você pode implementar a lógica para salvar a aula
         }}
       />
       <SchoolProfileManager

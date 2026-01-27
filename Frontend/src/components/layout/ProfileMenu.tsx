@@ -4,8 +4,6 @@ import {
   User,
   Settings,
   LogOut,
-  BookOpen,
-  Award,
   Github,
   School,
 } from "lucide-react";

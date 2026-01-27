@@ -15,11 +15,7 @@ export const EvaluationTypeSection: React.FC<EvaluationTypeSectionProps> = ({
 }) => {
   return (
     <div className="col-span-full">
-      <label
-        className={`block text-sm font-semibold ${
-          isDark ? "text-gray-300" : "text-gray-700"
-        } mb-3`}
-      >
+      <label className="block text-sm font-semibold text-(--text-secondary) mb-3">
         Tipo de Avaliação
       </label>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -27,17 +23,19 @@ export const EvaluationTypeSection: React.FC<EvaluationTypeSectionProps> = ({
           <button
             key={type.id}
             onClick={() => onTypeChange(type.id)}
-            className={`p-3 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${
+            className={`p-3 rounded-xl border transition-all flex flex-col items-center gap-2 group ${
               selectedType === type.id
-                ? isDark
-                  ? "border-indigo-500 bg-indigo-900/40 text-indigo-400 shadow-sm"
-                  : "border-indigo-500 bg-indigo-50 text-indigo-600 shadow-sm"
-                : isDark
-                  ? "border-gray-700 hover:border-gray-600 bg-gray-700/30 text-gray-400"
-                  : "border-gray-200 hover:border-indigo-300 bg-white text-gray-600"
+                ? "border-(--primary-color) bg-(--bg-accent) text-(--primary-color) shadow-sm"
+                : "border-(--border-color) bg-(--card-bg) text-(--text-tertiary) hover:border-(--primary-color) hover:text-(--text-secondary)"
             }`}
           >
-            <type.icon className="w-5 h-5" />
+            <type.icon
+              className={`w-5 h-5 transition-colors ${
+                selectedType === type.id
+                  ? "text-(--primary-color)"
+                  : "text-(--text-tertiary) group-hover:text-(--primary-color)"
+              }`}
+            />
             <span className="text-xs font-bold text-center">{type.label}</span>
           </button>
         ))}

@@ -2,6 +2,7 @@ import React from "react";
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import type { GeneratedLesson } from "./types";
 
 const styles = StyleSheet.create({
   page: {
@@ -126,7 +127,7 @@ const styles = StyleSheet.create({
 });
 
 interface LessonPDFProps {
-  lesson: any;
+  lesson: GeneratedLesson;
 }
 
 const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
@@ -146,15 +147,11 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
           <Text style={styles.headerInfoRow}>
             Duração: {lesson.duration} minutos • Gerado em: {currentDate}
           </Text>
-          <Text style={styles.headerInfoRow}>
-            Tipo: {lesson.lessonType}
-          </Text>
+          <Text style={styles.headerInfoRow}>Tipo: {lesson.lessonType}</Text>
           <Text style={styles.headerInfoRow}>
             Dificuldade: {lesson.difficulty}
           </Text>
-          <Text style={styles.headerInfoRow}>
-            Tópico: {lesson.topic}
-          </Text>
+          <Text style={styles.headerInfoRow}>Tópico: {lesson.topic}</Text>
           {lesson.estimatedPreparationTime && (
             <Text style={styles.headerInfoRow}>
               Tempo de preparo: {lesson.estimatedPreparationTime}

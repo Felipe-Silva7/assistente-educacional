@@ -2,8 +2,7 @@
  * Componente LessonTypeSection - Seção de tipo de aula
  */
 
-import React from "react";
-import { FormData } from "../types";
+import type { FormData } from "../types";
 import { LESSON_TYPE_OPTIONS, DIFFICULTY_OPTIONS } from "../constants";
 
 interface LessonTypeSectionProps {
