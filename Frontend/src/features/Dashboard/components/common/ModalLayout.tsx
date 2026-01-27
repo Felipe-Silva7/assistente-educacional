@@ -1,7 +1,3 @@
-/**
- * Componente ModalLayout - Layout padrão para modais
- */
-
 import React from "react";
 import { X } from "lucide-react";
 
@@ -27,9 +23,8 @@ export const ModalLayout: React.FC<ModalLayoutProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
-      <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden border border-(--border-color) flex flex-col">
-        {/* Header */}
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-60 backdrop-blur-md">
+      <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden border border-(--border-color) flex flex-col">
         <div className="p-6 border-b border-(--border-color) flex items-center justify-between">
           <div className="flex items-center gap-3">
             {icon && (
@@ -54,10 +49,8 @@ export const ModalLayout: React.FC<ModalLayoutProps> = ({
           </button>
         </div>
 
-        {/* Content */}
         <div className="overflow-y-auto flex-1">{children}</div>
 
-        {/* Footer */}
         {footer && (
           <div className="p-4 border-t border-(--border-color) flex justify-between items-center shrink-0">
             {footer}

@@ -1,5 +1,3 @@
-import { MODAL_ANIMATION_CLASS } from "../constants";
-
 interface ModalLayoutProps {
   isDark: boolean;
   header: React.ReactNode;

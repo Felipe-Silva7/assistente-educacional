@@ -1,9 +1,4 @@
-/**
- * Componente MaterialsSection - Exibição de materiais necessários
- */
-
-import React from "react";
-import { GeneratedLesson } from "../types";
+import type { GeneratedLesson } from "../types";
 import { Package } from "lucide-react";
 
 interface MaterialsSectionProps {
@@ -38,7 +33,7 @@ export function MaterialsSection({ lesson }: MaterialsSectionProps) {
             style={{ borderColor: "var(--border-color)" }}
           >
             <span
-              className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs"
+              className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-xs"
               style={{
                 backgroundColor: "var(--primary-color)",
                 color: "white",

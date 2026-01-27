@@ -1,9 +1,4 @@
-/**
- * Componente ActivitiesSection - Exibição das atividades propostas
- */
-
-import React from "react";
-import { GeneratedLesson } from "../types";
+import type { GeneratedLesson } from "../types";
 import { Lightbulb } from "lucide-react";
 
 interface ActivitiesSectionProps {

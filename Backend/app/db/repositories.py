@@ -80,6 +80,16 @@ class SupabaseRepository(Generic[T, C, U], BaseRepository[T, C, U]):
         resp = await to_thread.run_sync(_run)
         return resp.count or 0
 
+    async def get_dashboard_rpc(self, user_id: UUID, school_profile_id: Optional[UUID] = None) -> Any:
+        def _run():
+            params = {"p_user_id": str(user_id)}
+            if school_profile_id:
+                params["p_school_profile_id"] = str(school_profile_id)
+            return self.client.rpc("get_dashboard_overview", params).execute()
+
+        resp = await to_thread.run_sync(_run)
+        return resp.data
+
     async def get(self, id: UUID) -> Optional[T]:
         key: Any = str(id)
 
@@ -446,6 +456,28 @@ class SupabaseActivityRepository(
 ):
     def __init__(self, client: Client) -> None:
         super().__init__(client=client, table_name="activities", model=Activity)
+        
+    async def get_recent_owned(self, user_id: UUID, limit: int = 5, school_profile_id: Optional[UUID] = None) -> List[Activity]:
+        def _run():
+            q = self.client.table(self.table_name).select("*").eq("user_id", str(user_id))
+            if school_profile_id:
+                q = q.eq("school_profile_id", str(school_profile_id))
+            return q.order("due_date", desc=True).limit(limit).execute()
+
+        resp = await to_thread.run_sync(_run)
+        rows = resp.data or []
+        return [self.model.model_validate(r) for r in rows]
+
+    async def get_all_class_ids(self, user_id: UUID, school_profile_id: Optional[UUID] = None) -> List[UUID]:
+        def _run():
+            q = self.client.table(self.table_name).select("class_id").eq("user_id", str(user_id))
+            if school_profile_id:
+                q = q.eq("school_profile_id", str(school_profile_id))
+            return q.execute()
+
+        resp = await to_thread.run_sync(_run)
+        rows = resp.data or []
+        return [UUID(r["class_id"]) for r in rows]
 
 
 class SupabaseSchoolProfileRepository(

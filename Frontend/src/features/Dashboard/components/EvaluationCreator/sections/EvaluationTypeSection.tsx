@@ -38,7 +38,13 @@ export const EvaluationTypeSection: React.FC<EvaluationTypeSectionProps> = ({
                   }
             }
           >
-            <type.icon className="w-5 h-5" />
+            <type.icon
+              className={`w-5 h-5 transition-colors ${
+                selectedType === type.id
+                  ? "text-(--primary-color)"
+                  : "text-(--text-tertiary) group-hover:text-(--primary-color)"
+              }`}
+            />
             <span className="text-xs font-bold text-center">{type.label}</span>
           </button>
         ))}

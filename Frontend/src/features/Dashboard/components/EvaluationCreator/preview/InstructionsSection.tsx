@@ -1,5 +1,5 @@
 import { AlertCircle } from "lucide-react";
-import { GeneratedContent } from "../types";
+import type { GeneratedContent } from "../types";
 
 interface InstructionsSectionProps {
   content: GeneratedContent;

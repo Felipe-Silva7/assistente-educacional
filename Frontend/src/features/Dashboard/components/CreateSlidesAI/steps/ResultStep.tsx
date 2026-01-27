@@ -1,9 +1,5 @@
-/**
- * Componente ResultStep - Resultado da geração de slides
- */
-
 import React, { useCallback } from "react";
-import { GeneratedSlides, SlideStyle, ColorScheme } from "../types";
+import type { GeneratedSlides, SlideStyle, ColorScheme } from "../types";
 import { HeaderSection } from "../result/HeaderSection";
 import { SlidePreviewSection } from "../result/SlidePreviewSection";
 import { SlideThumbnails } from "../result/SlideThumbnails";
@@ -51,7 +47,6 @@ export const ResultStep: React.FC<ResultStepProps> = ({
 
   return (
     <div className="p-6">
-      {/* Cabeçalho */}
       <div className="mb-8">
         <HeaderSection
           generatedSlides={generatedSlides}
@@ -59,7 +54,6 @@ export const ResultStep: React.FC<ResultStepProps> = ({
           colorScheme={colorScheme}
         />
 
-        {/* Pré-visualização dos Slides */}
         <div className="mb-8 mt-6">
           <div className="flex gap-6">
             <SlidePreviewSection
@@ -78,13 +72,11 @@ export const ResultStep: React.FC<ResultStepProps> = ({
           </div>
         </div>
 
-        {/* Estrutura da Apresentação */}
         <StructureSection
           generatedSlides={generatedSlides}
           colorScheme={colorScheme}
         />
 
-        {/* Recursos e Dicas */}
         <div className="grid md:grid-cols-2 gap-6">
           <ResourcesSection
             generatedSlides={generatedSlides}
@@ -98,7 +90,6 @@ export const ResultStep: React.FC<ResultStepProps> = ({
         </div>
       </div>
 
-      {/* Ações */}
       <ActionButtons
         generatedSlides={generatedSlides}
         colorScheme={colorScheme}

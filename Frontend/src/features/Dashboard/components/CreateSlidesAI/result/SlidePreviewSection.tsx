@@ -1,9 +1,5 @@
-/**
- * Componente SlidePreviewSection - Pré-visualização do slide atual
- */
-
 import React from "react";
-import { GeneratedSlides, SlideStyle, ColorScheme } from "../types";
+import type { GeneratedSlides, SlideStyle, ColorScheme } from "../types";
 import { SlideRenderer } from "../SlideTemplates/SlideRenderer";
 import { getSlideColor, getSlideBgColor } from "../utils";
 
@@ -23,6 +19,10 @@ export const SlidePreviewSection: React.FC<SlidePreviewSectionProps> = ({
   const primaryColor = getSlideColor(colorScheme);
   const bgColor = getSlideBgColor(colorScheme);
 
+  const currentSlide = generatedSlides?.slides?.[selectedSlide];
+
+  if (!currentSlide) return null;
+
   return (
     <div className="flex-1">
       <div
@@ -34,14 +34,14 @@ export const SlidePreviewSection: React.FC<SlidePreviewSectionProps> = ({
         }}
       >
         <SlideRenderer
-          slide={generatedSlides.slides[selectedSlide]}
+          slide={currentSlide}
           primaryColor={primaryColor}
           bgColor={bgColor}
           slideStyle={slideStyle}
         />
       </div>
       <div className="mt-3 text-sm text-(--text-tertiary)">
-        <p>{generatedSlides.slides[selectedSlide]?.notes}</p>
+        <p>{currentSlide?.notes}</p>
       </div>
     </div>
   );

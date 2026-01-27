@@ -1,9 +1,4 @@
-/**
- * Componente CustomInstructionsSection - Seção de instruções personalizadas
- */
-
-import React from "react";
-import { FormData } from "../types";
+import type { FormData } from "../types";
 
 interface CustomInstructionsSectionProps {
   formData: FormData;

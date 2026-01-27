@@ -1,9 +1,4 @@
-/**
- * Componente LessonInfoSection - Seção de informações básicas da aula
- */
-
-import React from "react";
-import { FormData } from "../types";
+import type { FormData } from "../types";
 
 interface LessonInfoSectionProps {
   formData: FormData;

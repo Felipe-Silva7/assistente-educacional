@@ -1,4 +1,4 @@
-import { FormData, EvaluationType_Option } from "../types";
+import type { FormData, EvaluationType_Option } from "../types";
 
 interface EvaluationHeaderProps {
   formData: FormData;

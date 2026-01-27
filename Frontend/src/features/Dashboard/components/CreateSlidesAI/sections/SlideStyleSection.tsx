@@ -1,15 +1,11 @@
-/**
- * Componente SlideStyleSection - Seleção de estilo dos slides
- */
-
 import React from "react";
 import { CheckCircle } from "lucide-react";
-import { FormData, SlideStyle } from "../types";
-import { SlideStyleOption } from "../SlideTemplates";
+import type { FormData } from "../types";
+import type { SlideStyleOption } from "../SlideTemplates";
 
 interface SlideStyleSectionProps {
   formData: FormData;
-  onFormChange: (field: string, value: any) => void;
+  onFormChange: (field: keyof FormData, value: any) => void;
   slideStyleOptions: SlideStyleOption[];
 }
 

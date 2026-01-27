@@ -1,9 +1,5 @@
-// ✅ Índice de Exportações - EvaluationCreator
-
-// Componente Principal
 export { default } from "./index";
 
-// Types
 export type {
   Step,
   UserData,
@@ -14,30 +10,24 @@ export type {
   ModalContextType,
 } from "./types";
 
-// Constants
 export {
   EVALUATION_TYPES,
   INITIAL_FORM_DATA,
   N8N_WEBHOOK_URL,
 } from "./constants";
 
-// Utils
 export { formatDate, getEvaluationTypeLabel, validateFormData } from "./utils";
 
-// Hooks
 export { useEvaluationForm } from "./hooks/useEvaluationForm";
 export { useUserData } from "./hooks/useUserData";
 export { useClassesData } from "./hooks/useClassesData";
 
-// PDF
 export { injectPrintStyles } from "./pdf/PDFStyles";
 export { generateProvaHTML } from "./pdf/PDFGenerator";
 export { downloadProvaAsPDF, printProva } from "./pdf/PDFRenderer";
 
-// API
 export { fetchUserData, generateProvaWithAI } from "./api";
 
-// Componentes (se necessário importar individualmente)
 export { ModalHeader } from "./layout/ModalHeader";
 export { ModalLayout } from "./layout/ModalLayout";
 export { FormStep } from "./steps/FormStep";

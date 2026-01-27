@@ -1,13 +1,9 @@
-/**
- * Componente CustomInstructionsSection - Instruções personalizadas
- */
-
 import React from "react";
-import { FormData } from "../types";
+import type { FormData } from "../types";
 
 interface CustomInstructionsSectionProps {
   formData: FormData;
-  onFormChange: (field: string, value: any) => void;
+  onFormChange: (field: keyof FormData, value: any) => void;
 }
 
 const CustomInstructionsSection: React.FC<CustomInstructionsSectionProps> = ({

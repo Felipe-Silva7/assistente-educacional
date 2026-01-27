@@ -8,7 +8,6 @@ export default function TurmasPage() {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#f8f9fa" }}>
-      {/* Header */}
       <header
         className="bg-white shadow-sm border-b sticky top-0 z-50"
         style={{ borderColor: "#e0e0e0" }}

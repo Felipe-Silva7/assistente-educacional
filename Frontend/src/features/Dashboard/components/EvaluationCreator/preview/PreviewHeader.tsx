@@ -1,6 +1,5 @@
 import { formatDate } from "../utils";
-import {
-  GeneratedContent,
+import type {
   FormData,
   UserData,
   EvaluationType_Option,

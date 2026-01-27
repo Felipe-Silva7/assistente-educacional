@@ -1,10 +1,5 @@
-/**
- * Componente FormStep - Renderiza o formulário para criar aula
- */
-
-import React from "react";
 import { Sparkles } from "lucide-react";
-import { FormData } from "../types";
+import type { FormData } from "../types";
 import { validateFormData } from "../utils";
 import { LessonInfoSection } from "../sections/LessonInfoSection";
 import { LessonTypeSection } from "../sections/LessonTypeSection";

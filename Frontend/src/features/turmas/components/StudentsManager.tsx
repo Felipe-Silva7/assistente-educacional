@@ -32,15 +32,7 @@ export default function StudentsManager({
 
   const createStudentMutation = useCreateStudent(token!);
   const enrollStudentMutation = useEnrollStudent(token!);
-  // Note: we don't have unenroll mutation yet, would need to add it to useEnrollments hooks
-  // For now we will just use the delete student hook if that's what was intended, 
-  // OR we need to implement unenroll. The original code used deleteStudent? No, handleRemoveStudent filtered local state.
-  // Checking original code: handleRemoveStudent just setStudents locally? It didn't call API?
-  // Wait, line 113: setStudents(students.filter((s) => s.id !== id));
-  // It seems the original implementation only removed from UI, not from backend! That's a bug in original code.
-  // Or maybe it was intended to unenroll? Implementation plan says "manage students", usually implies adding/removing from class.
-  // I should probably implement unenrollment.
-
+  
   const loading = studentsLoading || enrollmentsLoading;
 
   // Derive class students from cached data

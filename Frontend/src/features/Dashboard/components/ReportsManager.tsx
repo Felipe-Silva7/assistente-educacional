@@ -1,12 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   BarChart3,
   TrendingUp,
   Users,
   Award,
-  Download,
   Calendar,
-  Target,
+  CheckCircle,
+  Clock,
+  AlertCircle,
   BookOpen,
   Eye,
   X,
@@ -14,23 +15,22 @@ import {
   RefreshCw,
   Printer,
   Share2,
-  AlertCircle,
-  CheckCircle,
-  Clock,
+  Target,
+  Download,
 } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
 import { useSchoolProfile } from "../../../app/SchoolProfileContext";
-import {
-  getActivities,
-  getClasses,
-  getEnrollments,
-  getGrades,
-  getStudents,
-  type ActivityData,
-  type ActivityGradeData,
-  type ClassData,
-  type EnrollmentData,
-  type StudentData,
+import { useClasses } from "../../../hooks/useClasses";
+import { useStudents } from "../../../hooks/useStudents";
+import { useActivities } from "../../../hooks/useActivities";
+import { useEnrollments } from "../../../hooks/useEnrollments";
+import { useGrades } from "../../../hooks/useGrades";
+import type {
+  ClassData,
+  ActivityData,
+  EnrollmentData,
+  ActivityGradeData,
+  StudentData,
 } from "../../../lib/api";
 
 interface ReportsManagerProps {
@@ -42,7 +42,6 @@ interface ReportsManagerProps {
 type TimeRange = "day" | "week" | "month" | "quarter" | "year";
 type ReportType = "performance" | "engagement" | "attendance" | "completion";
 
-// Interfaces específicas para cada tipo de relatório
 interface PerformanceData {
   overall: {
     averageScore: number;
@@ -96,17 +95,14 @@ interface AttendanceData {
   }>;
 }
 
-// Type Guard para verificar se os dados são de desempenho
 function isPerformanceData(data: any): data is PerformanceData {
   return data && data.overall && "averageScore" in data.overall;
 }
 
-// Type Guard para verificar se os dados são de engajamento
 function isEngagementData(data: any): data is EngagementData {
   return data && data.overall && "participation" in data.overall;
 }
 
-// Type Guard para verificar se os dados são de presença
 function isAttendanceData(data: any): data is AttendanceData {
   return data && data.overall && "attendanceRate" in data.overall;
 }
@@ -118,56 +114,34 @@ export default function ReportsManager({
 }: ReportsManagerProps) {
   const { token } = useAuth();
   const { activeProfile } = useSchoolProfile();
-  const [timeRange, setTimeRange] = useState<TimeRange>("month");
   const [reportType, setReportType] = useState<ReportType>("performance");
   const [selectedClass, setSelectedClass] = useState<string>("all");
+  const [timeRange, setTimeRange] = useState<TimeRange>("month");
   const [showFilters, setShowFilters] = useState(false);
 
-  const [loading, setLoading] = useState(false);
-  const [apiClasses, setApiClasses] = useState<ClassData[]>([]);
-  const [students, setStudents] = useState<StudentData[]>([]);
-  const [activities, setActivities] = useState<ActivityData[]>([]);
-  const [enrollments, setEnrollments] = useState<EnrollmentData[]>([]);
-  const [grades, setGrades] = useState<ActivityGradeData[]>([]);
+  // Use React Query hooks for optimized data fetching
+  const { data: apiClasses = [], isLoading: loadingClasses } = useClasses(
+    token,
+    activeProfile?.id,
+  );
+  const { data: students = [], isLoading: loadingStudents } = useStudents(
+    token,
+    activeProfile?.id,
+  );
+  const { data: activities = [], isLoading: loadingActivities } = useActivities(
+    token,
+    activeProfile?.id,
+  );
+  const { data: enrollments = [], isLoading: loadingEnrollments } =
+    useEnrollments(token, activeProfile?.id);
+  const { data: grades = [], isLoading: loadingGrades } = useGrades(token);
 
-  useEffect(() => {
-    if (!token) return;
-    let cancelled = false;
-
-    (async () => {
-      try {
-        setLoading(true);
-        const [cls, sts, acts, enr] = await Promise.all([
-          getClasses(token, activeProfile?.id),
-          getStudents(token, activeProfile?.id),
-          getActivities(token, activeProfile?.id),
-          getEnrollments(token, activeProfile?.id),
-        ]);
-
-        let gr: ActivityGradeData[] = [];
-        try {
-          gr = await getGrades(token);
-        } catch {
-          gr = [];
-        }
-
-        if (cancelled) return;
-        setApiClasses(cls);
-        setStudents(sts);
-        setActivities(acts);
-        setEnrollments(enr);
-        setGrades(gr);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [token, activeProfile?.id]);
+  const loading =
+    loadingClasses ||
+    loadingStudents ||
+    loadingActivities ||
+    loadingEnrollments ||
+    loadingGrades;
 
   const classes = useMemo(() => {
     const opts = [{ id: "all", name: "Todas as Turmas" }];
@@ -217,23 +191,52 @@ export default function ReportsManager({
 
   const scoped = useMemo(() => {
     const classId = selectedClass !== "all" ? selectedClass : null;
+
+    // Filter by class if selected
     const scopedActivities = classId
       ? activities.filter((a) => a.class_id === classId)
       : activities;
-    const activityIds = new Set(scopedActivities.map((a) => a.id));
+
     const scopedEnrollments = classId
       ? enrollments.filter((e) => e.class_id === classId)
       : enrollments;
+
+    // Map enrollments count by class ID for accurate completion rate calculation
+    const enrollmentsByClass = new Map<string, number>();
+    enrollments.forEach((e) => {
+      enrollmentsByClass.set(
+        e.class_id,
+        (enrollmentsByClass.get(e.class_id) || 0) + 1,
+      );
+    });
+
+    // Determine relevant students
     const studentIds = new Set(scopedEnrollments.map((e) => e.student_id));
+
+    // Filter grades
+    const activityIds = new Set(scopedActivities.map((a) => a.id));
     const scopedGrades = grades.filter(
       (g) => activityIds.has(g.activity_id) && studentIds.has(g.student_id),
     );
+
     const submittedGrades = scopedGrades.filter(
       (g) => g.status === "submitted" || g.status === "graded",
     );
 
-    const expectedSubmissions =
-      scopedEnrollments.length * scopedActivities.length;
+    // Calculate expected submissions correctly:
+    // Sum of (students in class) for each activity in scope
+    let expectedSubmissions = 0;
+    if (classId) {
+      // If single class selected: activities count * students in that class
+      const studentsInClass = enrollmentsByClass.get(classId) || 0;
+      expectedSubmissions = scopedActivities.length * studentsInClass;
+    } else {
+      // If all classes: iterate activities and add students for each activity's class
+      scopedActivities.forEach((activity) => {
+        expectedSubmissions += enrollmentsByClass.get(activity.class_id) || 0;
+      });
+    }
+
     const completionRate =
       expectedSubmissions > 0
         ? submittedGrades.length / expectedSubmissions
@@ -347,6 +350,11 @@ export default function ReportsManager({
         insights.push(`${missing} entregas pendentes no período selecionado`);
     }
 
+    // NOTE: Participation is intentionally approximated.
+    // We compute participation as submissions / total scoped activities.
+    // This does NOT account for per-class activity assignment or multi-class enrollments.
+    // A correct calculation would require matching each activity to each student's enrollment.
+
     const studentParticipation = (() => {
       const totalActivities = scoped.scopedActivities.length || 1;
       const perStudent: Record<string, number> = {};
@@ -355,7 +363,11 @@ export default function ReportsManager({
       });
       const items = Object.entries(perStudent).map(([studentId, submitted]) => {
         const st = students.find((s) => s.id === studentId);
+        const studentEnrollment = enrollments.find(
+          (e) => e.student_id === studentId,
+        );
         const pct = Math.round((submitted / totalActivities) * 100);
+
         return {
           studentId,
           name: st?.full_name || "Aluno",
@@ -430,7 +442,15 @@ export default function ReportsManager({
       default:
         return performanceData;
     }
-  }, [activities, grades, reportType, scoped, students]);
+  }, [
+    activities,
+    grades,
+    reportType,
+    scoped,
+    students,
+    apiClasses,
+    enrollments,
+  ]);
 
   const handleExport = (format: string) => {
     console.log(`Exportando relatório em ${format}`);
@@ -472,14 +492,12 @@ export default function ReportsManager({
   const renderPerformanceReport = () => {
     const data = reportData;
 
-    // Verificar se os dados são do tipo PerformanceData
     if (!isPerformanceData(data)) {
       return <div>Dados de desempenho não disponíveis</div>;
     }
 
     return (
       <div className="space-y-6">
-        {/* Estatísticas Gerais */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
             title="Nota Média"
@@ -508,7 +526,6 @@ export default function ReportsManager({
           />
         </div>
 
-        {/* Desempenho por Matéria */}
         <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
           <h4 className="font-bold mb-4 text-(--text-primary)">
             Desempenho por Matéria
@@ -538,7 +555,6 @@ export default function ReportsManager({
           </div>
         </div>
 
-        {/* Gráfico de Tendência */}
         <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
           <h4 className="font-bold mb-4 text-(--text-primary)">
             Tendência de Desempenho
@@ -561,7 +577,6 @@ export default function ReportsManager({
           </div>
         </div>
 
-        {/* Insights e Recomendações */}
         <div className="grid md:grid-cols-2 gap-6">
           <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
             <h4 className="font-bold mb-4 flex items-center gap-2 text-(--text-primary)">
@@ -602,7 +617,6 @@ export default function ReportsManager({
   const renderEngagementReport = () => {
     const data = reportData;
 
-    // Verificar se os dados são do tipo EngagementData
     if (!isEngagementData(data)) {
       return <div>Dados de engajamento não disponíveis</div>;
     }
@@ -697,7 +711,6 @@ export default function ReportsManager({
   const renderAttendanceReport = () => {
     const data = reportData;
 
-    // Verificar se os dados são do tipo AttendanceData
     if (!isAttendanceData(data)) {
       return <div>Dados de presença não disponíveis</div>;
     }
@@ -787,7 +800,6 @@ export default function ReportsManager({
             : "bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) overflow-hidden w-full"
         }`}
       >
-        {/* Header */}
         <div className="p-6 border-b border-(--border-color) flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-(--bg-accent)">
@@ -812,11 +824,9 @@ export default function ReportsManager({
           )}
         </div>
 
-        {/* Controls */}
         <div className="p-4 border-b border-(--border-color) bg-(--bg-secondary)">
           <div className="flex flex-wrap gap-4 items-center justify-between">
             <div className="flex flex-wrap gap-3">
-              {/* Tipo de Relatório */}
               <div className="flex items-center gap-2">
                 <Eye className="w-4 h-4 text-(--text-tertiary)" />
                 <select
@@ -824,22 +834,14 @@ export default function ReportsManager({
                   onChange={(e) => setReportType(e.target.value as ReportType)}
                   className="px-3 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary) focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  {reportTypes.map((type) => {
-                    const Icon = type.icon;
-                    return (
-                      <option
-                        key={type.value}
-                        value={type.value}
-                        className="flex items-center gap-2"
-                      >
-                        <Icon className="w-4 h-4" /> {type.label}
-                      </option>
-                    );
-                  })}
+                  {reportTypes.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
-              {/* Período */}
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-(--text-tertiary)" />
                 <select
@@ -855,7 +857,6 @@ export default function ReportsManager({
                 </select>
               </div>
 
-              {/* Turma */}
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-(--text-tertiary)" />
                 <select
@@ -871,7 +872,6 @@ export default function ReportsManager({
                 </select>
               </div>
 
-              {/* Botão Filtros */}
               <button
                 onClick={() => setShowFilters(!showFilters)}
                 className={`flex items-center gap-2 px-3 py-2 rounded-lg transition ${showFilters ? "bg-(--bg-accent) text-blue-700" : "bg-(--card-bg) text-(--text-secondary) hover:bg-(--bg-accent)"}`}
@@ -881,7 +881,6 @@ export default function ReportsManager({
               </button>
             </div>
 
-            {/* Botões de Ação */}
             <div className="flex items-center gap-2">
               <button
                 onClick={handleRefresh}
@@ -933,7 +932,6 @@ export default function ReportsManager({
             </div>
           </div>
 
-          {/* Filtros Avançados */}
           {showFilters && (
             <div className="mt-4 p-4 bg-(--card-bg) border border-(--border-color) rounded-lg">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -982,14 +980,12 @@ export default function ReportsManager({
           )}
         </div>
 
-        {/* Content */}
         <div
           className={`overflow-y-auto p-6 ${mode === "modal" ? "max-h-[calc(90vh-200px)]" : ""}`}
         >
           {renderReportContent()}
         </div>
 
-        {/* Footer */}
         <div className="p-4 border-t border-(--border-color) flex justify-between items-center">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-(--bg-accent)">

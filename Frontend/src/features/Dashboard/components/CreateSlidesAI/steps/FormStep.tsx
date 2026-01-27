@@ -1,12 +1,8 @@
-/**
- * Componente FormStep - Formulário de criação de slides
- */
-
 import React from "react";
-import { Image, Layout, Type, Film, Sparkles, CheckCircle } from "lucide-react";
-import { FormData, SlideStyle } from "../types";
+import { Sparkles } from "lucide-react";
+import type { FormData } from "../types";
 import { SLIDE_STYLE_OPTIONS, COLOR_SCHEME_OPTIONS } from "../SlideTemplates";
-import { getSlideColor, getSlideBgColor } from "../utils";
+import { getSlideColor } from "../utils";
 import BasicInfoSection from "../sections/BasicInfoSection";
 import SlideStyleSection from "../sections/SlideStyleSection";
 import ColorSchemeSection from "../sections/ColorSchemeSection";
@@ -15,7 +11,7 @@ import CustomInstructionsSection from "../sections/CustomInstructionsSection";
 
 interface FormStepProps {
   formData: FormData;
-  onFormChange: (field: string, value: any) => void;
+  onFormChange: (field: keyof FormData, value: any) => void;
   onGenerate: () => void;
   subjects: string[];
   classes: string[];
@@ -27,7 +23,6 @@ export const FormStep: React.FC<FormStepProps> = ({
   onFormChange,
   onGenerate,
   subjects,
-  classes,
   isLoading = false,
 }) => {
   const isValid = !!(formData.subject && formData.topic);

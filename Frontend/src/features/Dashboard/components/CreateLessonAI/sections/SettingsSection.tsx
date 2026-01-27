@@ -1,10 +1,5 @@
-/**
- * Componente SettingsSection - Seção de configurações adicionais
- */
-
-import React from "react";
 import { Users } from "lucide-react";
-import { FormData } from "../types";
+import type { FormData } from "../types";
 
 interface SettingsSectionProps {
   formData: FormData;

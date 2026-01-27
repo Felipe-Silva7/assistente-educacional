@@ -1,8 +1,6 @@
-/**
- * Tipos e interfaces para CreateSlidesAI
- */
+import type { SlideStyle } from "./SlideTemplates";
 
-import { SlideStyle } from "./SlideTemplates";
+export type { SlideStyle };
 
 export interface Slide {
   id: number | string;

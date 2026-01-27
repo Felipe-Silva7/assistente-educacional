@@ -1,24 +1,21 @@
-/**
- * Componente CreateSlidesAI - Componente principal para geração de apresentações com IA
- * Versão modularizada e refatorada
- */
-
 import React, { useEffect, useCallback } from "react";
-import { Presentation, FolderOpen } from "lucide-react";
+import { Presentation, FolderOpen, Sparkles, X } from "lucide-react";
+import { ModalLayout } from "../common/ModalLayout";
+
 import { useSlidesForm } from "./hooks/useSlidesForm";
 import { useSlidesStorage } from "./hooks/useSlidesStorage";
 import { generateSlides } from "./api";
 import { getSlideColor, getSlideBgColor } from "./utils";
-import { CreateSlidesAIProps, GeneratedSlides } from "./types";
 
-// Steps
 import { FormStep } from "./steps/FormStep";
 import { LoadingStep } from "./steps/LoadingStep";
 import { ResultStep } from "./steps/ResultStep";
 import { SavedStep } from "./steps/SavedStep";
 
+import type { CreateSlidesAIProps, GeneratedSlides } from "./types";
+
 export default function CreateSlidesAI({
-  onClose,
+  onClose = () => {},
   onSave,
   initialData,
   classes = [],
@@ -40,19 +37,16 @@ export default function CreateSlidesAI({
   const [selectedSlide, setSelectedSlide] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(false);
 
-  // Carregar apresentações salvas ao montar
   useEffect(() => {
     loadPresentations();
   }, [loadPresentations]);
 
-  // Aplicar dados iniciais se fornecidos
   useEffect(() => {
     if (initialData) {
       setInitialData(initialData);
     }
   }, [initialData, setInitialData]);
 
-  // Gerar apresentação
   const handleGenerateSlides = useCallback(async () => {
     setStep("loading");
     setIsLoading(true);
@@ -71,7 +65,6 @@ export default function CreateSlidesAI({
     }
   }, [formData, setStep]);
 
-  // Salvar apresentação
   const handleSaveSlides = useCallback(async () => {
     if (!generatedSlides) return;
 
@@ -88,30 +81,21 @@ export default function CreateSlidesAI({
     }
   }, [generatedSlides, savePresentation, onSave]);
 
-  // Carregar apresentação salva
   const handleLoadPresentation = useCallback(
     (pres: GeneratedSlides) => {
       setGeneratedSlides(pres);
-      setFormData({
-        title: pres.title,
-        subject: pres.subject,
-        topic: pres.topic,
-        audience: pres.audience,
-        slideStyle: pres.slideStyle,
-        colorScheme: pres.colorScheme,
-        slideCount: pres.slideCount.toString() as any,
-        includeImages: true,
-        includeDiagrams: true,
-        includeExamples: true,
-        includeSummary: true,
-        customInstructions: "",
-      });
+      updateFormData("title", pres.title);
+      updateFormData("subject", pres.subject);
+      updateFormData("topic", pres.topic);
+      updateFormData("audience", pres.audience);
+      updateFormData("slideStyle", pres.slideStyle);
+      updateFormData("colorScheme", pres.colorScheme);
+      updateFormData("slideCount", pres.slideCount.toString() as any);
       setStep("result");
     },
-    [setStep],
+    [setStep, updateFormData],
   );
 
-  // Deletar apresentação
   const handleDeletePresentation = useCallback(
     async (id: string) => {
       try {
@@ -126,13 +110,11 @@ export default function CreateSlidesAI({
     [deletePresentation],
   );
 
-  // Download de apresentação
   const handleDownloadSlides = useCallback((format: string) => {
     console.log(`Baixando slides em formato: ${format}`);
     alert(`Download iniciado em formato ${format}`);
   }, []);
 
-  // Regenerar apresentação
   const handleRegenerate = useCallback(() => {
     setStep("form");
     setGeneratedSlides(null);
@@ -142,60 +124,29 @@ export default function CreateSlidesAI({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
-      <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden border border-(--border-color) flex flex-col">
-        {/* Header */}
-        <div className="p-6 border-b border-(--border-color) flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center"
-              style={{
-                backgroundColor: getSlideBgColor(formData.colorScheme),
-              }}
-            >
-              <Presentation
-                className="w-6 h-6"
-                style={{ color: getSlideColor(formData.colorScheme) }}
-              />
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold text-(--text-primary)">
-                Criar Slides com IA
-              </h2>
-              <p className="text-sm text-(--text-tertiary)">
-                Apresentações profissionais em minutos
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setStep("saved")}
-              className="p-2 hover:bg-(--bg-accent) rounded-lg transition"
-            >
-              <FolderOpen className="w-5 h-5 text-(--text-tertiary)" />
-            </button>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-(--bg-accent) rounded-lg transition"
-            >
-              <svg
-                className="w-5 h-5 text-(--text-tertiary)"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-          </div>
+    <ModalLayout
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Criar Slides com IA"
+      subtitle="Apresentações profissionais em minutos"
+      icon={
+        <Presentation
+          className="w-7 h-7"
+          style={{ color: getSlideColor(formData.colorScheme) }}
+        />
+      }
+    >
+      <div className="flex flex-col h-full max-h-[calc(90vh-140px)]">
+        <div className="px-6 py-2 border-b border-(--border-color) bg-(--bg-secondary) flex justify-end gap-2 shrink-0">
+          <button
+            onClick={() => setStep("saved")}
+            className="flex items-center gap-2 px-3 py-1.5 hover:bg-(--bg-accent) rounded-lg transition text-sm text-(--text-secondary)"
+          >
+            <FolderOpen className="w-4 h-4" />
+            <span>Salvos</span>
+          </button>
         </div>
 
-        {/* Content */}
         <div className="overflow-y-auto flex-1">
           {step === "saved" && (
             <SavedStep
@@ -235,8 +186,7 @@ export default function CreateSlidesAI({
           )}
         </div>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-(--border-color) flex justify-between items-center shrink-0">
+        <div className="p-4 border-t border-(--border-color) flex items-center bg-(--bg-secondary) shrink-0">
           <div className="flex items-center gap-2">
             <div
               className="w-8 h-8 rounded-lg flex items-center justify-center"
@@ -244,36 +194,21 @@ export default function CreateSlidesAI({
                 backgroundColor: getSlideBgColor(formData.colorScheme),
               }}
             >
-              <svg
+              <Sparkles
                 className="w-4 h-4"
-                fill="currentColor"
                 style={{ color: getSlideColor(formData.colorScheme) }}
-                viewBox="0 0 20 20"
-              >
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-              </svg>
+              />
             </div>
-            <span className="text-sm text-(--text-tertiary)">
+            <span className="text-xs text-(--text-tertiary) max-w-xs truncate md:max-w-none">
               {step === "form"
                 ? "Forneça detalhes específicos para obter os melhores resultados!"
                 : step === "loading"
                   ? "Processando sua solicitação..."
-                  : "Sua apresentação está pronta! Revise e faça ajustes se necessário."}
+                  : "Sua apresentação está pronta! Revise e faça ajustes."}
             </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {step === "result" && (
-              <button
-                onClick={onClose}
-                className="px-4 py-2 rounded-lg font-medium transition hover:bg-(--bg-accent) text-(--text-secondary)"
-              >
-                Fechar
-              </button>
-            )}
           </div>
         </div>
       </div>
-    </div>
+    </ModalLayout>
   );
 }

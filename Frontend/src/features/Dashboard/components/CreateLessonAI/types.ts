@@ -1,7 +1,3 @@
-/**
- * Tipos e interfaces do componente CreateLessonAI
- */
-
 export type TipoAula =
   | "expositiva"
   | "discussao"
@@ -55,6 +51,7 @@ export interface GeneratedLesson {
   topic: string;
   objectives: string[];
   duration: number;
+  studentsCount: number;
   difficulty: Dificuldade;
   difficultyLabel: string;
   lessonType: TipoAula;

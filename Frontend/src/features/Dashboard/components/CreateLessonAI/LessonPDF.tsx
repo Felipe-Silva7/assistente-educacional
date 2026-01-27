@@ -2,6 +2,7 @@ import React from "react";
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import type { GeneratedLesson } from "./types";
 
 const styles = StyleSheet.create({
   page: {
@@ -126,7 +127,7 @@ const styles = StyleSheet.create({
 });
 
 interface LessonPDFProps {
-  lesson: any;
+  lesson: GeneratedLesson;
 }
 
 const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
@@ -137,7 +138,6 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        {/* Cabeçalho */}
         <View style={styles.header}>
           <Text style={styles.title}>{lesson.title}</Text>
           <Text style={styles.subtitle}>
@@ -146,15 +146,11 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
           <Text style={styles.headerInfoRow}>
             Duração: {lesson.duration} minutos • Gerado em: {currentDate}
           </Text>
-          <Text style={styles.headerInfoRow}>
-            Tipo: {lesson.lessonType}
-          </Text>
+          <Text style={styles.headerInfoRow}>Tipo: {lesson.lessonType}</Text>
           <Text style={styles.headerInfoRow}>
             Dificuldade: {lesson.difficulty}
           </Text>
-          <Text style={styles.headerInfoRow}>
-            Tópico: {lesson.topic}
-          </Text>
+          <Text style={styles.headerInfoRow}>Tópico: {lesson.topic}</Text>
           {lesson.estimatedPreparationTime && (
             <Text style={styles.headerInfoRow}>
               Tempo de preparo: {lesson.estimatedPreparationTime}
@@ -162,7 +158,6 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
           )}
         </View>
 
-        {/* Objetivos */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>OBJETIVOS DE APRENDIZADO</Text>
           {lesson.objectives.map((objective: string, index: number) => (
@@ -173,7 +168,6 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
           ))}
         </View>
 
-        {/* Plano de Aula */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>PLANO DE AULA</Text>
           {Object.values(lesson.lessonPlan).map(
@@ -207,9 +201,7 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
           )}
         </View>
 
-        {/* Materiais e Atividades em duas colunas */}
         <View style={styles.twoColumn}>
-          {/* Coluna 1: Materiais */}
           <View style={styles.column}>
             <Text style={styles.sectionTitle}>MATERIAIS NECESSÁRIOS</Text>
             <View style={styles.materialsList}>
@@ -225,7 +217,6 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
             </View>
           </View>
 
-          {/* Coluna 2: Atividades Detalhadas */}
           <View style={styles.column}>
             <Text style={styles.sectionTitle}>ATIVIDADES DETALHADAS</Text>
             {lesson.activities
@@ -249,7 +240,6 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
           </View>
         </View>
 
-        {/* Recursos Tecnológicos */}
         {lesson.techResources && lesson.techResources.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>RECURSOS TECNOLÓGICOS</Text>
@@ -263,7 +253,6 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
           </View>
         )}
 
-        {/* BNCC */}
         {lesson.bnccInfo && lesson.bnccInfo.habilidades.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>HABILIDADES BNCC</Text>
@@ -281,7 +270,6 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
           </View>
         )}
 
-        {/* Diferenciação */}
         <View style={styles.twoColumn}>
           <View style={styles.column}>
             <Text style={styles.sectionTitle}>
@@ -316,10 +304,9 @@ const LessonPDF: React.FC<LessonPDFProps> = ({ lesson }) => {
           </View>
         </View>
 
-        {/* Footer */}
         <View style={styles.footer}>
           <Text>
-            Gerado por EduAI • Aula criada com Inteligência Artificial • Para
+            Gerado por SIGA • Aula criada com Inteligência Artificial • Para
             uso educacional
           </Text>
         </View>

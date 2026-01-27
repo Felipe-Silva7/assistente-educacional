@@ -50,88 +50,69 @@ class DashboardService:
         if cached_result is not None:
             return cached_result
         
-        # 1. Fetch counts and data in parallel
-        # We need ALL activities to calculate correct global completion rate
-        students_count, classes_count, activities_count, enrollments_count, submissions_count, classes, all_activities = await asyncio.gather(
-            self.student_repo.count(user_id, school_profile_id),
-            self.class_repo.count(user_id, school_profile_id),
-            self.activity_repo.count(user_id, school_profile_id),
-            self.enrollment_repo.count(user_id, school_profile_id),
-            self.grades_repo.count_submissions(user_id, school_profile_id),
-            self.class_repo.get_all_owned(user_id, limit=100, school_profile_id=school_profile_id),
-            self.activity_repo.get_all_owned(user_id, limit=1000, school_profile_id=school_profile_id),
-        )
+        # 1. Call RPC for all data
+        # Any repo works since get_dashboard_rpc is on SupabaseRepository
+        data = await self.student_repo.get_dashboard_rpc(user_id, school_profile_id)
         
-        # 2. Fetch enrollment counts for all classes in parallel
-        class_ids = list(set([c.id for c in classes] + [a.class_id for a in all_activities]))
-        enrollment_counts = await self.enrollment_repo.get_enrollment_counts_by_class(user_id, class_ids, school_profile_id)
-        
-        # 3. Build top classes data
-        top_classes_data = []
-        for c in classes:
-            top_classes_data.append(TopClass(
-                id=c.id,
-                name=c.name,
-                subject=c.subject,
-                students_count=enrollment_counts.get(c.id, 0),
-                color=c.color
-            ))
+        if not data:
+            # Fallback (should ideally not happen if RPC returns defaults)
+            return DashboardOverview(
+                 stats=DashboardStats(
+                    students=0, classes=0, activities=0, completion_rate=0,
+                    total_enrollments=0, total_submissions=0, expected_submissions=0
+                 ),
+                 recent_activities=[],
+                 top_classes=[]
+            )
+
+        try:
+            stats_data = data.get("stats", {})
             
-        # Sort by students count desc and take top 4
-        top_classes_data.sort(key=lambda x: x.students_count, reverse=True)
-        top_classes_data = top_classes_data[:4]
+            # Map Recent Activities
+            recent_activities_list = [
+                RecentActivity(
+                    id=UUID(a["id"]),
+                    title=a["title"],
+                    class_name=a.get("class_name", "Turma Desconhecida"),
+                    due_date=datetime.fromisoformat(a["due_date"]) if a.get("due_date") else None,
+                    status=a["status"],
+                    submissions=a.get("submissions", 0),
+                    total_students=a.get("total_students", 0),
+                )
+                for a in data.get("recent_activities", [])
+            ]
 
-        # 4. Process recent activities
-        # Use all_activities to find recent ones
-        recent_activities_data = sorted(
-            all_activities, 
-            key=lambda x: x.due_date.timestamp() if x.due_date else 0, 
-            reverse=True
-        )[:5]
-        
-        class_map = {c.id: c.name for c in classes}
-        
-        # 5. Batch fetch grades for all recent activities
-        activity_ids = [a.id for a in recent_activities_data]
-        grades_by_activity = await self.grades_repo.get_by_activities_batch(activity_ids, user_id)
-        
-        # Calculate completion rate correctly: Sum of (students in class) for each activity
-        expected_submissions = sum(enrollment_counts.get(a.class_id, 0) for a in all_activities)
-        completion_rate = int((submissions_count / expected_submissions) * 100) if expected_submissions > 0 else 0
+            # Map Top Classes
+            top_classes_data = [
+                TopClass(
+                    id=UUID(c["id"]),
+                    name=c["name"],
+                    subject=c.get("subject"),
+                    students_count=c.get("students_count", 0),
+                    color=c.get("color")
+                )
+                for c in data.get("top_classes", [])
+            ]
 
-        recent_activities_list = []
-        for a in recent_activities_data:
-            # Get grades from batch result
-            grades = grades_by_activity.get(a.id, [])
-            submissions = len([g for g in grades if g.status in ('submitted', 'graded') or g.score is not None])
+            result = DashboardOverview(
+                stats=DashboardStats(
+                    students=stats_data.get("students", 0),
+                    classes=stats_data.get("classes", 0),
+                    activities=stats_data.get("activities", 0),
+                    completion_rate=stats_data.get("completion_rate", 0),
+                    total_enrollments=stats_data.get("enrollments", 0),
+                    total_submissions=stats_data.get("submissions", 0),
+                    expected_submissions=stats_data.get("expected_submissions", 0),
+                ),
+                recent_activities=recent_activities_list,
+                top_classes=top_classes_data
+            )
             
-            recent_activities_list.append(RecentActivity(
-                id=a.id,
-                title=a.title,
-                class_name=class_map.get(a.class_id, "Turma Desconhecida"),
-                due_date=a.due_date,
-                status=a.status,
-                submissions=submissions,
-                total_students=enrollment_counts.get(a.class_id, 0)
-            ))
-
-        result = DashboardOverview(
-            stats=DashboardStats(
-                students=students_count,
-                classes=classes_count,
-                activities=activities_count,
-                completion_rate=completion_rate,
-                total_enrollments=enrollments_count,
-                total_submissions=submissions_count,
-                # New: providing the calculated expected submissions to avoid frontend calculation errors
-                expected_submissions=expected_submissions 
-            ),
-            recent_activities=recent_activities_list,
-            top_classes=top_classes_data
-        )
-        
-        # Cache the result
-        await dashboard_cache.set(cache_key, result)
-        
-        return result
+            # Cache the result
+            await dashboard_cache.set(cache_key, result)
+            
+            return result
+        except Exception as e:
+            print(f"Error parsing RPC result: {e}")
+            raise
 

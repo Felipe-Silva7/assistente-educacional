@@ -19,7 +19,6 @@ export const downloadProvaAsPDF = (
   printWindow.document.write(html);
   printWindow.document.close();
 
-  // Aguardar o documento carregar antes de imprimir
   setTimeout(() => {
     printWindow.print();
   }, 250);

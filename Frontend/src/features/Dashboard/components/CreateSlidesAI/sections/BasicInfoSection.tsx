@@ -1,13 +1,9 @@
-/**
- * Componente BasicInfoSection - Informações básicas do slide
- */
-
 import React from "react";
-import { FormData } from "../types";
+import type { FormData } from "../types";
 
 interface BasicInfoSectionProps {
   formData: FormData;
-  onFormChange: (field: string, value: any) => void;
+  onFormChange: (field: keyof FormData, value: any) => void;
   subjects: string[];
 }
 
