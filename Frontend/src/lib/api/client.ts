@@ -19,11 +19,19 @@ export const DEFAULT_API_BASE_URL = "http://localhost:8000";
 export const API_V1_PREFIX = "/api/v1";
 
 export function resolveApiBaseUrl(): string {
+  // @ts-ignore - injected by build tool
+  const env = typeof process !== "undefined" ? process.env : {};
+  
   const fromEnv =
-    import.meta.env?.BUN_PUBLIC_API_URL ??
-    import.meta.env?.VITE_API_URL ??
-    import.meta.env?.PUBLIC_API_URL;
-  if (typeof fromEnv === "string" && fromEnv.trim()) {
+    env.BUN_PUBLIC_API_URL ||
+    env.VITE_API_URL ||
+    env.PUBLIC_API_URL ||
+    // @ts-ignore
+    import.meta.env?.BUN_PUBLIC_API_URL ||
+    // @ts-ignore
+    import.meta.env?.VITE_API_URL;
+
+  if (typeof fromEnv === "string" && fromEnv.trim() && fromEnv !== "undefined") {
     return fromEnv.trim().replace(/\/+$/, "");
   }
   return DEFAULT_API_BASE_URL;

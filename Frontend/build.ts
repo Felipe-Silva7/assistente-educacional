@@ -139,9 +139,10 @@ const result = await Bun.build({
   sourcemap: "linked",
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),
-    "process.env.BUN_PUBLIC_SUPABASE_URL": JSON.stringify(process.env.BUN_PUBLIC_SUPABASE_URL),
-    "process.env.BUN_PUBLIC_SUPABASE_ANON_KEY": JSON.stringify(process.env.BUN_PUBLIC_SUPABASE_ANON_KEY),
-    "process.env.BUN_PUBLIC_API_URL": JSON.stringify(process.env.BUN_PUBLIC_API_URL),
+    "process.env.BUN_PUBLIC_SUPABASE_URL": JSON.stringify(process.env.BUN_PUBLIC_SUPABASE_URL || ""),
+    "process.env.BUN_PUBLIC_SUPABASE_ANON_KEY": JSON.stringify(process.env.BUN_PUBLIC_SUPABASE_ANON_KEY || ""),
+    "process.env.BUN_PUBLIC_API_URL": JSON.stringify(process.env.BUN_PUBLIC_API_URL || ""),
+    "process.env.VITE_API_URL": JSON.stringify(process.env.BUN_PUBLIC_API_URL || ""),
     "process.env": "{}",
     "process": "{}",
   },
