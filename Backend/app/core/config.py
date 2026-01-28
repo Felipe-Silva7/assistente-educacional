@@ -16,8 +16,9 @@ class Settings(BaseSettings):
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://localhost:8000",
+        "http://localhost:5173",
         "https://assistente-educacional.vercel.app",
-        "*", 
+        "https://assistente-educacional-felipe-silva7s-projects.vercel.app", # Adicionando variações comuns da Vercel
     ]
 
     SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
