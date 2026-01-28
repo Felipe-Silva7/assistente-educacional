@@ -3,18 +3,14 @@ import { QueryClient } from "@tanstack/react-query";
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 2 * 60 * 1000,
-
+      staleTime: 1000 * 30,
       gcTime: 5 * 60 * 1000,
-
-      retry: 2,
-      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-
+      retry: 1,
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
       refetchOnWindowFocus: true,
-
-      refetchOnMount: true,
-
       refetchOnReconnect: true,
+      refetchOnMount: false,
+      structuralSharing: true,
     },
     mutations: {
       retry: 1,
@@ -65,6 +61,7 @@ export const queryKeys = {
 
   grades: {
     all: ["grades"] as const,
+    list: (profileId?: string) => ["grades", "list", profileId] as const,
     byActivity: (activityId: string) =>
       ["grades", "activity", activityId] as const,
     byStudent: (studentId: string) => ["grades", "student", studentId] as const,
@@ -79,5 +76,16 @@ export const queryKeys = {
   schoolProfiles: {
     all: ["schoolProfiles"] as const,
     lists: () => ["schoolProfiles", "list"] as const,
+  },
+
+  notifications: {
+    all: ["notifications"] as const,
+    list: (profileId?: string) => ["notifications", "list", profileId] as const,
+  },
+
+  messages: {
+    all: ["messages"] as const,
+    list: (profileId?: string) => ["messages", "list", profileId] as const,
+    byChat: (chatId: string) => ["messages", "chat", chatId] as const,
   },
 };

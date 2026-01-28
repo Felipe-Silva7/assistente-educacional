@@ -18,7 +18,7 @@ export async function createClass(
   token: string,
 ): Promise<ClassData> {
   return request<ClassData>(
-    `${API_V1_PREFIX}/classes/`,
+    `${API_V1_PREFIX}/classes`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -114,8 +114,8 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <SchoolProfileProvider>
-            <BrowserRouter>
+          <BrowserRouter>
+            <SchoolProfileProvider>
               <Routes>
                 <Route path="/" element={<HomePageWrapper />} />
                 <Route path="/login" element={<LoginPageWrapper />} />
@@ -174,8 +174,8 @@ export function App() {
                 {/* Redireciona qualquer rota não encontrada para home */}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
-            </BrowserRouter>
-          </SchoolProfileProvider>
+            </SchoolProfileProvider>
+          </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

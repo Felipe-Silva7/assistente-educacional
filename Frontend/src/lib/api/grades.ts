@@ -7,7 +7,7 @@ export async function getGrades(token: string, activityId?: string, studentId?: 
   if (studentId) params.append("student_id", studentId);
 
   const queryString = params.toString() ? `?${params.toString()}` : "";
-  return request<ActivityGradeData[]>(`${API_V1_PREFIX}/activity-grades/${queryString}`, { method: "GET" }, { token });
+  return request<ActivityGradeData[]>(`${API_V1_PREFIX}/activity-grades${queryString}`, { method: "GET" }, { token });
 }
 
 export async function saveGrade(
@@ -15,7 +15,7 @@ export async function saveGrade(
   token: string,
 ): Promise<ActivityGradeData> {
   return request<ActivityGradeData>(
-    `${API_V1_PREFIX}/activity-grades/`,
+    `${API_V1_PREFIX}/activity-grades`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

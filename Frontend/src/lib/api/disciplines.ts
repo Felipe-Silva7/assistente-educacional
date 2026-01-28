@@ -14,7 +14,7 @@ export async function getDisciplines(
 ): Promise<Discipline[]> {
   const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
   return request<Discipline[]>(
-    `${API_V1_PREFIX}/disciplines/${query}`,
+    `${API_V1_PREFIX}/disciplines${query}`,
     { method: "GET" },
     { token },
   );

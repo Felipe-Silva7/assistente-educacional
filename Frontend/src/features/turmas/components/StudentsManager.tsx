@@ -3,8 +3,8 @@ import { Plus, Trash2, User, X, Search } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
 import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import { type StudentData as ApiStudentData } from "../../../lib/api";
-import { useStudents, useCreateStudent, useDeleteStudent } from "../../../hooks/useStudents";
-import { useEnrollments, useEnrollStudent } from "../../../hooks/useEnrollments";
+import { useStudents, useCreateStudent } from "../../../hooks/useStudents";
+import { useEnrollments, useEnrollStudent, useDeleteEnrollment } from "../../../hooks/useEnrollments";
 
 export interface Student extends ApiStudentData {
   name: string; // Map full_name to name
@@ -30,24 +30,23 @@ export default function StudentsManager({
   const { data: allStudents = [], isLoading: studentsLoading } = useStudents(token, activeProfile?.id);
   const { data: allEnrollments = [], isLoading: enrollmentsLoading } = useEnrollments(token, activeProfile?.id);
 
-  const createStudentMutation = useCreateStudent(token!);
-  const enrollStudentMutation = useEnrollStudent(token!);
+  const createStudentMutation = useCreateStudent(token!, activeProfile?.id);
+  const enrollStudentMutation = useEnrollStudent(token!, activeProfile?.id);
+  const deleteEnrollmentMutation = useDeleteEnrollment(token!, activeProfile?.id);
   
   const loading = studentsLoading || enrollmentsLoading;
 
-  // Derive class students from cached data
+  // Derive class students from cached data with enrollment IDs
   const students = useMemo(() => {
-    const classEnrollmentIds = new Set(
-      allEnrollments
-        .filter((e) => e.class_id === classId)
-        .map((e) => e.student_id)
-    );
+    const classEnrollments = allEnrollments.filter((e) => e.class_id === classId);
+    const enrollmentMap = new Map(classEnrollments.map(e => [e.student_id, e.id]));
 
     return allStudents
-      .filter((s) => classEnrollmentIds.has(s.id))
+      .filter((s) => enrollmentMap.has(s.id))
       .map((s) => ({
         ...s,
         name: s.full_name,
+        enrollmentId: enrollmentMap.get(s.id),
       }));
   }, [allStudents, allEnrollments, classId]);
 
@@ -56,42 +55,57 @@ export default function StudentsManager({
   const [newStudentEmail, setNewStudentEmail] = useState("");
   const [isAdding, setIsAdding] = useState(false);
 
-  const handleAddStudent = async () => {
+  const handleAddStudent = () => {
     if (!newStudentName.trim() || !token) return;
 
-    try {
-      const trimmedEmail = newStudentEmail.trim();
-      const payload = {
-        full_name: newStudentName,
-        email: trimmedEmail || undefined,
-        registration_code: Date.now().toString(),
-        school_profile_id: activeProfile?.id,
-      };
+    const trimmedEmail = newStudentEmail.trim();
+    const payload = {
+      full_name: newStudentName,
+      email: trimmedEmail || undefined,
+      registration_code: Date.now().toString(),
+      school_profile_id: activeProfile?.id,
+    };
 
-      // 1. Create student
-      const created = await createStudentMutation.mutateAsync(payload);
+    // UI state reset immediately
+    setIsAdding(false);
+    setNewStudentName("");
+    setNewStudentEmail("");
 
-      // 2. Enroll in class
-      await enrollStudentMutation.mutateAsync({
-        classId,
-        studentId: created.id,
-        schoolProfileId: activeProfile?.id
-      });
-
-      setNewStudentName("");
-      setNewStudentEmail("");
-      setIsAdding(false);
-      if (onRefresh) onRefresh();
-    } catch (err) {
-      console.error("Failed to create student", err);
-      alert("Erro ao adicionar aluno.");
-    }
+    // 1. Create student
+    createStudentMutation.mutate(payload, {
+      onSuccess: (created) => {
+        // 2. Enroll in class
+        enrollStudentMutation.mutate({
+          classId,
+          studentId: created.id,
+          schoolProfileId: activeProfile?.id
+        }, {
+          onSuccess: () => {
+            if (onRefresh) onRefresh();
+          },
+          onError: () => {
+            alert("Aluno criado, mas erro ao matricular na turma.");
+          }
+        });
+      },
+      onError: (err) => {
+        console.error("Failed to create student", err);
+        alert("Erro ao criar aluno.");
+        setIsAdding(true); // Re-open if failed
+        setNewStudentName(payload.full_name);
+        setNewStudentEmail(payload.email || "");
+      }
+    });
   };
 
-  const handleRemoveStudent = (id: string) => {
+  const handleRemoveStudent = (enrollmentId?: string) => {
+    if (!enrollmentId) return;
     if (window.confirm("Deseja remover este aluno da turma?")) {
-      // TODO: Implement unenrollment API and hook
-      alert("Funcionalidade de remover aluno da turma será implementada em breve.");
+      deleteEnrollmentMutation.mutate(enrollmentId, {
+        onError: () => {
+          alert("Erro ao remover aluno da turma.");
+        }
+      });
     }
   };
 
@@ -207,7 +221,7 @@ export default function StudentsManager({
                     </div>
                   </div>
                   <button
-                    onClick={() => handleRemoveStudent(student.id)}
+                    onClick={() => handleRemoveStudent(student.enrollmentId)}
                     className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full opacity-0 group-hover:opacity-100 transition"
                   >
                     <Trash2 className="w-4 h-4" />
