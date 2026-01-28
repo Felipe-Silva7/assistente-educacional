@@ -18,7 +18,7 @@ class Settings(BaseSettings):
         "http://localhost:8000",
         "http://localhost:5173",
         "https://assistente-educacional.vercel.app",
-        "https://assistente-educacional-felipe-silva7s-projects.vercel.app", # Adicionando variações comuns da Vercel
+        "https://assistente-educacional.onrender.com", 
     ]
 
     SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
