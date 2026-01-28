@@ -15,7 +15,7 @@ export type RequestOptions = {
   signal?: AbortSignal;
 };
 
-export const DEFAULT_API_BASE_URL = "http://localhost:8000";
+export const DEFAULT_API_BASE_URL = "https://assistente-educacional.onrender.com";
 export const API_V1_PREFIX = "/api/v1";
 
 export function resolveApiBaseUrl(): string {
@@ -31,9 +31,10 @@ export function resolveApiBaseUrl(): string {
     // @ts-ignore
     import.meta.env?.VITE_API_URL;
 
-  if (typeof fromEnv === "string" && fromEnv.trim() && fromEnv !== "undefined") {
+  if (typeof fromEnv === "string" && fromEnv.trim() && fromEnv !== "undefined" && fromEnv.length > 0) {
     return fromEnv.trim().replace(/\/+$/, "");
   }
+  
   return DEFAULT_API_BASE_URL;
 }
 
