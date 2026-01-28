@@ -1,14 +1,10 @@
-/**
- * Componente SlideOptionsSection - Opções de slides (número e elementos)
- */
-
 import React from "react";
 import { Image, Layout, Type, Film } from "lucide-react";
-import { FormData } from "../types";
+import type { FormData } from "../types";
 
 interface SlideOptionsSectionProps {
   formData: FormData;
-  onFormChange: (field: string, value: any) => void;
+  onFormChange: (field: keyof FormData, value: any) => void;
 }
 
 const SlideOptionsSection: React.FC<SlideOptionsSectionProps> = ({

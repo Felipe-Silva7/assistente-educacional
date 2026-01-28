@@ -1,10 +1,6 @@
-/**
- * Componente LoadingStep - Tela de carregamento
- */
-
 import React from "react";
 import { Presentation } from "lucide-react";
-import { ColorScheme } from "../types";
+import type { ColorScheme } from "../types";
 import { getSlideColor, getSlideBgColor } from "../utils";
 
 interface LoadingStepProps {

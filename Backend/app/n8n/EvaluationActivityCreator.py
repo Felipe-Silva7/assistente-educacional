@@ -1,7 +1,7 @@
 from dataclasses import dataclass, asdict
 from typing import Optional, List, Dict, Any
 import httpx
-from datetime import datetime
+from datetime import datetime, timezone
 import logging
 
 logger = logging.getLogger(__name__)
@@ -125,7 +125,7 @@ class EvaluationActivityCreator:
             # Metadados de rastreamento
             "origem": "evaluation_activity_creator",
             "metadata": {
-                "timestamp": datetime.utcnow().isoformat() + "Z",
+                "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
                 "tipo_frontend": request.type
             }
         }

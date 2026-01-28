@@ -1,7 +1,3 @@
-/**
- * Componente LoadingSpinner - Spinner de carregamento reutilizável
- */
-
 import React from "react";
 
 interface LoadingSpinnerProps {

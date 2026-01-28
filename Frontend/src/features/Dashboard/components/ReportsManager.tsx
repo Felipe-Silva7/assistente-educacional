@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   BarChart3,
   TrendingUp,
@@ -42,7 +42,6 @@ interface ReportsManagerProps {
 type TimeRange = "day" | "week" | "month" | "quarter" | "year";
 type ReportType = "performance" | "engagement" | "attendance" | "completion";
 
-// Interfaces for report data
 interface PerformanceData {
   overall: {
     averageScore: number;
@@ -351,6 +350,11 @@ export default function ReportsManager({
         insights.push(`${missing} entregas pendentes no período selecionado`);
     }
 
+    // NOTE: Participation is intentionally approximated.
+    // We compute participation as submissions / total scoped activities.
+    // This does NOT account for per-class activity assignment or multi-class enrollments.
+    // A correct calculation would require matching each activity to each student's enrollment.
+
     const studentParticipation = (() => {
       const totalActivities = scoped.scopedActivities.length || 1;
       const perStudent: Record<string, number> = {};
@@ -359,15 +363,9 @@ export default function ReportsManager({
       });
       const items = Object.entries(perStudent).map(([studentId, submitted]) => {
         const st = students.find((s) => s.id === studentId);
-
-        // Calculate participation based on activities assigned to this student's class
-        // Find which class the student belongs to
         const studentEnrollment = enrollments.find(
           (e) => e.student_id === studentId,
-        ); // This might be multiple if student is in multiple classes, simplifying for now
-        // A better approach: for each activity, check if student is in that class
-
-        // Simplified: percentage of total activities in scope
+        );
         const pct = Math.round((submitted / totalActivities) * 100);
 
         return {
@@ -802,7 +800,6 @@ export default function ReportsManager({
             : "bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) overflow-hidden w-full"
         }`}
       >
-        {/* Header */}
         <div className="p-6 border-b border-(--border-color) flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-(--bg-accent)">
@@ -827,11 +824,9 @@ export default function ReportsManager({
           )}
         </div>
 
-        {/* Controls */}
         <div className="p-4 border-b border-(--border-color) bg-(--bg-secondary)">
           <div className="flex flex-wrap gap-4 items-center justify-between">
             <div className="flex flex-wrap gap-3">
-              {/* Tipo de Relatório */}
               <div className="flex items-center gap-2">
                 <Eye className="w-4 h-4 text-(--text-tertiary)" />
                 <select
@@ -847,7 +842,6 @@ export default function ReportsManager({
                 </select>
               </div>
 
-              {/* Período */}
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-(--text-tertiary)" />
                 <select
@@ -863,7 +857,6 @@ export default function ReportsManager({
                 </select>
               </div>
 
-              {/* Turma */}
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-(--text-tertiary)" />
                 <select
@@ -879,7 +872,6 @@ export default function ReportsManager({
                 </select>
               </div>
 
-              {/* Botão Filtros */}
               <button
                 onClick={() => setShowFilters(!showFilters)}
                 className={`flex items-center gap-2 px-3 py-2 rounded-lg transition ${showFilters ? "bg-(--bg-accent) text-blue-700" : "bg-(--card-bg) text-(--text-secondary) hover:bg-(--bg-accent)"}`}
@@ -889,7 +881,6 @@ export default function ReportsManager({
               </button>
             </div>
 
-            {/* Botões de Ação */}
             <div className="flex items-center gap-2">
               <button
                 onClick={handleRefresh}
@@ -941,7 +932,6 @@ export default function ReportsManager({
             </div>
           </div>
 
-          {/* Filtros Avançados */}
           {showFilters && (
             <div className="mt-4 p-4 bg-(--card-bg) border border-(--border-color) rounded-lg">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -990,14 +980,12 @@ export default function ReportsManager({
           )}
         </div>
 
-        {/* Content */}
         <div
           className={`overflow-y-auto p-6 ${mode === "modal" ? "max-h-[calc(90vh-200px)]" : ""}`}
         >
           {renderReportContent()}
         </div>
 
-        {/* Footer */}
         <div className="p-4 border-t border-(--border-color) flex justify-between items-center">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-(--bg-accent)">

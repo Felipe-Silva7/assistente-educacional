@@ -20,7 +20,10 @@ export const EvaluationInfoSection: React.FC<EvaluationInfoSectionProps> = ({
   return (
     <>
       <div className="col-span-full">
-        <label className="block text-sm font-semibold text-(--text-secondary) mb-2">
+        <label
+          className="block text-sm font-semibold mb-2"
+          style={{ color: "var(--text-primary)" }}
+        >
           Título/Tema da Avaliação
         </label>
         <input
@@ -28,12 +31,20 @@ export const EvaluationInfoSection: React.FC<EvaluationInfoSectionProps> = ({
           placeholder="Ex: Álgebra e Funções do 1º Grau"
           value={title}
           onChange={(e) => onTitleChange(e.target.value)}
-          className="w-full rounded-lg border border-(--border-color) bg-(--card-bg) text-(--text-primary) p-3 focus:ring-2 focus:ring-(--primary-color) outline-none font-medium transition-all"
+          className="w-full rounded-lg border p-3 focus:ring-2 outline-none font-medium"
+          style={{
+            borderColor: "var(--border-color)",
+            backgroundColor: "var(--card-bg)",
+            color: "var(--text-primary)",
+          }}
         />
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-(--text-secondary) mb-2">
+        <label
+          className="block text-sm font-semibold mb-2"
+          style={{ color: "var(--text-primary)" }}
+        >
           Pontuação Máxima
         </label>
         <input
@@ -42,19 +53,32 @@ export const EvaluationInfoSection: React.FC<EvaluationInfoSectionProps> = ({
           min="0"
           value={weight}
           onChange={(e) => onWeightChange(e.target.value)}
-          className="w-full rounded-lg border border-(--border-color) bg-(--card-bg) text-(--text-primary) p-3 focus:ring-2 focus:ring-(--primary-color) outline-none transition-all"
+          className="w-full rounded-lg border p-3 focus:ring-2 outline-none"
+          style={{
+            borderColor: "var(--border-color)",
+            backgroundColor: "var(--card-bg)",
+            color: "var(--text-primary)",
+          }}
         />
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-(--text-secondary) mb-2">
+        <label
+          className="block text-sm font-semibold mb-2"
+          style={{ color: "var(--text-primary)" }}
+        >
           Data da Aplicação
         </label>
         <input
           type="date"
           value={dueDate}
           onChange={(e) => onDateChange(e.target.value)}
-          className="w-full rounded-lg border border-(--border-color) bg-(--card-bg) text-(--text-primary) p-3 focus:ring-2 focus:ring-(--primary-color) outline-none transition-all"
+          className="w-full rounded-lg border p-3 focus:ring-2 outline-none"
+          style={{
+            borderColor: "var(--border-color)",
+            backgroundColor: "var(--card-bg)",
+            color: "var(--text-primary)",
+          }}
         />
       </div>
     </>

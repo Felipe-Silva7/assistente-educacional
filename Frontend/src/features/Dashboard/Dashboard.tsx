@@ -35,15 +35,13 @@ import { useSchoolProfile } from "../../app/SchoolProfileContext";
 import { useTheme } from "../../app/ThemeContext";
 import { useDashboardOverview } from "../../hooks/useDashboard";
 import { useClasses } from "../../hooks/useClasses";
+import { useEnrollments } from "../../hooks/useEnrollments";
 import type { ClassData } from "../../lib/api";
 import {
   StatCardSkeleton,
   ActivityCardSkeleton,
   ClassCardSkeleton,
 } from "../../components/ui/Skeletons";
-import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "../../lib/supabase";
-import { queryKeys } from "../../lib/queryClient";
 
 interface DashboardProps {
   onLogout?: () => void;
@@ -90,49 +88,8 @@ export default function Dashboard({
     token,
     activeProfile?.id,
   );
-  const { data: allClasses = [] } = useClasses(token, activeProfile?.id);
-  const queryClient = useQueryClient();
-
-  // Realtime Subscription
-  useEffect(() => {
-    if (!activeProfile?.id) return;
-
-    const channel = supabase
-      .channel("dashboard-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "activities" },
-        () => {
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.dashboard.overview(activeProfile.id),
-          });
-          queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "activity_grades" },
-        () => {
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.dashboard.overview(activeProfile.id),
-          });
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "enrollments" },
-        () => {
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.dashboard.overview(activeProfile.id),
-          });
-        },
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [activeProfile?.id, queryClient]);
+  const { data: allClasses = [], isLoading: classesLoading } = useClasses(token, activeProfile?.id);
+  const { data: allEnrollments = [], isLoading: enrollmentsLoading } = useEnrollments(token, activeProfile?.id);
 
   const handleClassClick = (className: string) => {
     setSelectedClassFilter(className);
@@ -164,23 +121,27 @@ export default function Dashboard({
     return `${diffDays} dias`;
   };
 
+  // Calculate unique students from enrollments for 100% realtime accuracy
+  const uniqueStudentsCount = new Set(allEnrollments.map(e => e.student_id)).size;
+
   // Extract overview data with defaults
   const overviewTotals = {
-    students: overview?.stats.students ?? 0,
-    classes: overview?.stats.classes ?? 0,
+    students: enrollmentsLoading && !allEnrollments.length ? (overview?.stats.students || 0) : uniqueStudentsCount,
+    classes: classesLoading && !allClasses.length ? (overview?.stats.classes || 0) : allClasses.length,
     activities: overview?.stats.activities ?? 0,
     // Use the RPC calculated rate directly, falling back to calculation if needed
     completionRatePct: overview?.stats.completion_rate ?? 0,
   };
 
-  const recentClasses =
-    overview?.top_classes.map((c) => ({
-      id: c.id,
-      name: c.name,
-      subject: c.subject || "Geral",
-      students: c.students_count,
-      color: c.color || "var(--primary-color)",
-    })) ?? [];
+  // Use allClasses for "Minhas Turmas" to ensure 100% realtime accuracy
+  // but map them to the format expected by the dashboard UI
+  const recentClasses = allClasses.slice(0, 4).map((c) => ({
+    id: c.id,
+    name: c.name,
+    subject: c.subject || "Geral",
+    students: allEnrollments.filter(e => e.class_id === c.id).length,
+    color: c.color || "var(--primary-color)",
+  }));
 
   const recentActivities =
     overview?.recent_activities.map((a) => ({
@@ -202,7 +163,7 @@ export default function Dashboard({
         console.error(e);
       }
     }
-  }, [activeTab]); // Refresh when switching tabs to stay in sync
+  }, [activeTab]); // Intentionally refresh on tab change to keep data in sync
 
   const subjects = Array.from(
     new Set([
@@ -281,9 +242,10 @@ export default function Dashboard({
 
     if (title.includes("slides")) {
       setInitialSuggestionData({
-        title: suggestion.title, // Use title as presentation title
+        title: suggestion.title,
         topic: topic,
-        subject: "", // Could try to infer from description but keep empty for now
+        // Subject intentionally left empty. Inference from description is unreliable here.
+        subject: "",
       });
       setShowCreateSlides(true);
     } else if (title.includes("plano de aula")) {
@@ -311,11 +273,9 @@ export default function Dashboard({
 
   return (
     <div className="min-h-screen bg-(--bg-secondary)">
-      {/* Header */}
       <header className="bg-(--header-bg) shadow-sm border-b border-(--border-color) sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            {/* Logo */}
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <img
                 src={LogoCleanRebg}
@@ -333,7 +293,6 @@ export default function Dashboard({
               </div>
             </div>
 
-            {/* Right Section */}
             <div className="flex items-center gap-1 sm:gap-4 shrink-0">
               <div className="hidden sm:block">
                 <SchoolProfileSwitcher
@@ -371,9 +330,7 @@ export default function Dashboard({
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Welcome Section */}
         <div className="mb-8">
           <h2 className="text-3xl font-bold mb-2 text-(--text-primary)">
             Olá, {user?.name || "Professor"}!
@@ -383,16 +340,14 @@ export default function Dashboard({
           </p>
         </div>
 
-        {/* Tabs Navigation */}
         <div className="mb-8 border-b border-(--border-color)">
           <div className="flex gap-6 overflow-x-auto">
             <button
               onClick={() => setActiveTab("overview")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap ${
-                activeTab === "overview"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap ${activeTab === "overview"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "overview"
@@ -408,11 +363,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("files")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "files"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "files"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "files"
@@ -429,11 +383,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("classes")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "classes"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "classes"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "classes"
@@ -450,11 +403,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("activities")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "activities"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "activities"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "activities"
@@ -471,11 +423,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("subjects")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "subjects"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "subjects"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "subjects"
@@ -492,11 +443,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("reports")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "reports"
-                  ? "border-b-2"
-                  : "hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "reports"
+                ? "border-b-2"
+                : "hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "reports"
@@ -513,11 +463,10 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("performance")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
-                activeTab === "performance"
-                  ? "border-b-2"
-                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
-              }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "performance"
+                ? "border-b-2"
+                : "text-(--text-tertiary) hover:text-(--text-secondary)"
+                }`}
               style={{
                 borderColor:
                   activeTab === "performance"
@@ -535,10 +484,8 @@ export default function Dashboard({
           </div>
         </div>
 
-        {/* Overview Tab Content */}
         <div style={{ display: activeTab === "overview" ? "block" : "none" }}>
           <>
-            {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               {overviewLoading ? (
                 <>
@@ -576,7 +523,6 @@ export default function Dashboard({
             </div>
 
             <div className="grid lg:grid-cols-3 gap-6 mb-8">
-              {/* AI Suggestions */}
               <div className="lg:col-span-1">
                 <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
                   <div className="flex items-center gap-2 mb-4">
@@ -614,7 +560,6 @@ export default function Dashboard({
                 </div>
               </div>
 
-              {/* Recent Activities */}
               <div className="lg:col-span-2">
                 <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
                   <div className="flex items-center justify-between mb-4">
@@ -679,10 +624,9 @@ export default function Dashboard({
                               <div
                                 className="h-full rounded-full transition-all"
                                 style={{
-                                  width: `${
-                                    (activity.submissions / activity.total) *
+                                  width: `${(activity.submissions / activity.total) *
                                     100
-                                  }%`,
+                                    }%`,
                                   backgroundColor: "var(--primary-color)",
                                 }}
                               ></div>
@@ -702,7 +646,6 @@ export default function Dashboard({
               </div>
             </div>
 
-            {/* Classes Grid */}
             <div className="bg-(--card-bg) rounded-xl p-6 shadow-sm border border-(--border-color)">
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-semibold text-(--text-primary)">
@@ -766,7 +709,6 @@ export default function Dashboard({
               </div>
             </div>
 
-            {/* Quick Actions */}
             <div className="mt-8 grid md:grid-cols-2 lg:grid-cols-5 gap-4">
               <button
                 onClick={() => setShowCreateSlides(true)}
@@ -877,7 +819,6 @@ export default function Dashboard({
           </>
         </div>
 
-        {/* Classes Tab Content */}
         <div style={{ display: activeTab === "classes" ? "block" : "none" }}>
           <ClassesManager
             onClassClick={handleClassClick}
@@ -885,7 +826,6 @@ export default function Dashboard({
           />
         </div>
 
-        {/* Activities Tab Content */}
         <div style={{ display: activeTab === "activities" ? "block" : "none" }}>
           <ActivitiesManager
             initialFilter={selectedClassFilter}
@@ -893,24 +833,20 @@ export default function Dashboard({
           />
         </div>
 
-        {/* Reports Tab Content */}
         <div style={{ display: activeTab === "reports" ? "block" : "none" }}>
           <ReportsManager mode="tab" />
         </div>
 
-        {/* Performance Tab Content */}
         <div
           style={{ display: activeTab === "performance" ? "block" : "none" }}
         >
           <StudentPerformanceManager />
         </div>
 
-        {/* Files Tab Content */}
         <div style={{ display: activeTab === "files" ? "block" : "none" }}>
           <FilesManager />
         </div>
 
-        {/* Subjects Tab Content */}
         <div style={{ display: activeTab === "subjects" ? "block" : "none" }}>
           <SubjectsManager classes={allClasses} />
         </div>

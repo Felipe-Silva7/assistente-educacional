@@ -1,8 +1,3 @@
-/**
- * Componente ActionButtons - Botões de ação para o resultado
- */
-
-import React from "react";
 import type { GeneratedLesson } from "../types";
 import { Download, Copy, RefreshCw, Save } from "lucide-react";
 

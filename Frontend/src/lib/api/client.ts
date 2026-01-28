@@ -48,7 +48,11 @@ async function parseJsonOrText(res: Response): Promise<unknown> {
   }
 }
 
-export async function request<T>(path: string, init: RequestInit = {}, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  options: RequestOptions = {},
+): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("accept", "application/json");
   headers.set("ngrok-skip-browser-warning", "true");
@@ -65,7 +69,10 @@ export async function request<T>(path: string, init: RequestInit = {}, options: 
       signal: options.signal ?? init.signal,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Falha de conexão com o servidor";
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Falha de conexão com o servidor";
     throw new ApiError(0, message, error);
   }
 

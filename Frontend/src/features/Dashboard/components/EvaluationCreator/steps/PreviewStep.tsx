@@ -1,9 +1,10 @@
-import {
+import type {
   FormData,
   GeneratedContent,
   UserData,
   EvaluationType_Option,
 } from "../types";
+import { normalizeN8nResponse } from "../pdf/PDFGenerator";
 import { PreviewHeader } from "../preview/PreviewHeader";
 import { EvaluationHeader } from "../preview/EvaluationHeader";
 import { InstructionsSection } from "../preview/InstructionsSection";
@@ -24,6 +25,9 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
   userData,
   evaluationTypes,
 }) => {
+  // Normaliza resposta do N8N para formato esperado
+  const normalized = normalizeN8nResponse(generatedContent);
+
   return (
     <div className="print-container bg-white rounded-lg shadow-sm max-w-4xl mx-auto">
       <PreviewHeader
@@ -34,16 +38,16 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
 
       <EvaluationHeader formData={formData} evaluationTypes={evaluationTypes} />
 
-      <InstructionsSection content={generatedContent} />
+      <InstructionsSection content={normalized} />
 
       <ObjectiveQuestions
-        content={generatedContent}
+        content={normalized}
         evaluationTypes={evaluationTypes}
       />
 
-      <EssayQuestions content={generatedContent} />
+      <EssayQuestions content={normalized} />
 
-      <FooterSection content={generatedContent} />
+      <FooterSection content={normalized} />
     </div>
   );
 };

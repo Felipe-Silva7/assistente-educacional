@@ -1,8 +1,4 @@
-/**
- * Funções de API para CreateSlidesAI
- */
-
-import { FormData, GeneratedSlides } from "./types";
+import type { FormData, GeneratedSlides } from "./types";
 import { normalizeN8nResponse } from "./utils";
 
 const N8N_WEBHOOK_URL =

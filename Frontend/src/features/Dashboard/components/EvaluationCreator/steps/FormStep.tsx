@@ -1,16 +1,19 @@
+import { useEffect } from "react";
 import type { FormData, EvaluationType_Option } from "../types";
 import { SchoolInfoSection } from "../sections/SchoolInfoSection";
 import { EvaluationInfoSection } from "../sections/EvaluationInfoSection";
 import { ClassSection } from "../sections/ClassSection";
 import { EvaluationTypeSection } from "../sections/EvaluationTypeSection";
 import { ActionsSection } from "../sections/ActionsSection";
-import type { UserData, ClassData } from "@/lib/api/types";
+import { MaterialsAndInfoSection } from "../sections/MaterialsAndInfoSection";
+import { QuestionsDistributionSection } from "../sections/QuestionsDistributionSection";
+import type { ClassData } from "@/lib/api";
 
 interface FormStepProps {
   isDark: boolean;
   formData: FormData;
-  onFormChange: (field: keyof FormData, value: string) => void;
-  userData: UserData | null;
+  onFormChange: (field: keyof FormData, value: any) => void;
+  userData: any;
   loadingUser: boolean;
   classes: ClassData[];
   loadingClasses: boolean;
@@ -38,6 +41,10 @@ export const FormStep: React.FC<FormStepProps> = ({
   const isFormValid =
     !!formData.title && !!formData.subject && !!formData.class;
 
+  useEffect(() => {
+    console.log("[FormStep] Classes:", { classes, loadingClasses });
+  }, [classes, loadingClasses]);
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl">
       <SchoolInfoSection
@@ -60,7 +67,6 @@ export const FormStep: React.FC<FormStepProps> = ({
       />
 
       <ClassSection
-        isDark={isDark}
         classes={classes}
         loadingClasses={loadingClasses}
         selectedClass={formData.class}
@@ -74,6 +80,28 @@ export const FormStep: React.FC<FormStepProps> = ({
         evaluationTypes={evaluationTypes}
         onTypeChange={(value) => onFormChange("type", value)}
       />
+
+      <div className="md:col-span-2">
+        <QuestionsDistributionSection
+          objetivas={formData.objetivas || 0}
+          dissertativas={formData.dissertativas || 0}
+          onObjetivasChange={(value) => onFormChange("objetivas", value)}
+          onDissertativasChange={(value) =>
+            onFormChange("dissertativas", value)
+          }
+        />
+      </div>
+
+      <div className="md:col-span-2">
+        <MaterialsAndInfoSection
+          isDark={isDark}
+          additionalInfo={formData.additionalInfo || ""}
+          onAdditionalInfoChange={(value) =>
+            onFormChange("additionalInfo", value)
+          }
+          onPdfTextExtracted={(text) => onFormChange("pdfText", text)}
+        />
+      </div>
 
       <ActionsSection
         isDark={isDark}

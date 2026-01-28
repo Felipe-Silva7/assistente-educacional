@@ -52,7 +52,8 @@ export default function FilesManager() {
     }>
   >([]);
 
-  // Fetch only on mount, not on every render
+// Intentionally depends only on token and activeProfile.id.
+// Other functions used here are stable or safe to omit from deps.
   useEffect(() => {
     if (token) {
       setLoading(true);
@@ -61,10 +62,8 @@ export default function FilesManager() {
         getClasses(token, activeProfile?.id)
       ]).then(([materials, classesData]) => {
         setClasses(classesData);
-        // Process materials...
         const processedFiles = materials.map((m) => {
           const row = materialToRow(m);
-          // Enrich with icon and color...
           return {
              ...row,
              icon: getIconForType(row.type),
@@ -270,7 +269,6 @@ export default function FilesManager() {
     }
   };
 
-  // Filtrar arquivos baseado na busca
   const filteredFiles = files.filter(
     (file) =>
       file.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -279,7 +277,6 @@ export default function FilesManager() {
 
   return (
     <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color)">
-      {/* Files Header */}
       <div className="p-6 border-b border-(--border-color)">
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -311,7 +308,6 @@ export default function FilesManager() {
           </div>
         </div>
 
-        {/* Search Bar */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-(--text-tertiary)" />
           <input
@@ -324,7 +320,6 @@ export default function FilesManager() {
         </div>
       </div>
 
-      {/* Files List */}
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
@@ -456,7 +451,6 @@ export default function FilesManager() {
           </tbody>
         </table>
 
-        {/* Empty State */}
         {filteredFiles.length === 0 && (
           <div className="text-center py-12">
             <Folder className="w-16 h-16 mx-auto mb-4 text-(--border-color)" />
@@ -481,7 +475,6 @@ export default function FilesManager() {
         )}
       </div>
 
-      {/* Files Summary */}
       <div className="p-4 border-t border-(--border-color) flex items-center justify-between text-sm text-(--text-tertiary)">
         <div>
           {selectedFiles.length > 0 ? (

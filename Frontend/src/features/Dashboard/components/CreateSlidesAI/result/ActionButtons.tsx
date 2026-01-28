@@ -1,10 +1,6 @@
-/**
- * Componente ActionButtons - Botões de ação para a apresentação
- */
-
 import React from "react";
 import { Save, Copy, Download, RefreshCw } from "lucide-react";
-import { GeneratedSlides, ColorScheme } from "../types";
+import type { GeneratedSlides, ColorScheme } from "../types";
 import { getSlideColor, getSlideBgColor } from "../utils";
 import { EXPORT_FORMATS } from "../constants";
 

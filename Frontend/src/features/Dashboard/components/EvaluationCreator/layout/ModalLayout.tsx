@@ -1,5 +1,3 @@
-import { MODAL_ANIMATION_CLASS } from "../constants";
-
 interface ModalLayoutProps {
   isDark: boolean;
   header: React.ReactNode;
@@ -15,18 +13,26 @@ export const ModalLayout: React.FC<ModalLayoutProps> = ({
 }) => {
   return (
     <>
+      {/* Backdrop com desfoque */}
       <div
-        className={`fixed inset-0 z-60 backdrop-blur-md ${
-          isDark ? "bg-black/70" : "bg-black/40"
-        }`}
+        className="fixed inset-0 z-40 backdrop-blur-md bg-black/50 transition-all"
         onClick={onBackdropClick}
       />
 
-      <div className="fixed inset-0 z-70 flex flex-col items-center justify-center p-4 pointer-events-none">
-        <div className="bg-(--card-bg) rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-hidden pointer-events-auto flex flex-col border border-(--border-color)">
+      {/* Modal */}
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 pointer-events-none">
+        <div
+          className="rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-hidden pointer-events-auto animate-in fade-in zoom-in duration-200 flex flex-col"
+          style={{ backgroundColor: "var(--modal-bg)" }}
+        >
           {header}
 
-          <div className="flex-1 overflow-y-auto p-6">{content}</div>
+          <div
+            className="flex-1 overflow-y-auto p-6"
+            style={{ backgroundColor: "var(--bg-primary)" }}
+          >
+            {content}
+          </div>
         </div>
       </div>
     </>

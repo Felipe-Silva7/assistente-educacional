@@ -1,7 +1,3 @@
-/**
- * Configurações e tipos para templates de slides
- */
-
 import {
   Layout,
   Palette,

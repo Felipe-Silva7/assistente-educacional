@@ -6,7 +6,7 @@ import httpx
 from dataclasses import dataclass
 from typing import Optional
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 @dataclass
@@ -73,7 +73,7 @@ class CreateSlidesAI:
             "includeExamples": request.include_examples,
             "includeSummary": request.include_summary,
             "customInstructions": request.custom_instructions,
-            "timestamp": datetime.utcnow().isoformat() + "Z"
+            "timestamp": datetime.now(timezone.utc).isoformat() + "Z"
         }
         
         try:
@@ -144,7 +144,7 @@ class CreateSlidesAI:
             "includeExamples": request.include_examples,
             "includeSummary": request.include_summary,
             "customInstructions": request.custom_instructions,
-            "timestamp": datetime.utcnow().isoformat() + "Z"
+            "timestamp": datetime.now(timezone.utc).isoformat() + "Z"
         }
         
         try:

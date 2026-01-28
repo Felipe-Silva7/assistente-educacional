@@ -1,7 +1,3 @@
-/**
- * Componente LessonTypeSection - Seção de tipo de aula
- */
-
 import type { FormData } from "../types";
 import { LESSON_TYPE_OPTIONS, DIFFICULTY_OPTIONS } from "../constants";
 

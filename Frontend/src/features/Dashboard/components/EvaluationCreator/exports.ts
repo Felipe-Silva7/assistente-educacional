@@ -1,6 +1,5 @@
 export { default } from "./index";
 
-// Types
 export type {
   Step,
   UserData,
@@ -11,27 +10,22 @@ export type {
   ModalContextType,
 } from "./types";
 
-// Constants
 export {
   EVALUATION_TYPES,
   INITIAL_FORM_DATA,
   N8N_WEBHOOK_URL,
 } from "./constants";
 
-// Utils
 export { formatDate, getEvaluationTypeLabel, validateFormData } from "./utils";
 
-// Hooks
 export { useEvaluationForm } from "./hooks/useEvaluationForm";
 export { useUserData } from "./hooks/useUserData";
 export { useClassesData } from "./hooks/useClassesData";
 
-// PDF
 export { injectPrintStyles } from "./pdf/PDFStyles";
 export { generateProvaHTML } from "./pdf/PDFGenerator";
 export { downloadProvaAsPDF, printProva } from "./pdf/PDFRenderer";
 
-// API
 export { fetchUserData, generateProvaWithAI } from "./api";
 
 export { ModalHeader } from "./layout/ModalHeader";
@@ -43,3 +37,4 @@ export { ClassSection } from "./sections/ClassSection";
 export { EvaluationInfoSection } from "./sections/EvaluationInfoSection";
 export { EvaluationTypeSection } from "./sections/EvaluationTypeSection";
 export { ActionsSection } from "./sections/ActionsSection";
+export { QuestionsDistributionSection } from "./sections/QuestionsDistributionSection";

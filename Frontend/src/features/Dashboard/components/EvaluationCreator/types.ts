@@ -1,4 +1,4 @@
-import { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 export type Step = "form" | "preview";
 export type EvaluationType =
@@ -28,6 +28,13 @@ export interface FormData {
   dueDate: string;
   professorName: string;
   schoolName: string;
+  additionalInfo?: string;
+  pdfText?: string;
+  numberOfQuestions?: string;
+  difficulty?: "easy" | "medium" | "hard";
+  customPrompt?: string;
+  objetivas?: number;
+  dissertativas?: number;
 }
 
 export interface EvaluationType_Option {

@@ -48,9 +48,9 @@ export default function ActivitiesManager({
   const classes = propsClasses || fetchedClasses;
 
   // Mutations
-  const createActivityMutation = useCreateActivity(token!);
-  const updateActivityMutation = useUpdateActivity(token!);
-  const deleteActivityMutation = useDeleteActivity(token!);
+  const createActivityMutation = useCreateActivity(token!, activeProfile?.id);
+  const updateActivityMutation = useUpdateActivity(token!, activeProfile?.id);
+  const deleteActivityMutation = useDeleteActivity(token!, activeProfile?.id);
 
   const loading = activitiesLoading || (!propsClasses && classesLoading);
 

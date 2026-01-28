@@ -1,8 +1,3 @@
-/**
- * Componente LessonHeader - Cabeçalho da aula gerada
- */
-
-import React from "react";
 import type { GeneratedLesson } from "../types";
 import { BookOpen, Clock, Users } from "lucide-react";
 

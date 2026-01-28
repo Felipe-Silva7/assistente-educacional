@@ -1,7 +1,3 @@
-/**
- * Tipos e interfaces do componente CreateLessonAI
- */
-
 export type TipoAula =
   | "expositiva"
   | "discussao"

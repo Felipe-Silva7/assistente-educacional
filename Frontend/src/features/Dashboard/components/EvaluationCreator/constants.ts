@@ -30,6 +30,8 @@ export const INITIAL_FORM_DATA = {
   dueDate: "",
   professorName: "",
   schoolName: "",
+  objetivas: 0,
+  dissertativas: 0,
 };
 
 export const N8N_WEBHOOK_URL =

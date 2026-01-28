@@ -41,8 +41,15 @@ export const generateProvaWithAI = async (
 
   const data = await response.json();
 
-  if (data.success && data.plano_aula) {
-    return data.plano_aula;
+  // Se for um array, pega o primeiro item
+  const responseData = Array.isArray(data) ? data[0] : data;
+
+  if (
+    responseData.success &&
+    responseData.plano_aula &&
+    responseData.avaliacao
+  ) {
+    return responseData;
   }
 
   throw new Error("Resposta inválida da IA");

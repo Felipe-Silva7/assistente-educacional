@@ -2,28 +2,22 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/app/AuthContext";
 import { useSchoolProfile } from "@/app/SchoolProfileContext";
 
-// Hooks
 import { useEvaluationForm } from "./hooks/useEvaluationForm";
 import { useUserData } from "./hooks/useUserData";
 import { useClassesData } from "./hooks/useClassesData";
 
-// Types & Constants
 import type { Step } from "./types";
 import { EVALUATION_TYPES, INITIAL_FORM_DATA } from "./constants";
 import { validateFormData } from "./utils";
 
-// API
 import { generateProvaWithAI } from "./api";
 
-// PDF
 import { injectPrintStyles } from "./pdf/PDFStyles";
 import { downloadProvaAsPDF } from "./pdf/PDFRenderer";
 
-// Layouts
 import { ModalLayout } from "./layout/ModalLayout";
 import { ModalHeader } from "./layout/ModalHeader";
 
-// Steps
 import { FormStep } from "./steps/FormStep";
 import { PreviewStep } from "./steps/PreviewStep";
 
@@ -35,15 +29,13 @@ export default function EvaluationCreator({ onClose }: EvaluationCreatorProps) {
   const { token, user } = useAuth();
   const { activeProfile } = useSchoolProfile();
 
-  // Hooks
   const { formData, setFormData, updateField } = useEvaluationForm();
   const { userData, loading: loadingUser } = useUserData(token);
   const { classes, loading: loadingClasses } = useClassesData(
     token,
-    activeProfile?.id,
+    activeProfile?.id || null,
   );
 
-  // State
   const [step, setStep] = useState<Step>("form");
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedContent, setGeneratedContent] = useState<any>(null);
@@ -60,7 +52,7 @@ export default function EvaluationCreator({ onClose }: EvaluationCreatorProps) {
   }, []);
 
   useEffect(() => {
-    const professorName = user?.full_name || userData?.full_name || "";
+    const professorName = user?.name || userData?.full_name || "";
     const schoolName = activeProfile?.name || activeProfile?.institution || "";
 
     if (professorName || schoolName) {

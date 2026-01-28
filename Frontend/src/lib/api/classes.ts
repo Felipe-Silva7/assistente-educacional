@@ -1,9 +1,16 @@
 import { request, API_V1_PREFIX } from "./client";
 import type { ClassData } from "./types";
 
-export async function getClasses(token: string, schoolProfileId?: string): Promise<ClassData[]> {
+export async function getClasses(
+  token: string,
+  schoolProfileId?: string,
+): Promise<ClassData[]> {
   const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
-  return request<ClassData[]>(`${API_V1_PREFIX}/classes/${query}`, { method: "GET" }, { token });
+  return request<ClassData[]>(
+    `${API_V1_PREFIX}/classes${query}`,
+    { method: "GET" },
+    { token },
+  );
 }
 
 export async function createClass(
@@ -11,7 +18,7 @@ export async function createClass(
   token: string,
 ): Promise<ClassData> {
   return request<ClassData>(
-    `${API_V1_PREFIX}/classes/`,
+    `${API_V1_PREFIX}/classes`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -21,7 +28,11 @@ export async function createClass(
   );
 }
 
-export async function updateClass(id: string, data: Partial<ClassData>, token: string): Promise<ClassData> {
+export async function updateClass(
+  id: string,
+  data: Partial<ClassData>,
+  token: string,
+): Promise<ClassData> {
   return request<ClassData>(
     `${API_V1_PREFIX}/classes/${id}`,
     {
@@ -29,10 +40,14 @@ export async function updateClass(id: string, data: Partial<ClassData>, token: s
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     },
-    { token }
+    { token },
   );
 }
 
 export async function deleteClass(id: string, token: string): Promise<boolean> {
-  return request<boolean>(`${API_V1_PREFIX}/classes/${id}`, { method: "DELETE" }, { token });
+  return request<boolean>(
+    `${API_V1_PREFIX}/classes/${id}`,
+    { method: "DELETE" },
+    { token },
+  );
 }

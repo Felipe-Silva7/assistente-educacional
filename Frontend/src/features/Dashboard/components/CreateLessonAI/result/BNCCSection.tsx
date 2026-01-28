@@ -1,8 +1,3 @@
-/**
- * Componente BNCCSection - Exibição dos objetivos BNCC
- */
-
-import React from "react";
 import type { GeneratedLesson } from "../types";
 import { Award } from "lucide-react";
 

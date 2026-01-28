@@ -14,7 +14,7 @@ export async function getDisciplines(
 ): Promise<Discipline[]> {
   const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
   return request<Discipline[]>(
-    `${API_V1_PREFIX}/disciplines/${query}`,
+    `${API_V1_PREFIX}/disciplines${query}`,
     { method: "GET" },
     { token },
   );
@@ -24,7 +24,6 @@ export async function getDisciplinesByClass(
   token: string,
   classId: string,
 ): Promise<Discipline[]> {
-  // Busca disciplinas vinculadas a uma turma específica
   return request<Discipline[]>(
     `${API_V1_PREFIX}/classes/${classId}/disciplines`,
     { method: "GET" },

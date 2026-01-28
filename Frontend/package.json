@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --hot index.ts",
+    "dev": "bun run --hot --env-file=.env index.ts",
     "start": "NODE_ENV=production bun index.ts",
     "build": "bun run build.ts"
   },

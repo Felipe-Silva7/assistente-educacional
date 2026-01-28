@@ -1,7 +1,3 @@
-/**
- * Componente CustomInstructionsSection - Seção de instruções personalizadas
- */
-
 import type { FormData } from "../types";
 
 interface CustomInstructionsSectionProps {

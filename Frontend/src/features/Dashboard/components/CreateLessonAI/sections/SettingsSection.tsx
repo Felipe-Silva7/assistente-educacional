@@ -1,7 +1,3 @@
-/**
- * Componente SettingsSection - Seção de configurações adicionais
- */
-
 import { Users } from "lucide-react";
 import type { FormData } from "../types";
 
