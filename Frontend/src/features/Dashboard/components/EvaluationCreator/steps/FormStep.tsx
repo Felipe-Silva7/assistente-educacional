@@ -86,7 +86,9 @@ export const FormStep: React.FC<FormStepProps> = ({
           objetivas={formData.objetivas || 0}
           dissertativas={formData.dissertativas || 0}
           onObjetivasChange={(value) => onFormChange("objetivas", value)}
-          onDissertativasChange={(value) => onFormChange("dissertativas", value)}
+          onDissertativasChange={(value) =>
+            onFormChange("dissertativas", value)
+          }
         />
       </div>
 

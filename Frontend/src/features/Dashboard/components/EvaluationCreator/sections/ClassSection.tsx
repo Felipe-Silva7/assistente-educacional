@@ -19,11 +19,21 @@ export const ClassSection: React.FC<ClassSectionProps> = ({
   return (
     <>
       <div>
-        <label className="block text-sm font-semibold mb-2" style={{ color: "var(--text-secondary)" }}>
+        <label
+          className="block text-sm font-semibold mb-2"
+          style={{ color: "var(--text-secondary)" }}
+        >
           Turma/Série <span className="text-red-500">*</span>
         </label>
         {loadingClasses ? (
-          <div className="w-full rounded-lg border p-3 flex items-center gap-2" style={{ borderColor: "var(--border-color)", backgroundColor: "var(--bg-accent)", color: "var(--text-tertiary)" }}>
+          <div
+            className="w-full rounded-lg border p-3 flex items-center gap-2"
+            style={{
+              borderColor: "var(--border-color)",
+              backgroundColor: "var(--bg-accent)",
+              color: "var(--text-tertiary)",
+            }}
+          >
             <Loader2 className="w-4 h-4 animate-spin" />
             Carregando turmas...
           </div>
@@ -32,7 +42,11 @@ export const ClassSection: React.FC<ClassSectionProps> = ({
             value={selectedClass}
             onChange={(e) => onClassChange(e.target.value)}
             className="w-full rounded-lg border p-3 focus:ring-2 outline-none transition-all"
-            style={{ borderColor: "var(--border-color)", backgroundColor: "var(--card-bg)", color: "var(--text-primary)" }}
+            style={{
+              borderColor: "var(--border-color)",
+              backgroundColor: "var(--card-bg)",
+              color: "var(--text-primary)",
+            }}
           >
             <option value="">Selecione uma turma...</option>
             {classes.length > 0 ? (
@@ -49,18 +63,36 @@ export const ClassSection: React.FC<ClassSectionProps> = ({
       </div>
 
       <div>
-        <label className="block text-sm font-semibold mb-2" style={{ color: "var(--text-secondary)" }}>
+        <label
+          className="block text-sm font-semibold mb-2"
+          style={{ color: "var(--text-secondary)" }}
+        >
           Disciplina <span className="text-red-500">*</span>
         </label>
         {!selectedClass ? (
-          <div className="w-full rounded-lg border p-3 text-sm flex items-center" style={{ borderColor: "var(--border-color)", backgroundColor: "var(--bg-accent)" }}>
+          <div
+            className="w-full rounded-lg border p-3 text-sm flex items-center"
+            style={{
+              borderColor: "var(--border-color)",
+              backgroundColor: "var(--bg-accent)",
+            }}
+          >
             <span style={{ color: "var(--text-tertiary)" }}>
               Selecione uma turma primeiro
             </span>
           </div>
         ) : (
-          <div className="w-full rounded-lg border p-3 flex items-center" style={{ borderColor: "var(--border-color)", backgroundColor: "var(--bg-accent)" }}>
-            <span className="font-medium" style={{ color: "var(--text-primary)" }}>
+          <div
+            className="w-full rounded-lg border p-3 flex items-center"
+            style={{
+              borderColor: "var(--border-color)",
+              backgroundColor: "var(--bg-accent)",
+            }}
+          >
+            <span
+              className="font-medium"
+              style={{ color: "var(--text-primary)" }}
+            >
               {selectedSubject || "Carregando..."}
             </span>
           </div>

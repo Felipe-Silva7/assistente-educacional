@@ -37,8 +37,17 @@ export const MaterialsAndInfoSection: React.FC<
   return (
     <div className="space-y-6">
       {/* Informações Adicionais */}
-      <div className="col-span-full rounded-xl p-4 border" style={{ backgroundColor: "var(--bg-accent)", borderColor: "var(--border-color)" }}>
-        <label className="block text-sm font-semibold mb-3" style={{ color: "var(--text-secondary)" }}>
+      <div
+        className="col-span-full rounded-xl p-4 border"
+        style={{
+          backgroundColor: "var(--bg-accent)",
+          borderColor: "var(--border-color)",
+        }}
+      >
+        <label
+          className="block text-sm font-semibold mb-3"
+          style={{ color: "var(--text-secondary)" }}
+        >
           📝 Informações Adicionais
         </label>
         <textarea
@@ -58,16 +67,34 @@ export const MaterialsAndInfoSection: React.FC<
       </div>
 
       {/* Upload PDF */}
-      <div className="col-span-full rounded-xl p-4 border" style={{ backgroundColor: "var(--bg-accent)", borderColor: "var(--border-color)" }}>
-        <label className="block text-sm font-semibold mb-3" style={{ color: "var(--text-secondary)" }}>
+      <div
+        className="col-span-full rounded-xl p-4 border"
+        style={{
+          backgroundColor: "var(--bg-accent)",
+          borderColor: "var(--border-color)",
+        }}
+      >
+        <label
+          className="block text-sm font-semibold mb-3"
+          style={{ color: "var(--text-secondary)" }}
+        >
           📄 Materiais de Apoio (PDF)
         </label>
 
         <div className="space-y-3">
           {/* Dropzone */}
           <label className="block cursor-pointer">
-            <div className="border-2 border-dashed rounded-lg p-6 text-center transition-colors" style={{ borderColor: "var(--border-color)", backgroundColor: "var(--card-bg)" }}>
-              <FileUp className="w-8 h-8 mx-auto mb-2" style={{ color: "var(--text-tertiary)" }} />
+            <div
+              className="border-2 border-dashed rounded-lg p-6 text-center transition-colors"
+              style={{
+                borderColor: "var(--border-color)",
+                backgroundColor: "var(--card-bg)",
+              }}
+            >
+              <FileUp
+                className="w-8 h-8 mx-auto mb-2"
+                style={{ color: "var(--text-tertiary)" }}
+              />
               <p className="text-sm" style={{ color: "var(--text-tertiary)" }}>
                 {loading
                   ? "🔄 Processando PDF..."

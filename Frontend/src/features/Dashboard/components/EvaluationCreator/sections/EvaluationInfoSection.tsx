@@ -20,7 +20,10 @@ export const EvaluationInfoSection: React.FC<EvaluationInfoSectionProps> = ({
   return (
     <>
       <div className="col-span-full">
-        <label className="block text-sm font-semibold mb-2" style={{ color: "var(--text-primary)" }}>
+        <label
+          className="block text-sm font-semibold mb-2"
+          style={{ color: "var(--text-primary)" }}
+        >
           Título/Tema da Avaliação
         </label>
         <input
@@ -38,7 +41,10 @@ export const EvaluationInfoSection: React.FC<EvaluationInfoSectionProps> = ({
       </div>
 
       <div>
-        <label className="block text-sm font-semibold mb-2" style={{ color: "var(--text-primary)" }}>
+        <label
+          className="block text-sm font-semibold mb-2"
+          style={{ color: "var(--text-primary)" }}
+        >
           Pontuação Máxima
         </label>
         <input
@@ -57,7 +63,10 @@ export const EvaluationInfoSection: React.FC<EvaluationInfoSectionProps> = ({
       </div>
 
       <div>
-        <label className="block text-sm font-semibold mb-2" style={{ color: "var(--text-primary)" }}>
+        <label
+          className="block text-sm font-semibold mb-2"
+          style={{ color: "var(--text-primary)" }}
+        >
           Data da Aplicação
         </label>
         <input

@@ -22,7 +22,7 @@ export const useClassesData = (
         const classesData = await getClasses(token, schoolProfileId);
         // Filtrar turmas que contêm "Fundamental" apenas no nome
         const filteredClasses = classesData.filter(
-          (cls) => !cls.name?.toLowerCase().includes("fundamental")
+          (cls) => !cls.name?.toLowerCase().includes("fundamental"),
         );
         console.log("[Classes] ✓ Turmas carregadas:", filteredClasses);
         setClasses(filteredClasses);

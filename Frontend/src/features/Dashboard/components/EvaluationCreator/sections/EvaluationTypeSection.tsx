@@ -15,7 +15,10 @@ export const EvaluationTypeSection: React.FC<EvaluationTypeSectionProps> = ({
 }) => {
   return (
     <div className="col-span-full">
-      <label className="block text-sm font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
+      <label
+        className="block text-sm font-semibold mb-3"
+        style={{ color: "var(--text-primary)" }}
+      >
         Tipo de Avaliação
       </label>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
