@@ -19,13 +19,28 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
   const isPreview = step === "preview";
 
   return (
-    <div className="no-print px-6 py-4 border-b flex justify-between items-center" style={{ borderColor: "var(--border-color)", backgroundColor: "var(--bg-accent)" }}>
+    <div
+      className="no-print px-6 py-4 border-b flex justify-between items-center"
+      style={{
+        borderColor: "var(--border-color)",
+        backgroundColor: "var(--bg-accent)",
+      }}
+    >
       <div className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: "rgba(25, 103, 210, 0.1)" }}>
-          <GraduationCap className="w-7 h-7" style={{ color: "var(--primary-color)" }} />
+        <div
+          className="w-12 h-12 rounded-xl flex items-center justify-center"
+          style={{ backgroundColor: "rgba(25, 103, 210, 0.1)" }}
+        >
+          <GraduationCap
+            className="w-7 h-7"
+            style={{ color: "var(--primary-color)" }}
+          />
         </div>
         <div>
-          <h2 className="text-xl font-bold" style={{ color: "var(--text-primary)" }}>
+          <h2
+            className="text-xl font-bold"
+            style={{ color: "var(--text-primary)" }}
+          >
             {isPreview ? "Preview - Prova" : "Gerador de Provas com IA"}
           </h2>
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
@@ -42,7 +57,10 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
             <button
               onClick={() => onStepChange("form")}
               className="flex items-center gap-2 px-4 py-2 rounded-lg transition-all"
-              style={{ color: "var(--text-secondary)", backgroundColor: "transparent" }}
+              style={{
+                color: "var(--text-secondary)",
+                backgroundColor: "transparent",
+              }}
             >
               <ArrowLeft className="w-5 h-5" />
               Voltar

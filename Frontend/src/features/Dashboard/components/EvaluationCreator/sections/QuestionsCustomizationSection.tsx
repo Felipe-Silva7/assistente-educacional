@@ -23,10 +23,19 @@ export const QuestionsCustomizationSection: React.FC<
   onCustomPromptChange,
 }) => {
   return (
-    <div className="col-span-full rounded-xl p-4 border" style={{ backgroundColor: "var(--bg-accent)", borderColor: "var(--border-color)" }}>
+    <div
+      className="col-span-full rounded-xl p-4 border"
+      style={{
+        backgroundColor: "var(--bg-accent)",
+        borderColor: "var(--border-color)",
+      }}
+    >
       <div className="flex items-center gap-2 mb-4">
         <Zap className="w-5 h-5" style={{ color: "var(--primary-color)" }} />
-        <label className="text-sm font-semibold" style={{ color: "var(--text-secondary)" }}>
+        <label
+          className="text-sm font-semibold"
+          style={{ color: "var(--text-secondary)" }}
+        >
           ⚙️ Customização da Prova
         </label>
       </div>
@@ -35,10 +44,16 @@ export const QuestionsCustomizationSection: React.FC<
         {/* Número de Questões */}
         <div>
           <div className="flex justify-between items-center mb-2">
-            <label className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+            <label
+              className="text-sm font-medium"
+              style={{ color: "var(--text-secondary)" }}
+            >
               📊 Número de Questões
             </label>
-            <span className="text-lg font-bold" style={{ color: "var(--primary-color)" }}>
+            <span
+              className="text-lg font-bold"
+              style={{ color: "var(--primary-color)" }}
+            >
               {numberOfQuestions || "5"}
             </span>
           </div>
@@ -52,7 +67,10 @@ export const QuestionsCustomizationSection: React.FC<
             className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-gray-300"
             style={{ accentColor: "var(--primary-color)" }}
           />
-          <div className="flex justify-between text-xs mt-1" style={{ color: "var(--text-tertiary)" }}>
+          <div
+            className="flex justify-between text-xs mt-1"
+            style={{ color: "var(--text-tertiary)" }}
+          >
             <span>3 questões</span>
             <span>15 questões</span>
           </div>
@@ -60,7 +78,10 @@ export const QuestionsCustomizationSection: React.FC<
 
         {/* Dificuldade */}
         <div>
-          <label className="text-sm font-medium block mb-3" style={{ color: "var(--text-secondary)" }}>
+          <label
+            className="text-sm font-medium block mb-3"
+            style={{ color: "var(--text-secondary)" }}
+          >
             🎯 Nível de Dificuldade
           </label>
           <div className="flex gap-3">
@@ -79,7 +100,14 @@ export const QuestionsCustomizationSection: React.FC<
                     ? `${option.color} text-white shadow-lg scale-105`
                     : ""
                 }`}
-                style={difficulty !== option.value ? { backgroundColor: "var(--card-bg)", color: "var(--text-primary)" } : undefined}
+                style={
+                  difficulty !== option.value
+                    ? {
+                        backgroundColor: "var(--card-bg)",
+                        color: "var(--text-primary)",
+                      }
+                    : undefined
+                }
               >
                 {option.label}
               </button>
@@ -89,7 +117,10 @@ export const QuestionsCustomizationSection: React.FC<
 
         {/* Prompt Customizado */}
         <div>
-          <label className="text-sm font-medium block mb-2" style={{ color: "var(--text-secondary)" }}>
+          <label
+            className="text-sm font-medium block mb-2"
+            style={{ color: "var(--text-secondary)" }}
+          >
             💬 Instruções Customizadas (Opcional)
           </label>
           <textarea

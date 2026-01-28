@@ -27,7 +27,12 @@ export const ModalLayout: React.FC<ModalLayoutProps> = ({
         >
           {header}
 
-          <div className="flex-1 overflow-y-auto p-6" style={{ backgroundColor: "var(--bg-primary)" }}>{content}</div>
+          <div
+            className="flex-1 overflow-y-auto p-6"
+            style={{ backgroundColor: "var(--bg-primary)" }}
+          >
+            {content}
+          </div>
         </div>
       </div>
     </>
