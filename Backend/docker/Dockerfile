@@ -7,12 +7,10 @@ WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1
 ENV UV_LINK_MODE=copy
 
-COPY pyproject.toml uv.lock* ./
-
-COPY app ./app
+COPY requirements.txt ./
 
 RUN uv venv /opt/venv && \
-    uv pip install --python /opt/venv/bin/python .
+    uv pip install --python /opt/venv/bin/python -r requirements.txt
 
 FROM python:3.11-slim-bookworm
 
