@@ -37,7 +37,7 @@ export async function createUser(
   };
 
   return request<UserPublic>(
-    `${API_V1_PREFIX}/users/`,
+    `${API_V1_PREFIX}/users`,
     {
       method: "POST",
       headers: {

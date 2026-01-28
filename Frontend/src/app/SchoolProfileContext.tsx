@@ -14,12 +14,16 @@ import {
   deleteSchoolProfile,
   type SchoolProfileData,
 } from "../lib/api";
+import { useRealtime } from "../hooks/useRealtime";
 
 interface SchoolProfileContextValue {
   profiles: SchoolProfileData[];
   activeProfile: SchoolProfileData | null;
   loading: boolean;
   error: string | null;
+  realtimeStatus: string;
+  isConnected: boolean;
+  lastSyncTime: Date | null;
   refreshProfiles: () => Promise<void>;
   switchProfile: (profileId: string) => void;
   addProfile: (data: {
@@ -170,11 +174,24 @@ export function SchoolProfileProvider({
     [token, activeProfile?.id, profiles],
   );
 
+  const { status: realtimeStatus, isConnected, lastEventTime } = useRealtime(
+    activeProfile?.id,
+    token,
+    undefined, // No custom callback needed, hook handles invalidation
+    { debug: process.env.NODE_ENV !== 'production' }
+  );
+
+  // Use lastEventTime from realtime hook directly
+  const lastSyncTime = lastEventTime;
+
   const value: SchoolProfileContextValue = {
     profiles,
     activeProfile,
     loading,
     error,
+    realtimeStatus,
+    isConnected,
+    lastSyncTime,
     refreshProfiles,
     switchProfile,
     addProfile,

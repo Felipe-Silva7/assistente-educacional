@@ -13,13 +13,8 @@ import {
 } from "lucide-react";
 import StudentsManager from "./StudentsManager";
 import { useSchoolProfile } from "../../../app/SchoolProfileContext";
-import {
-  createClass,
-  deleteClass,
-  updateClass,
-  type ClassData,
-} from "../../../lib/api";
-import { useClasses } from "../../../hooks/useClasses";
+import { type ClassData } from "../../../lib/api";
+import { useClasses, useCreateClass, useUpdateClass, useDeleteClass } from "../../../hooks/useClasses";
 import { useEnrollments } from "../../../hooks/useEnrollments";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../../lib/queryClient";
@@ -53,6 +48,9 @@ export default function ClassesManager({
   // Use React Query hooks - data is cached and shared across components!
   const { data: classes = [], isLoading: classesLoading } = useClasses(token, activeProfile?.id);
   const { data: enrollments = [], isLoading: enrollmentsLoading } = useEnrollments(token, activeProfile?.id);
+  const createClassMutation = useCreateClass(token, activeProfile?.id);
+  const updateClassMutation = useUpdateClass(token, activeProfile?.id);
+  const deleteClassMutation = useDeleteClass(token, activeProfile?.id);
 
   const loading = classesLoading || enrollmentsLoading;
 
@@ -87,8 +85,8 @@ export default function ClassesManager({
 
   // Invalidate cache after mutations
   const invalidateCache = () => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.classes.lists() });
-    queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.lists() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.classes.list(activeProfile?.id) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.list(activeProfile?.id) });
     queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
   };
 
@@ -154,17 +152,6 @@ export default function ClassesManager({
     setIsModalOpen(true);
   };
 
-  const inferGradeYear = (name: string) => {
-    const match = name.match(/(\d+)/);
-    if (!match) return 1;
-    const n = Number(match[1]);
-    return Number.isFinite(n) && n > 0 ? n : 1;
-  };
-
-  const inferSchoolLevel = (gradeYear: number) => {
-    return gradeYear <= 9 ? "fundamental" : "medio";
-  };
-
   const addSchedule = () => {
     setFormData((prev) => ({
       ...prev,
@@ -183,70 +170,87 @@ export default function ClassesManager({
     }));
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!token) return;
-    try {
-      // Create or update class using mutations could be implemented here as well
-      // But for minimal changes let's stick to API calls + cache invalidation
-      // ideally we should use the useCreateClass/useUpdateClass hooks we imported
+    
+    if (!activeProfile?.id) {
+      alert("Erro: Nenhum perfil de escola selecionado.");
+      return;
+    }
 
-      const scheduleString = formData.schedules
-        .map((s) => `${s.dayOfWeek} - ${s.startTime} às ${s.endTime}`)
-        .join(" | ");
+    const scheduleString = formData.schedules
+      .map((s) => `${s.dayOfWeek} - ${s.startTime} às ${s.endTime}`)
+      .join(" | ");
 
-      if (editingclass) {
-        // Prune read-only fields
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { id, created_at, updated_at, studentsCount, ...writableData } =
-          editingclass as any;
+    // Close modal immediately for "real-time" feel
+    setIsModalOpen(false);
 
-        const payload = {
-          ...writableData,
+    if (editingclass) {
+      // Prune read-only fields
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { id, created_at, updated_at, studentsCount, ...writableData } =
+        editingclass as any;
+
+      const payload = {
+        ...writableData,
+        name: formData.name.trim(),
+        schedule: scheduleString,
+        color: formData.color,
+        subject: writableData.subject || "",
+      };
+
+      updateClassMutation.mutate(
+        { id: editingclass.id, data: payload },
+        {
+          onSuccess: () => {
+            if (onRefresh) onRefresh();
+          },
+          onError: (error) => {
+            console.error(error);
+            // Re-open modal or show toast on error
+            alert("Erro ao atualizar turma. Suas alterações foram revertidas.");
+            setEditingClass(editingclass);
+            setIsModalOpen(true);
+          }
+        }
+      );
+    } else {
+      const gradeYear = inferGradeYear(formData.name);
+      createClassMutation.mutate(
+        {
           name: formData.name.trim(),
           schedule: scheduleString,
           color: formData.color,
-          subject: writableData.subject || "",
-        };
-
-        await updateClass(editingclass.id, payload, token);
-        // Note: setClasses is removed because data comes from React Query now
-      } else {
-        const gradeYear = inferGradeYear(formData.name);
-        await createClass(
-          {
-            name: formData.name.trim(),
-            schedule: scheduleString,
-            color: formData.color,
-            grade_year: gradeYear,
-            school_level: inferSchoolLevel(gradeYear),
-            school_year: new Date().getFullYear(),
-            school_profile_id: activeProfile?.id,
+          grade_year: gradeYear,
+          school_level: inferSchoolLevel(gradeYear),
+          school_year: new Date().getFullYear(),
+          school_profile_id: activeProfile?.id,
+        },
+        {
+          onSuccess: () => {
+            if (onRefresh) onRefresh();
           },
-          token,
-        );
-      }
-      setIsModalOpen(false);
-      invalidateCache();
-      if (onRefresh) onRefresh();
-    } catch (e) {
-      console.error(e);
-      alert("Erro ao salvar turma.");
+          onError: (error) => {
+            console.error(error);
+            alert("Erro ao criar turma.");
+            setIsModalOpen(true);
+          }
+        }
+      );
     }
   };
 
   const handleDelete = (id: string) => {
     if (!window.confirm("Tem certeza que deseja excluir esta turma?")) return;
-    if (!token) return;
-    (async () => {
-      try {
-        await deleteClass(id, token);
-        invalidateCache();
+    deleteClassMutation.mutate(id, {
+      onSuccess: () => {
         if (onRefresh) onRefresh();
-      } catch (e) {
-        console.error(e);
+      },
+      onError: (error) => {
+        console.error(error);
         alert("Erro ao excluir turma.");
       }
-    })();
+    });
   };
 
   return (
@@ -613,4 +617,15 @@ export default function ClassesManager({
       )}
     </div>
   );
+}
+
+// Helper functions for class metadata
+function inferGradeYear(name: string): number {
+  const match = name.match(/(\d+)/);
+  return match?.[1] ? parseInt(match[1]) : 1;
+}
+
+function inferSchoolLevel(grade: number): string {
+  if (grade <= 9) return "fundamental";
+  return "medio";
 }

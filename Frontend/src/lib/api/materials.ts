@@ -3,7 +3,7 @@ import type { MaterialData } from "./types";
 
 export async function getMaterials(token: string, schoolProfileId?: string): Promise<MaterialData[]> {
   const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
-  return request<MaterialData[]>(`${API_V1_PREFIX}/materials/${query}`, { method: "GET" }, { token });
+  return request<MaterialData[]>(`${API_V1_PREFIX}/materials${query}`, { method: "GET" }, { token });
 }
 
 export async function createMaterial(
@@ -13,7 +13,7 @@ export async function createMaterial(
   token: string,
 ): Promise<MaterialData> {
   return request<MaterialData>(
-    `${API_V1_PREFIX}/materials/`,
+    `${API_V1_PREFIX}/materials`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

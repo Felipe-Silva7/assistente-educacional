@@ -2,7 +2,7 @@ import { request, API_V1_PREFIX } from "./client";
 import type { SchoolProfileData } from "./types";
 
 export async function getSchoolProfiles(token: string): Promise<SchoolProfileData[]> {
-  return request<SchoolProfileData[]>(`${API_V1_PREFIX}/school-profiles/`, { method: "GET" }, { token });
+  return request<SchoolProfileData[]>(`${API_V1_PREFIX}/school-profiles`, { method: "GET" }, { token });
 }
 
 export async function createSchoolProfile(
@@ -10,7 +10,7 @@ export async function createSchoolProfile(
   token: string,
 ): Promise<SchoolProfileData> {
   return request<SchoolProfileData>(
-    `${API_V1_PREFIX}/school-profiles/`,
+    `${API_V1_PREFIX}/school-profiles`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

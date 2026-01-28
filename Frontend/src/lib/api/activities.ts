@@ -3,7 +3,7 @@ import type { ActivityData } from "./types";
 
 export async function getActivities(token: string, schoolProfileId?: string): Promise<ActivityData[]> {
   const query = schoolProfileId ? `?school_profile_id=${schoolProfileId}` : "";
-  return request<ActivityData[]>(`${API_V1_PREFIX}/activities/${query}`, { method: "GET" }, { token });
+  return request<ActivityData[]>(`${API_V1_PREFIX}/activities${query}`, { method: "GET" }, { token });
 }
 
 export async function createActivity(
@@ -11,7 +11,7 @@ export async function createActivity(
   token: string,
 ): Promise<ActivityData> {
   return request<ActivityData>(
-    `${API_V1_PREFIX}/activities/`,
+    `${API_V1_PREFIX}/activities`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
