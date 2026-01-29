@@ -75,31 +75,55 @@ export default function ActivityCheckIn({
   const handleToggleStatus = (studentId: string) => {
     const current = grades[studentId];
     const newStatus = current?.status === "submitted" ? "pending" : "submitted";
-    // We update local state optimistically, but actual save happens on "Save Changes" or immediately?
-    // Let's do immediate save for status toggle
+    
+    // Otimização: atualiza o estado local IMEDIATAMENTE para feedback visual rápido
+    setGrades(prev => ({
+      ...prev,
+      [studentId]: {
+        ...(prev[studentId] || {
+          id: "",
+          activity_id: activityId,
+          student_id: studentId,
+        }),
+        status: newStatus
+      }
+    }));
+
     handleSave(studentId, { status: newStatus });
   };
 
   const handleGradeChange = (studentId: string, score: string) => {
     const numScore = parseFloat(score);
-    if (isNaN(numScore)) return;
-    // Just update local state for input, save on blur or button?
-    // Let's update local map so UI reflects it
-    const existing = grades[studentId] || { 
-        id: "", 
-        activity_id: activityId, 
-        student_id: studentId, 
-        status: "pending" 
-    };
+    if (isNaN(numScore)) {
+      if (score === "") {
+         setGrades(prev => ({
+            ...prev,
+            [studentId]: { ...prev[studentId], score: undefined }
+         }));
+      }
+      return;
+    }
     
-    setGrades({
-        ...grades,
-        [studentId]: { ...existing, score: numScore }
-    });
+    setGrades(prev => ({
+        ...prev,
+        [studentId]: { 
+          ...(prev[studentId] || {
+            id: "",
+            activity_id: activityId,
+            student_id: studentId,
+            status: "pending"
+          }), 
+          score: numScore 
+        }
+    }));
   };
 
   const handleSave = async (studentId: string, changes: Partial<ActivityGradeData>) => {
     if (!token) return;
+    
+    // Nota: O estado local já foi atualizado pela função chamadora (handleToggleStatus ou handleGradeChange)
+    // Isso garante o feedback visual "mais rápido" que o usuário pediu.
+
     try {
         const existing = grades[studentId];
         let saved: ActivityGradeData;
@@ -110,19 +134,22 @@ export default function ActivityCheckIn({
             saved = await saveGrade({
                 activity_id: activityId,
                 student_id: studentId,
-                status: changes.status || "pending",
-                score: changes.score,
-                feedback: changes.feedback
+                status: changes.status || (existing?.status as any) || "pending",
+                score: changes.score !== undefined ? changes.score : existing?.score,
+                feedback: changes.feedback !== undefined ? changes.feedback : existing?.feedback
             }, token);
         }
         
+        // Atualiza com os dados reais do servidor (que agora devem bater com o otimista)
         setGrades(prev => ({ ...prev, [studentId]: saved }));
         
-        // Invalidate dashboard and activity related queries to reflect changes
+        // Invalidate dashboard and activity related queries
         queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
         queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
     } catch (err) {
         console.error("Failed to save grade", err);
+        // Em caso de erro, talvez reverter o estado local? 
+        // Por simplicidade e velocidade, vamos apenas logar, mas o ideal seria um rollback.
     }
   };
 

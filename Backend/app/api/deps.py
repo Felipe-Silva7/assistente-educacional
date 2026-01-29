@@ -30,6 +30,7 @@ from app.domain.schemas import UserPublic
 from app.services.crud_service import CrudService
 from app.services.materials_service import MaterialsService
 from app.services.dashboard_service import DashboardService
+from app.services.analytics_service import AnalyticsService
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
@@ -265,6 +266,22 @@ def get_school_profile_service(
     repo: SupabaseSchoolProfileRepository = Depends(get_school_profile_repository),
 ) -> CrudService:
     return CrudService(repo)
+
+
+def get_analytics_service(
+    class_repo: SupabaseClassRepository = Depends(get_class_repository),
+    student_repo: SupabaseStudentRepository = Depends(get_student_repository),
+    activity_repo: SupabaseActivityRepository = Depends(get_activity_repository),
+    enrollment_repo: SupabaseEnrollmentRepository = Depends(get_enrollment_repository),
+    grades_repo: ActivityGradesRepository = Depends(get_activity_grade_repository),
+) -> AnalyticsService:
+    return AnalyticsService(
+        class_repo=class_repo,
+        student_repo=student_repo,
+        activity_repo=activity_repo,
+        enrollment_repo=enrollment_repo,
+        grades_repo=grades_repo,
+    )
 
 
 def get_dashboard_service(

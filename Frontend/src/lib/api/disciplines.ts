@@ -20,6 +20,25 @@ export async function getDisciplines(
   );
 }
 
+export async function createDiscipline(
+  token: string,
+  data: {
+    name: string;
+    school_profile_id: string;
+    code?: string;
+    description?: string;
+  },
+): Promise<Discipline> {
+  return request<Discipline>(
+    `${API_V1_PREFIX}/disciplines`,
+    {
+      method: "POST",
+      body: JSON.stringify(data),
+    },
+    { token },
+  );
+}
+
 export async function getDisciplinesByClass(
   token: string,
   classId: string,

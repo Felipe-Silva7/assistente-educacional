@@ -1,6 +1,6 @@
 
 <h1 align="center">
-  <img src="https://upload.wikimedia.org/wikipedia/pt/8/8b/EscudoDoVascoDaGama.svg" width="45" align="center" />
+  <img src="https://vitrineesportiva.com.br/wp-content/uploads/2019/04/palmeiras-164.png" width="45" align="center" />
   <span>SIGA - Sistema Inteligente de Geração de Aulas</span>
 </h1>
 

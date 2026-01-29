@@ -26,6 +26,10 @@ import {
   type MaterialData,
   type ClassData,
 } from "../../../lib/api";
+import { pdf } from "@react-pdf/renderer";
+import LessonPDF from "./CreateLessonAI/LessonPDF";
+import { SlidesPDF } from "./CreateSlidesAI/SlidesPDF";
+import { downloadProvaAsPDF } from "./EvaluationCreator/pdf/PDFRenderer";
 
 export default function FilesManager() {
   const { token } = useAuth();
@@ -55,26 +59,43 @@ export default function FilesManager() {
 // Intentionally depends only on token and activeProfile.id.
 // Other functions used here are stable or safe to omit from deps.
   useEffect(() => {
-    if (token) {
-      setLoading(true);
-      Promise.all([
-        getMaterials(token, activeProfile?.id),
-        getClasses(token, activeProfile?.id)
-      ]).then(([materials, classesData]) => {
-        setClasses(classesData);
-        const processedFiles = materials.map((m) => {
-          const row = materialToRow(m);
-          return {
-             ...row,
-             icon: getIconForType(row.type),
-             color: "#1967d2", // Default color
-             material: m
-          };
-        });
-        setFiles(processedFiles);
-      }).catch(console.error)
-      .finally(() => setLoading(false));
-    }
+    const fetchFiles = () => {
+      if (token) {
+        console.log("FilesManager: Buscando arquivos devido a mudança no token/perfil ou evento materialCreated");
+        setLoading(true);
+        Promise.all([
+          getMaterials(token, activeProfile?.id),
+          getClasses(token, activeProfile?.id)
+        ]).then(([materials, classesData]) => {
+          setClasses(classesData);
+          const processedFiles = materials.map((m) => {
+            const row = materialToRow(m);
+            return {
+               ...row,
+               icon: getIconForType(row.type),
+               color: "#1967d2", // Default color
+               material: m
+            };
+          });
+          setFiles(processedFiles);
+        }).catch(console.error)
+        .finally(() => setLoading(false));
+      }
+    };
+
+    fetchFiles();
+
+    // Listener para o evento customizado
+    const handleMaterialCreated = (e: any) => {
+      console.log("FilesManager: Evento materialCreated recebido!", e);
+      fetchFiles();
+    };
+
+    window.addEventListener("materialCreated", handleMaterialCreated);
+
+    return () => {
+      window.removeEventListener("materialCreated", handleMaterialCreated);
+    };
   }, [token, activeProfile?.id]);
 
 
@@ -150,6 +171,7 @@ export default function FilesManager() {
         size_bytes: typeof fileData.size_bytes === "number" ? fileData.size_bytes : undefined,
         class_id: fileData.class_id ?? null,
         class_name: fileData.class ?? "Geral",
+        base64: fileData.base64, // Salva o conteúdo base64
       };
       const payload = {
         title: fileData.name,
@@ -159,6 +181,7 @@ export default function FilesManager() {
       };
       const created = await createMaterial(payload, token);
       setFiles((prev) => [materialToRow(created), ...prev]);
+      window.dispatchEvent(new CustomEvent("materialCreated"));
     } catch (e) {
       console.error(e);
       alert("Erro ao salvar arquivo no banco.");
@@ -198,9 +221,57 @@ export default function FilesManager() {
     })();
   };
 
-  const handleDownloadFile = (fileName: string) => {
-    console.log("Baixando arquivo:", fileName);
-    alert(`Download iniciado: ${fileName}`);
+  const handleDownloadFile = async (file: any) => {
+    const m = file.material;
+    const meta = typeof m.content === "string" ? safeParseJson(m.content) : null;
+
+    if (meta && meta.kind === "uploaded_file" && meta.base64) {
+      // Caso de arquivo base64
+      const link = document.createElement("a");
+      link.href = meta.base64;
+      link.download = meta.original_name || file.name;
+      link.click();
+    } else if (meta && meta.kind === "ai_lesson_plan") {
+      // Plano de Aula -> PDF
+      try {
+        const blob = await pdf(<LessonPDF lesson={meta.data} />).toBlob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${file.name}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error("Erro ao gerar PDF do plano de aula:", err);
+        alert("Erro ao gerar PDF.");
+      }
+    } else if (meta && meta.kind === "ai_slides") {
+      // Slides -> PDF
+      try {
+        const blob = await pdf(<SlidesPDF data={meta.data} />).toBlob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${file.name}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error("Erro ao gerar PDF dos slides:", err);
+        alert("Erro ao gerar PDF.");
+      }
+    } else if (meta && meta.kind === "ai_evaluation") {
+      // Avaliação -> Usa o PDFRenderer existente
+      downloadProvaAsPDF(meta.formData, meta.data, null);
+    } else {
+      // Fallback para conteúdo de texto simples ou JSON genérico
+      const blob = new Blob([m.content], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${file.name}.txt`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
   };
 
   const handleEditFile = (file: any) => {
@@ -422,7 +493,7 @@ export default function FilesManager() {
                     ) : (
                       <>
                         <button
-                          onClick={() => handleDownloadFile(file.name)}
+                          onClick={() => handleDownloadFile(file)}
                           className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
                           title="Download"
                         >

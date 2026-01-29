@@ -3,16 +3,45 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.api.deps import get_current_user, get_report_service
+from app.api.deps import get_current_user, get_report_service, get_analytics_service
 from app.domain.schemas import (
     Report,
     ReportCreate,
     ReportUpdate,
     UserPublic,
+    AnalyticsReport,
 )
 from app.services.crud_service import CrudService
+from app.services.analytics_service import AnalyticsService
 
 router = APIRouter()
+
+
+@router.get("/analytics", response_model=AnalyticsReport)
+async def get_analytics_report(
+    school_profile_id: Optional[UUID] = None,
+    class_id: Optional[UUID] = None,
+    time_range: str = "month",
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    min_score: Optional[float] = None,
+    status: Optional[str] = None,
+    current_user: UserPublic = Depends(get_current_user),
+    service: AnalyticsService = Depends(get_analytics_service),
+) -> Any:
+    """
+    Get detailed analytics report for a school profile or specific class.
+    """
+    return await service.get_analytics_report(
+        user_id=current_user.id,
+        school_profile_id=school_profile_id,
+        class_id=class_id,
+        time_range=time_range,
+        start_date=start_date,
+        end_date=end_date,
+        min_score=min_score,
+        status=status
+    )
 
 
 @router.get("/", response_model=List[Report])

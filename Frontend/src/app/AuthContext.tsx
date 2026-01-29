@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { supabase } from "../lib/supabase";
 import {
   ApiError,
   createUser,
@@ -153,7 +154,51 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [token, setToken] = useState<string | null>(null);
 
   useEffect(() => {
+    const handleAuthError = (event: any) => {
+      console.warn("Sessão expirada ou inválida detectada via API:", event.detail);
+      logout();
+      // Opcional: redirecionar para login se não estiver na página de login
+      if (!window.location.pathname.includes("/login")) {
+        window.location.href = "/login?expired=true";
+      }
+    };
+
+    window.addEventListener("auth-error", handleAuthError);
+    return () => window.removeEventListener("auth-error", handleAuthError);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
+
+    // Detectar token de recuperação no hash da URL (Supabase Auth)
+    const hash = window.location.hash;
+    const search = window.location.search;
+    
+    if (hash && (hash.includes("type=recovery") || hash.includes("access_token="))) {
+      const params = new URLSearchParams(hash.replace("#", "?"));
+      const accessToken = params.get("access_token");
+      const type = params.get("type");
+
+      if (accessToken && (type === "recovery" || hash.includes("type=recovery"))) {
+        console.log("Token de recuperação detectado no AuthContext");
+        
+        // Forçar o Supabase a reconhecer a sessão imediatamente
+        supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: params.get("refresh_token") || "",
+        }).then(({ error }: { error: any }) => {
+          if (error) console.error("Erro ao definir sessão no Supabase:", error);
+          else console.log("Sessão do Supabase definida com sucesso via recovery token");
+        });
+
+        writeStoredToken(accessToken, false);
+        writeStoredExpiresAt(daysFromNowMs(1), false);
+        setToken(accessToken);
+        setIsAuthenticated(true);
+        // Não limpamos o hash imediatamente aqui para que outros componentes também possam detectar se necessário
+        return; 
+      }
+    }
 
     const token = readStoredToken();
     setToken(token);
@@ -200,16 +245,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
 
         setUser(mapped);
-      } catch {
+      } catch (err) {
         if (cancelled) return;
-        writeStoredToken(null);
-        writeStoredExpiresAt(null);
-        writeStoredUser(null);
-        localStorage.removeItem(STORAGE_KEYS.isAuthenticated);
-        sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
-        setIsAuthenticated(false);
-        setUser(null);
-        setToken(null);
+        console.error("Error fetching user profile:", err);
+
+        // Se houver um token de recuperação na URL ou se estivermos na rota de reset, não deslogamos
+        const hasRecovery = window.location.hash.includes("type=recovery") || 
+                            window.location.hash.includes("access_token=") ||
+                            window.location.pathname.includes("/reset-password");
+        
+        if (!hasRecovery) {
+          logout();
+        }
       }
     })();
 
