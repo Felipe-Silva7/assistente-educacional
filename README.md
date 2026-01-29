@@ -167,9 +167,8 @@ O sistema atende integralmente aos Requisitos Funcionais (RF) do edital:
 
 Antes de começar, você precisará ter instalado em sua máquina:
 
-- [Docker](https://www.docker.com/) e Docker Compose (para o Backend).
 - [Bun](https://bun.sh/) (para o Frontend).
-- Uma chave de API da OpenAI (configurada no `.env`).
+- Uma chave de API do Gemini(configurada no `.env`).
 
 ---
 
@@ -237,29 +236,37 @@ bun dev
 
 > O Frontend estará acessível em `http://localhost:3000`.
 
----
-
 ## Layout da Aplicação
 
 ### Homepage
 
-![Homepage](docs/img/homepage.png)
+<p align="center">
+  <img src="Frontend/docs/img/homepage.png" width="700"/>
+</p>
 
 ### Login
 
-![Login](docs/img/login.png)
+<p align="center">
+  <img src="Frontend/docs/img/login.png" width="700"/>
+</p>
 
 ### Dashboard
 
-![Dashboard](docs/img/dashboard.png)
+<p align="center">
+  <img src="Frontend/docs/img/dashboard.png" width="700"/>
+</p>
 
 ### Modals
 
-![Modals](docs/img/modals.png)
+<p align="center">
+  <img src="Frontend/docs/img/modals.png" width="700"/>
+</p>
 
 ### Config
 
-![config](docs/img/config.png)
+<p align="center">
+  <img src="Frontend/docs/img/config.png" width="700"/>
+</p>
 
 ---
 
