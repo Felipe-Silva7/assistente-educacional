@@ -1,5 +1,28 @@
 # 📁 Documentação do Frontend
 
+## ⚠️ Pré-requisitos
+
+Para executar este projeto, é **obrigatório** ter o **[Bun](https://bun.sh/)** instalado em sua máquina. O Bun é utilizado como runtime, gerenciador de pacotes e bundler.
+
+Para instalar o Bun (Linux/macOS/WSL):
+
+```bash
+curl -fsSL https://bun.sh/install | bash
+```
+
+## 🚀 Tecnologias Escolhidas
+
+Estas tecnologias foram selecionadas para maximizar a produtividade, performance e qualidade do código durante o hackathon:
+
+- **⚡ Bun**: Escolhido por ser incrivelmente rápido. Ele substitui o Node.js, npm, webpack e jest em uma única ferramenta. Em um hackathon, a velocidade de instalação de dependências e startup do servidor faz toda a diferença.
+- **⚛️ React 19**: A biblioteca de UI mais madura e robusta. A versão 19 traz melhorias de performance e novas APIs que facilitam a construção de interfaces complexas e reativas.
+- **🎨 Tailwind CSS**: Permite estilização rápida sem sair do HTML (JSX). Garante um design system consistente, responsivo e com suporte nativo a dark mode, essencial para a estética moderna do projeto.
+- **📘 TypeScript**: Adiciona tipagem estática ao JavaScript. Isso previne uma classe inteira de erros comuns, melhora o autocomplete da IDE e facilita a manutenção do código, especialmente quando a IA gera partes dele.
+
+---
+
+## 🛠️ Comandos do Projeto
+
 Para instalar as dependências:
 
 ```bash
@@ -18,351 +41,383 @@ Para executar em produção:
 bun start
 ```
 
-Este projeto utiliza **Bun como runtime**, **React para UI** e **Tailwind CSS para estilização**, seguindo uma estrutura modular e escalável.
+Este projeto utiliza uma estrutura modular e escalável.
 
 ## 📁 Estrutura do Frontend — Bun + React + Tailwind
 
 ```txt
-📁 FRONTEND/
-│
-├── 📁 public/
+.
+├── 📁 public
 │   └── 📄 favicon.svg
-│
-├── 📁 src/
-│   │
-│   ├── 📁 app/
+├── 📁 src
+│   ├── 📁 app
 │   │   ├── 📄 App.tsx
 │   │   ├── 📄 AuthContext.tsx
-│   │   └── 📄 ProtectedRoute.tsx
-│   │
-│   ├── 📁 assets/
-│   │   └── 📁 images/
-│   │
-│   ├── 📁 components/
-│   │   ├── 📁 ui/
-│   │   └── 📁 layout/
-│   │       └── 📄 ProfileMenu.tsx
-│   │
-│   ├── 📁 features/
-│   │   ├── 📁 auth/
+│   │   ├── 📄 ProtectedRoute.tsx
+│   │   ├── 📄 SchoolProfileContext.tsx
+│   │   └── 📄 ThemeContext.tsx
+│   ├── 📁 assets
+│   │   └── 📁 images
+│   │       ├── 📄 logo-clean.png
+│   │       ├── 📄 logo-clean-removebg.png
+│   │       ├── 📄 logo.png
+│   │       └── 📄 logo-removebg.png
+│   ├── 📁 components
+│   │   ├── 📁 layout
+│   │   │   └── 📄 ProfileMenu.tsx
+│   │   └── 📁 ui
+│   │       └── 📄 Skeletons.tsx
+│   ├── 📁 features
+│   │   ├── 📁 activities
+│   │   │   ├── 📁 components
+│   │   │   │   ├── 📄 ActivitiesManager.tsx
+│   │   │   │   └── 📄 ActivityCheckIn.tsx
+│   │   │   └── 📄 ActivitiesPage.tsx
+│   │   ├── 📁 auth
 │   │   │   ├── 📄 ForgotPassword.tsx
 │   │   │   ├── 📄 Login.tsx
 │   │   │   └── 📄 Register.tsx
-│   │   │
-│   │   ├── 📁 Dashboard/
+│   │   ├── 📁 Dashboard
 │   │   │   ├── 📁 components
-│   │   │   │   ├── 📄 CorrectActivitiesAI.tsx
-│   │   │   │   ├── 📄 CreateLessonAI.tsx
-│   │   │   │   ├── 📄 CreateSlidesAI.tsx
-│   │   │   │   └── 📄 ViewReportsAI.tsx
-│   │   │   │
+│   │   │   │   ├── 📄 AIActivityCreator.tsx
+│   │   │   │   ├── 📁 common
+│   │   │   │   │   ├── 📄 IconButton.tsx
+│   │   │   │   │   ├── 📄 index.ts
+│   │   │   │   │   ├── 📄 LoadingSpinner.tsx
+│   │   │   │   │   └── 📄 ModalLayout.tsx
+│   │   │   │   ├── 📁 CreateLessonAI
+│   │   │   │   │   ├── 📄 api.ts
+│   │   │   │   │   ├── 📄 constants.ts
+│   │   │   │   │   ├── 📁 hooks
+│   │   │   │   │   │   └── 📄 useLessonForm.ts
+│   │   │   │   │   ├── 📄 index.tsx
+│   │   │   │   │   ├── 📄 __init__.ts
+│   │   │   │   │   ├── 📄 LessonPDF.tsx
+│   │   │   │   │   ├── 📁 result
+│   │   │   │   │   │   ├── 📄 ActionButtons.tsx
+│   │   │   │   │   │   ├── 📄 ActivitiesSection.tsx
+│   │   │   │   │   │   ├── 📄 BNCCSection.tsx
+│   │   │   │   │   │   ├── 📄 LessonHeader.tsx
+│   │   │   │   │   │   ├── 📄 LessonPlanSection.tsx
+│   │   │   │   │   │   ├── 📄 MaterialsSection.tsx
+│   │   │   │   │   │   └── 📄 ObjectivesSection.tsx
+│   │   │   │   │   ├── 📁 sections
+│   │   │   │   │   │   ├── 📄 CustomInstructionsSection.tsx
+│   │   │   │   │   │   ├── 📄 index.tsx
+│   │   │   │   │   │   ├── 📄 LessonInfoSection.tsx
+│   │   │   │   │   │   ├── 📄 LessonTypeSection.tsx
+│   │   │   │   │   │   ├── 📄 ObjectivesSection.tsx
+│   │   │   │   │   │   └── 📄 SettingsSection.tsx
+│   │   │   │   │   ├── 📁 steps
+│   │   │   │   │   │   ├── 📄 ErrorStep.tsx
+│   │   │   │   │   │   ├── 📄 FormStep.tsx
+│   │   │   │   │   │   ├── 📄 __init__.ts
+│   │   │   │   │   │   ├── 📄 LoadingStep.tsx
+│   │   │   │   │   │   └── 📄 ResultStep.tsx
+│   │   │   │   │   ├── 📄 types.ts
+│   │   │   │   │   └── 📄 utils.ts
+│   │   │   │   ├── 📁 CreateSlidesAI
+│   │   │   │   │   ├── 📄 api.ts
+│   │   │   │   │   ├── 📄 constants.ts
+│   │   │   │   │   ├── 📁 hooks
+│   │   │   │   │   │   ├── 📄 index.ts
+│   │   │   │   │   │   ├── 📄 useSlidesForm.ts
+│   │   │   │   │   │   └── 📄 useSlidesStorage.ts
+│   │   │   │   │   ├── 📄 index.tsx
+│   │   │   │   │   ├── 📄 __init__.ts
+│   │   │   │   │   ├── 📁 result
+│   │   │   │   │   │   ├── 📄 ActionButtons.tsx
+│   │   │   │   │   │   ├── 📄 HeaderSection.tsx
+│   │   │   │   │   │   ├── 📄 ResourcesSection.tsx
+│   │   │   │   │   │   ├── 📄 SlidePreviewSection.tsx
+│   │   │   │   │   │   ├── 📄 SlideThumbnails.tsx
+│   │   │   │   │   │   ├── 📄 StructureSection.tsx
+│   │   │   │   │   │   └── 📄 TipsSection.tsx
+│   │   │   │   │   ├── 📁 sections
+│   │   │   │   │   │   ├── 📄 BasicInfoSection.tsx
+│   │   │   │   │   │   ├── 📄 ColorSchemeSection.tsx
+│   │   │   │   │   │   ├── 📄 CustomInstructionsSection.tsx
+│   │   │   │   │   │   ├── 📄 SlideOptionsSection.tsx
+│   │   │   │   │   │   └── 📄 SlideStyleSection.tsx
+│   │   │   │   │   ├── 📁 SlideTemplates
+│   │   │   │   │   │   ├── 📄 index.tsx
+│   │   │   │   │   │   └── 📄 SlideRenderer.tsx
+│   │   │   │   │   ├── 📁 steps
+│   │   │   │   │   │   ├── 📄 FormStep.tsx
+│   │   │   │   │   │   ├── 📄 LoadingStep.tsx
+│   │   │   │   │   │   ├── 📄 ResultStep.tsx
+│   │   │   │   │   │   └── 📄 SavedStep.tsx
+│   │   │   │   │   ├── 📄 types.ts
+│   │   │   │   │   └── 📄 utils.ts
+│   │   │   │   ├── 📁 EvaluationCreator
+│   │   │   │   │   ├── 📄 api.ts
+│   │   │   │   │   ├── 📄 constants.ts
+│   │   │   │   │   ├── 📄 exports.ts
+│   │   │   │   │   ├── 📁 hooks
+│   │   │   │   │   │   ├── 📄 useClassesData.ts
+│   │   │   │   │   │   ├── 📄 useEvaluationForm.ts
+│   │   │   │   │   │   ├── 📄 usePDFExtractor.ts
+│   │   │   │   │   │   └── 📄 useUserData.ts
+│   │   │   │   │   ├── 📄 index.tsx
+│   │   │   │   │   ├── 📁 layout
+│   │   │   │   │   │   ├── 📄 ModalHeader.tsx
+│   │   │   │   │   │   └── 📄 ModalLayout.tsx
+│   │   │   │   │   ├── 📁 pdf
+│   │   │   │   │   │   ├── 📄 PDFGenerator.ts
+│   │   │   │   │   │   ├── 📄 PDFRenderer.tsx
+│   │   │   │   │   │   └── 📄 PDFStyles.ts
+│   │   │   │   │   ├── 📁 preview
+│   │   │   │   │   │   ├── 📄 EssayQuestions.tsx
+│   │   │   │   │   │   ├── 📄 EvaluationHeader.tsx
+│   │   │   │   │   │   ├── 📄 FooterSection.tsx
+│   │   │   │   │   │   ├── 📄 InstructionsSection.tsx
+│   │   │   │   │   │   ├── 📄 ObjectiveQuestions.tsx
+│   │   │   │   │   │   └── 📄 PreviewHeader.tsx
+│   │   │   │   │   ├── 📄 README.md
+│   │   │   │   │   ├── 📁 sections
+│   │   │   │   │   │   ├── 📄 ActionsSection.tsx
+│   │   │   │   │   │   ├── 📄 ClassSection.tsx
+│   │   │   │   │   │   ├── 📄 EvaluationInfoSection.tsx
+│   │   │   │   │   │   ├── 📄 EvaluationTypeSection.tsx
+│   │   │   │   │   │   ├── 📄 MaterialsAndInfoSection.tsx
+│   │   │   │   │   │   ├── 📄 QuestionsCustomizationSection.tsx
+│   │   │   │   │   │   ├── 📄 QuestionsDistributionSection.tsx
+│   │   │   │   │   │   └── 📄 SchoolInfoSection.tsx
+│   │   │   │   │   ├── 📁 steps
+│   │   │   │   │   │   ├── 📄 FormStep.tsx
+│   │   │   │   │   │   └── 📄 PreviewStep.tsx
+│   │   │   │   │   ├── 📄 structure.sh
+│   │   │   │   │   ├── 📄 types.ts
+│   │   │   │   │   ├── 📁 utils
+│   │   │   │   │   │   └── 📄 pdfExtractor.ts
+│   │   │   │   │   └── 📄 utils.ts
+│   │   │   │   ├── 📁 files
+│   │   │   │   │   └── 📄 UploadFileModal.tsx
+│   │   │   │   ├── 📄 FilesManager.tsx
+│   │   │   │   ├── 📄 ReportsManager.tsx
+│   │   │   │   ├── 📄 SchoolProfileManager.tsx
+│   │   │   │   ├── 📄 SchoolProfileSwitcher.tsx
+│   │   │   │   ├── 📄 SlideTemplates.tsx
+│   │   │   │   └── 📄 SubjectsManager.tsx
+│   │   │   ├── 📄 Dashboard.test.tsx
 │   │   │   └── 📄 Dashboard.tsx
-│   │   │
-│   │   ├── 📁 home/
+│   │   ├── 📁 home
 │   │   │   └── 📄 HomePage.tsx
-│   │   │
-│   │   ├── 📁 profile/
+│   │   ├── 📁 profile
 │   │   │   └── 📄 ProfilePage.tsx
-│   │   │
-│   │   └── 📁 settings/
-│   │       └── 📄 SettingsPage.tsx
-│   │
-│   ├── 📁 hooks/
-│   │   └── 📄 useAuth.ts
-│   │
-│   ├── 📁 lib/
-│   │   └── 📄 api.ts
-│   │
-│   ├── 📁 styles/
+│   │   ├── 📁 reports
+│   │   │   ├── 📁 components
+│   │   │   │   └── 📄 StudentPerformanceManager.tsx
+│   │   ├── 📁 settings
+│   │   │   └── 📄 SettingsPage.tsx
+│   │   └── 📁 turmas
+│   │       ├── 📁 components
+│   │       │   ├── 📄 ClassesManager.tsx
+│   │       │   └── 📄 StudentsManager.tsx
+│   │       └── 📄 TurmasPage.tsx
+│   ├── 📁 hooks
+│   │   ├── 📄 useActivities.ts
+│   │   ├── 📄 useAuth.ts
+│   │   ├── 📄 useClasses.ts
+│   │   ├── 📄 useDashboard.ts
+│   │   ├── 📄 useEnrollments.ts
+│   │   ├── 📄 useGrades.ts
+│   │   ├── 📄 useRealtime.ts
+│   │   └── 📄 useStudents.ts
+│   ├── 📁 lib
+│   │   ├── 📁 api
+│   │   │   ├── 📄 activities.ts
+│   │   │   ├── 📄 auth.ts
+│   │   │   ├── 📄 classes.ts
+│   │   │   ├── 📄 client.ts
+│   │   │   ├── 📄 dashboard.ts
+│   │   │   ├── 📄 disciplines.ts
+│   │   │   ├── 📄 enrollments.ts
+│   │   │   ├── 📄 grades.ts
+│   │   │   ├── 📄 index.ts
+│   │   │   ├── 📄 materials.ts
+│   │   │   ├── 📄 reports.ts
+│   │   │   ├── 📄 school_profiles.ts
+│   │   │   ├── 📄 students.ts
+│   │   │   ├── 📄 types.ts
+│   │   │   └── 📄 users.ts
+│   │   ├── 📁 types
+│   │   │   └── 📄 evaluation.ts
+│   │   ├── 📄 queryClient.ts
+│   │   └── 📄 supabase.ts
+│   ├── 📁 styles
 │   │   └── 📄 index.css
-│   │
-│   ├── 📁 types/
+│   ├── 📁 types
 │   │   └── 📄 index.ts
-│   │
-│   └── 📄 frontend.tsx
-│
-├── 📄 .gitignore
+│   ├── 📄 Frontend.tsx
+│   ├── 📄 setup-tests.ts
+│   └── 📄 simple.test.tsx
 ├── 📄 build.ts
 ├── 📄 bun-env.d.ts
-├── 📄 bun.lock
 ├── 📄 bunfig.toml
+├── 📄 bun.lock
 ├── 📄 DOCS-FRONT.md
 ├── 📄 index.html
 ├── 📄 index.ts
+├── 📄 ngrok.yml
 ├── 📄 package.json
+├── 📄 proxy.ts
 └── 📄 tsconfig.json
 ```
 
 ---
 
-## 📂 `src/` — Código-fonte da aplicação frontend
+## 🏗️ Detalhes Técnicos e Arquitetura Específica
 
-Contém todo o código executado no navegador.
+Ao contrário de um boilerplate padrão, este projeto possui organizações específicas para atender aos requisitos do Hackathon (IA Generativa e RAG).
+
+### 🎨 `src/features/Dashboard` — O Coração da Aplicação
+
+Aqui reside a lógica principal do **SIGA**. A pasta `components` não é apenas visual, mas contém sub-aplicações inteiras:
+
+- **`CreateLessonAI/`**: Módulo complexo para geração de planos de aula.
+  - Possui seu próprio gerenciamento de estado (`hooks/useLessonForm.ts`).
+  - Divide o processo em etapas (`steps/`) para melhor UX.
+  - Gera PDFs dinamicamente (`LessonPDF.tsx`) usando `react-pdf`.
+- **`CreateSlidesAI/`**: Gerador de slides inteligente.
+  - Utiliza templates (`SlideTemplates/`) para renderizar apresentações visualmente ricas.
+  - Converte estrutura de texto da IA em componentes React renderizáveis.
+
+- **`EvaluationCreator/`**: Módulo avançado para criação e exportação de avaliações.
+  - **Arquitetura Modular**:
+    - `pdf/`: Geração de PDF no cliente usando HTML/CSS (`PDFRenderer.tsx`) com estilos de impressão dedicados (`PDFStyles.ts`).
+    - `preview/`: Visualização WYSIWYG da prova antes da impressão.
+    - `steps/`: Separação lógica entre entrada de dados (`FormStep.tsx`) e revisão (`PreviewStep.tsx`).
+  - **Funcionalidades Chave**:
+    - **RAG (Retrieval-Augmented Generation)**: Extrai texto de PDFs enviados (`utils/pdfExtractor.ts`) para gerar questões contextuais via N8N.
+    - **Exportação A4**: Layout otimizado para impressão física, garantindo paginação correta.
+  - **Fluxo de Dados**:
+    1. **Inicialização**: Carrega dados do usuário e turmas (`hooks/useClassesData.ts`).
+    2. **Geração**: Envia prompt ao N8N -> IA gera JSON -> Parser valida estrutura.
+    3. **Renderização**: Transforma JSON em componentes React visualizáveis.
+  - **Troubleshooting Comum**:
+    - *PDF não abre*: Verificar bloqueador de pop-ups (uso de `window.open`).
+    - *Conteúdo Vazio*: Validar webhook N8N e logs de resposta da API (`api.ts`).
+
+### 🎣 `src/hooks/` — Lógica Reativa Customizada
+
+Além dos hooks padrões, temos hooks especializados para o domínio educacional e técnico:
+
+- **`useRealtime.ts`**: Integração com Supabase Realtime para atualizações instantâneas no dashboard (ex: notificação de quando uma aula foi gerada pela IA).
+- **`useAuth.ts`**: Gerencia sessão, persistência de login e regras de proteção de rotas (`ProtectedRoute.tsx`).
+- **`useDashboard.ts`**: Centraliza a lógica de dados do dashboard, agregando informações de turmas, alunos e atividades.
+
+### 🔌 `src/lib/api/` — Camada de Serviços Tipada
+
+A comunicação com o Backend (FastAPI + Supabase) não é feita diretamente nos componentes.
+
+- Arquivos como `activities.ts`, `grades.ts`, `materials.ts` exportam funções assíncronas tipadas.
+- **`client.ts`**: Configura o cliente HTTP, interceptors de autenticação e tratamento de erros global.
+- **`supabase.ts`**: Configuração do cliente Supabase para autenticação e operações diretas no banco (quando necessário bypass na API).
+
+### 🛠️ Configurações Específicas de Infraestrutura
+
+- **📄 `proxy.ts`**: Um servidor proxy customizado (rodando com Bun) para contornar problemas de **CORS** durante o desenvolvimento local, permitindo que o frontend converse com APIs externas ou com o backend sem bloqueios de navegador.
+- **📄 `ngrok.yml`**: Configuração para expor o localhost para a internet. Vital para testar webhooks ou apresentar o projeto rodando localmente em dispositivos móveis durante a demo.
+- **📄 `bunfig.toml`**: Configurações de otimização do Bun, definindo caminhos e comportamentos do runtime.
 
 ---
 
-## 📁 `src/app/` — Núcleo da aplicação
+## 🎨 Design System e Estilização
 
-Responsável pela **orquestração global** do frontend.
+O projeto adota uma abordagem de **Utility-First** com Tailwind CSS, complementada por componentes base.
 
-### `App.tsx`
+### Tokens e Tema (`tailwind.config.js`)
 
-* Componente raiz da aplicação
-* Define a estrutura base da UI
-* Normalmente envolve rotas, layouts e providers
+As cores, espaçamentos e fontes são definidos centralmente para garantir consistência visual.
 
-```tsx
-<App />
+- **Cores Semânticas**: Utilizamos variáveis CSS para suportar **Dark Mode** nativamente (`--background`, `--foreground`, etc.).
+- **Responsividade**: Breakpoints móveis-primeiro (`sm`, `md`, `lg`, `xl`).
+
+### Componentes UI (`src/components/ui`)
+
+Adotamos o padrão **shadcn/ui** (ou similar) para componentes primitivos acessíveis.
+
+- **Radix UI**: Usado para primitivos complexos (Dialogs, Popovers, Tabs) garantindo acessibilidade (WAI-ARIA).
+- **Lucide React**: Biblioteca de ícones consistente e leve.
+
+---
+
+## 🔁 Gerenciamento de Estado e Data Fetching
+
+A aplicação evita o uso excessivo de `useEffect` para dados, preferindo bibliotecas especializadas.
+
+### Server State (React Query / TanStack Query)
+
+Todo dado que vem do backend é tratado como cache, não state global.
+
+- **Cache & Revalidação**: Dados são cacheados e revalidados automaticamente ao focar na janela ou recuperar conexão.
+- **Optimistic Updates**: A interface atualiza instantaneamente antes da confirmação do servidor para melhor UX (ex: marcar atividade como concluída).
+
+```typescript
+// Exemplo de hook customizado
+const { data, isLoading } = useQuery({
+  queryKey: ['lessons', classId],
+  queryFn: () => getLessons(classId)
+});
 ```
 
----
+### Client State
 
-### `routes.tsx`
-
-* Centraliza as **rotas da aplicação**
-* Utilizado com React Router ou biblioteca similar
-* Evita espalhar lógica de navegação pelos componentes
-
-Responsabilidade:
-
-* Mapear páginas → URLs
+- **Context API**: Usado apenas para estados verdadeiramente globais e estáticos (Sessão de Usuário, Tema, Toast Notifications).
+- **Local State**: `useState` e `useReducer` para interações locais de componentes.
 
 ---
 
-### `providers.tsx`
+## 🧪 Estratégia de Testes
 
-* Agrupa **Context Providers globais**
+Para garantir a confiabilidade do frontend, adotamos:
 
-  * AuthProvider
-  * ThemeProvider
-  * QueryClientProvider
-* Mantém o `App.tsx` limpo
+### Testes Unitários (`*.test.tsx`)
 
----
+Focados em lógica de componentes isolados e utilitários.
 
-## 📄 `src/frontend.tsx` — Entry point do React
+- **Ferramenta**: Bun Test (runner nativo ultra-rápido) + React Testing Library.
+- **O que testamos**:
+  - Renderização condicional.
+  - Formatação de dados.
+  - Lógica de hooks customizados.
 
-* **Ponto de entrada do frontend**
-* Conecta o React ao DOM
-* Equivalente ao `main.tsx` em projetos Vite
+### Testes de Integração
 
-Responsabilidades:
-
-* Inicializar o React
-* Montar o `App` no `<div id="root">`
+Simulam fluxos de usuário dentro de features específicas (ex: Preencher formulário de plano de aula e submeter).
 
 ---
 
-## 📁 `src/assets/` — Arquivos estáticos
+## 🔒 Segurança e Autenticação
 
-### `assets/images/`
+A segurança é tratada em camadas no Frontend:
 
-* Imagens usadas no frontend
-* Logos, ícones, banners, ilustrações
-
----
-
-## 📁 `src/components/` — Componentes reutilizáveis
-
-Componentes **agnósticos de domínio**.
-
-### `components/ui/`
-
-* Componentes genéricos e reutilizáveis
-* Não conhecem regras de negócio
-
-Exemplos:
-
-* Button
-* Input
-* Modal
-* Spinner
+1. **Authentication**: Gerenciada pelo Supabase Auth (JWT). O token é armazenado de forma segura e anexado automaticamente às requisições via interceptors no `lib/api/client.ts`.
+2. **Authorization (RBAC)**: O `ProtectedRoute` verifica não apenas se existe sessão, mas se o usuário tem permissão para acessar a rota (ex: professor vs aluno).
+3. **Validação de Dados (Zod)**: Todos os inputs de formulário são validados com `zod` antes de serem enviados ao servidor, garantindo tipagem forte e feedback imediato de erro.
 
 ---
 
-### `components/layout/`
+## ⚡ Performance e Otimização
 
-* Componentes estruturais da UI
-* Controlam layout e navegação
+Seguimos as Core Web Vitals para garantir uma experiência fluida:
 
-Exemplos:
-
-* Header
-* Footer
-* Sidebar
-* Navbar
+- **Code Splitting**: Rotas são carregadas sob demanda (`lazy` loading), reduzindo o bundle inicial.
+- **Asset Optimization**: Imagens são servidas em formatos modernos (WebP) e o Bun realiza o tree-shaking agressivo no build de produção.
+- **Memoização**: Uso estratégico de `useMemo` e `useCallback` em componentes de renderização pesada (como as tabelas de notas e listas de atividades).
 
 ---
 
-## 📁 `src/features/` — Organização por domínio (Feature-based)
+## 🚀 CI/CD e Deploy
 
-Cada feature representa um **módulo funcional do sistema**.
+O pipeline de entrega contínua está configurado para automação total:
 
-### Exemplo: `features/auth/`
-
-```txt
-auth/
-├── pages/
-├── components/
-├── services.ts
-└── types.ts
-```
-
-#### `pages/`
-
-* Páginas completas ligadas a rotas
-* Ex: Login, Register, ForgotPassword
-
-#### `components/`
-
-* Componentes específicos da feature
-* Não reutilizáveis fora dela
-
-#### `services.ts`
-
-* Comunicação com API
-* Regras de negócio do domínio
-
-Exemplo:
-
-* login()
-* logout()
-* refreshToken()
-
-#### `types.ts`
-
-* Tipos TypeScript específicos da feature
-* DTOs, interfaces de resposta, payloads
+1. **Linting & Formatting**: `biu` (Biome ou ESLint) roda no pre-commit para garantir padrão de código.
+2. **Type Checking**: O build falha se houver erros de TypeScript.
+3. **Build**: O comando `bun run build` gera os arquivos estáticos na pasta `dist/`.
+4. **Hospedagem**: O projeto é agnóstico, mas otimizado para deploy em Vercel, Netlify ou container Docker (Nginx) para infraestrutura própria.
 
 ---
-
-### Exemplo: `features/home/`
-
-* Mesmo padrão do `auth`
-* Mantém separação clara entre domínios
-
----
-
-## 📁 `src/hooks/` — Hooks customizados
-
-Hooks reutilizáveis que encapsulam lógica.
-
-### `useAuth.ts`
-
-* Centraliza lógica de autenticação
-* Consome context, services e estado global
-
-Boas práticas:
-
-* Hooks sempre começam com `use`
-* Não renderizam JSX
-
----
-
-## 📁 `src/lib/` — Infraestrutura e utilitários
-
-Código técnico reutilizável.
-
-### `lib/api.ts`
-
-* Configuração de HTTP client (fetch, Axios, etc.)
-* Interceptors, headers, baseURL
-
----
-
-### `lib/utils.ts`
-
-* Funções utilitárias puras
-* Formatadores, helpers, validações simples
-
----
-
-## 📁 `src/styles/` — Estilos globais
-
-### `styles/index.css`
-
-* Importa Tailwind (`@tailwind base`, `components`, `utilities`)
-* Define estilos globais
-* Reset de CSS
-* Variáveis CSS
-
----
-
-## 📁 `src/types/` — Tipos globais
-
-### `types/index.ts`
-
-* Tipos compartilhados entre features
-* Evita duplicação de interfaces
-
-Exemplos:
-
-* User
-* Pagination
-* APIResponse
-
----
-
-## 📄 `index.html` — HTML base
-
-* Documento HTML servido pelo Bun
-* Contém o `<div id="root"></div>`
-* Importa `frontend.tsx`
-
----
-
-## 📄 `index.ts` — Servidor Bun (dev/prod)
-
-* Configura o servidor HTTP do Bun
-* Serve o frontend
-* Define endpoints de API (se necessário)
-
----
-
-## 📄 `build.ts` — Script de build
-
-* Responsável pelo build de produção
-* Pode gerar bundle, copiar assets, otimizar arquivos
-
----
-
-## 📄 `bunfig.toml`
-
-* Configuração do Bun
-* Define entrypoints, loaders, plugins
-
----
-
-## 📄 `bun-env.d.ts`
-
-* Tipagens específicas do Bun
-* Evita erros TypeScript com APIs do runtime
-
----
-
-## 📄 `tsconfig.json`
-
-* Configuração do TypeScript
-* Paths, aliases, strict mode, JSX
-
----
-
-## 📄 `package.json`
-
-* Scripts do projeto
-* Dependências e metadados
-
----
-
-## 📄 `bun.lock`
-
-* Lockfile do Bun
-* Garante builds reproduzíveis
-
----
-
-## 📄 `.gitignore`
-
-* Arquivos ignorados pelo Git
 
 ---

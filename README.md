@@ -1,1 +1,277 @@
-# 📁 Documentação geral do projeto
+
+<h1 align="center">
+  <img src="https://upload.wikimedia.org/wikipedia/pt/8/8b/EscudoDoVascoDaGama.svg" width="45" align="center" />
+  <span>SIGA - Sistema Inteligente de Geração de Aulas</span>
+</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/static/v1?label=React&message=Frontend&color=blue&style=for-the-badge&logo=react"/>
+  <img src="https://img.shields.io/static/v1?label=FastAPI&message=Backend&color=009688&style=for-the-badge&logo=fastapi"/>
+  <img src="https://img.shields.io/static/v1?label=Bun&message=Runtime&color=fbf0df&style=for-the-badge&logo=bun"/>
+  <img src="https://img.shields.io/static/v1?label=Supabase&message=Database&color=3ecf8e&style=for-the-badge&logo=supabase"/>
+  <img src="https://img.shields.io/static/v1?label=TailwindCSS&message=CSS%20Framework&color=38B2AC&style=for-the-badge&logo=tailwind-css"/>
+  <img src="https://img.shields.io/static/v1?label=Python&message=Language&color=3776AB&style=for-the-badge&logo=python"/>
+  <img src="https://img.shields.io/static/v1?label=TypeScript&message=Language&color=3178C6&style=for-the-badge&logo=typescript"/>
+  <img src="https://img.shields.io/static/v1?label=n8n&message=Automation&color=ea4b71&style=for-the-badge&logo=n8n"/>
+  <img src="https://img.shields.io/static/v1?label=Docker&message=Container&color=2496ED&style=for-the-badge&logo=docker"/>
+  <img src="https://img.shields.io/static/v1?label=Gemini&message=LLM&color=4285F4&style=for-the-badge&logo=google"/>
+  <img src="https://img.shields.io/static/v1?label=Uvicorn&message=ASGI%20Server&color=499848&style=for-the-badge&logo=python"/>
+</p>
+
+> Hackathon Cultura Digital - Projeto em desenvolvimento.
+
+---
+
+### 📋 Tópicos
+
+:small_blue_diamond: [Descrição do Projeto](#descrição-do-projeto)  
+:small_blue_diamond: [O Papel da IA](#o-papel-da-ia-no-projeto-robot)  
+:small_blue_diamond: [Funcionalidades e Requisitos](#funcionalidades-e-requisitos-heavy_check_mark)  
+:small_blue_diamond: [Tecnologias Utilizadas](#tecnologias-utilizadas-books)  
+:small_blue_diamond: [Como Rodar a Aplicação](#como-rodar-a-aplicação-arrow_forward)  
+:small_blue_diamond: [Equipe](#desenvolvedores-octocat)
+
+---
+
+## Descrição do Projeto
+
+<p align="justify">
+  O <strong>SIGA (Sistema Inteligente de Geração de Aulas)</strong> é uma aplicação web desenvolvida para apoiar professores da educação básica no planejamento e criação de materiais didáticos.
+</p>
+
+<p align="justify">
+  Atendendo ao proposto no <strong>Hackathon de Cultura Digital</strong>, o sistema é focado no usuário único (o professor) e utiliza <strong>Inteligência Artificial Generativa</strong> para automatizar a criação de disciplinas, unidades de ensino, planos de aula, atividades avaliativas e slides, tudo estritamente alinhado à <strong>Base Nacional Comum Curricular (BNCC)</strong>.
+</p>
+
+---
+
+## Uso de IA Assistida no Desenvolvimento :robot:
+
+Conforme estabelecido no edital do Hackathon, é necessário esclarecer o papel da Inteligência Artificial no desenvolvimento desta solução. A equipe utilizou ferramentas de IA generativa como **assistente de desenvolvimento**, atuando como um "segundo cérebro" para otimizar o processo de criação do sistema.
+
+### Como a IA foi utilizada pela equipe:
+
+1. **Aceleração de Tarefas Repetitivas**: Utilizamos IA para gerar código boilerplate, estruturas de componentes React, configurações de API e scripts de automação, reduzindo significativamente o tempo gasto em tarefas mecânicas.
+
+2. **Auxílio na Resolução de Problemas**: A IA foi consultada para debugging, sugestões de otimização de código e esclarecimento de dúvidas técnicas sobre bibliotecas e frameworks utilizados no projeto.
+
+3. **Documentação e Padronização**: Parte da documentação técnica e comentários de código foram elaborados com assistência de IA, garantindo clareza e consistência na comunicação técnica.
+
+4. **Prototipagem Rápida**: Durante a fase inicial, a IA auxiliou na criação de protótipos de interface e na estruturação da arquitetura do sistema.
+
+### Domínio Total da Solução
+
+É importante ressaltar que, embora a IA tenha sido uma ferramenta valiosa no processo de desenvolvimento, **toda a equipe possui domínio completo sobre a solução implementada**. Cada membro é capaz de explicar, modificar e expandir qualquer parte do código, desde a arquitetura do backend até os componentes do frontend. A IA foi utilizada como ferramenta de produtividade, não como substituta do conhecimento técnico da equipe.
+
+---
+
+## Arquitetura de IA do Sistema :gear:
+
+O SIGA utiliza uma arquitetura sofisticada de Inteligência Artificial para gerar materiais didáticos personalizados e fornecer assistência completa aos professores. O sistema combina **n8n** (automação de workflows), **Gemini API** (modelo de linguagem), **RAG** (Retrieval-Augmented Generation) e **Supabase** (banco vetorial).
+
+### Fluxo de Geração de Conteúdo
+
+```mermaid
+graph LR
+    A[Frontend - Dados do Usuário] --> B[n8n Workflow]
+    B --> C[Validação e Extração]
+    C --> D[Busca Vetorial - Supabase]
+    D --> E[Embeddings - HuggingFace]
+    E --> F[Gemini API + Prompt Contextualizado]
+    F --> G[Validação 1 - Estrutura]
+    G --> H[Validação 2 - BNCC]
+    H --> I[Retorno ao Frontend]
+```
+
+#### Etapas do Processo:
+
+1. **Captura de Dados**: O professor preenche informações no frontend (disciplina, série, tema da aula, etc.).
+
+2. **Orquestração n8n**: Os dados são enviados para um workflow automatizado no n8n, que valida e extrai as informações mais relevantes.
+
+3. **Busca Vetorial (RAG)**: O sistema realiza uma busca semântica no Supabase utilizando embeddings gerados pelo HuggingFace. Essa busca recupera trechos relevantes da BNCC e diretrizes do MEC relacionados ao tema solicitado.
+
+4. **Geração com Gemini**: O contexto recuperado é combinado com um prompt especializado e enviado para a Gemini API, que gera o conteúdo didático (plano de aula, atividade avaliativa ou slides).
+
+5. **Validações**: O conteúdo gerado passa por duas camadas de validação:
+   - **Validação de Estrutura**: Verifica se o formato está correto (seções obrigatórias, campos preenchidos).
+   - **Validação BNCC**: Confirma o alinhamento com as competências e habilidades da Base Nacional Comum Curricular.
+
+6. **Entrega**: O material validado é retornado ao frontend e apresentado ao professor, que pode editar, salvar ou exportar.
+
+### Assistente Inteligente Multi-Função
+
+Além da geração de materiais, o SIGA conta com um **assistente de IA conversacional** integrado ao dashboard, que atua como parceiro pedagógico completo:
+
+#### Funcionalidades do Assistente:
+
+- **Análise de Desempenho de Alunos**: 
+  - *Exemplo*: "Analise o desempenho de João do 2º Ano B"
+  - *Resposta*: Identifica notas baixas em álgebra e sugere plano de recuperação personalizado.
+
+- **Revisão de Planos de Aula**:
+  - *Exemplo*: "Meu plano de frações para o 9º Ano A está faltando algo?"
+  - *Resposta*: "Adicione um quiz interativo, vídeo de 3 minutos e 2 exercícios práticos para aumentar a taxa de conclusão de 25%."
+
+- **Sugestões Proativas**:
+  - *Exemplo*: "5 alunos precisam de atenção especial → priorize revisão de equações no dia 30."
+  - *Exemplo*: "Turma 1º Ano A com 0% de engajamento → enviar exercícios via WhatsApp automaticamente?"
+
+- **Geração Rápida de Recursos**:
+  - *Exemplo*: "Crie slides de álgebra para o 2º Ano B em 30 segundos"
+  - *Resposta*: Gera apresentação completa com exemplos visuais e exercícios.
+
+- **Suporte Geral ao Professor**:
+  - Esclarecimento de dúvidas sobre BNCC
+  - Sugestões de metodologias ativas
+  - Ideias para engajamento de turmas específicas
+
+O assistente utiliza o mesmo pipeline RAG descrito acima, mas com prompts otimizados para conversação e análise contextual dos dados do professor (turmas, alunos, histórico de atividades).
+
+---
+
+## Funcionalidades e Requisitos :heavy_check_mark:
+
+O sistema atende integralmente aos Requisitos Funcionais (RF) do edital:
+
+| Código | Funcionalidade | Implementação no SIGA |
+| :---: | :--- | :--- |
+| **RF01** | **Gerenciamento de Disciplinas** | Cadastro de disciplinas (ex: Matemática, História) e associação com séries escolares. |
+| **RF02** | **Criação Manual de Unidades** | Interface para o professor definir temas de aula manualmente e gerar conteúdo a partir deles. |
+| **RF03** | **Sugestão Automática (IA)** | O sistema sugere trilhas de unidades/aulas baseadas na disciplina e ano selecionados, usando a BNCC. |
+| **RF04** | **Geração de Planos de Aula** | Geração detalhada de roteiros de aula com objetivos, duração e metodologia. |
+| **RF05** | **Atividades Avaliativas** | Criação automática de provas e exercícios com gabarito, contextualizados com a unidade. |
+| **RF06** | **Geração de Slides (Opcional)** | Geração de estrutura de slides e conteúdo visual para suporte em sala de aula (Recurso Extra). |
+
+---
+
+## Tecnologias Utilizadas :books:
+
+### Frontend
+
+- **React**: Interface moderna e reativa.
+- **Bun**: Runtime e bundler de alta performance.
+- **Tailwind CSS**: Estilização responsiva e tema dark/light mode.
+
+### Backend
+
+- **Python 3.11+**: Linguagem base.
+- **FastAPI**: Framework web de alta performance para a API.
+- **Supabase**: Banco de dados (PostgreSQL) e Vetor Store para RAG.
+- **LangChain / LlamaIndex**: Orquestração da IA e fluxos de RAG.
+- **Docker**: Containerização da aplicação.
+
+---
+
+## Pré-requisitos
+
+Antes de começar, você precisará ter instalado em sua máquina:
+
+- [Docker](https://www.docker.com/) e Docker Compose (para o Backend).
+- [Bun](https://bun.sh/) (para o Frontend).
+- Uma chave de API da OpenAI (configurada no `.env`).
+
+---
+
+## Como Rodar a Aplicação :arrow_forward:
+
+### 1. Configuração do Ambiente
+
+Clone o repositório:
+
+```bash
+git clone https://github.com/Felipe-Silva7/assistente-educacional
+cd assistente-educacional
+```
+
+### 2. Executando o Backend (API + Banco)
+
+Navegue até a pasta do backend e configure as variáveis de ambiente:
+
+```bash
+cd Backend
+cp .env.example .env
+```
+
+Ative o ambiente virtual:
+
+```bash
+source .env/bin/activate
+uvicorn app.main:app --reload
+
+# Edite o arquivo .env com suas credenciais do Supabase e Gemini
+```
+
+> O Backend estará rodando em `http://localhost:8000`.  
+
+### 3. Executando o proxy
+
+Em um novo terminal, navegue até a pasta do frontend:
+
+```bash
+cd Frontend
+```
+
+Rode o proxy.ts :
+
+```bash
+bun proxy.ts
+```
+
+> O proxy estará acessível em `http://localhost:8080`.
+
+### 4. Executando o Frontend
+
+Em um novo terminal, navegue até a pasta do frontend:
+
+```bash
+cd Frontend
+```
+
+Instale as dependências e rode o servidor de desenvolvimento:
+
+```bash
+bun install
+bun dev
+```
+
+> O Frontend estará acessível em `http://localhost:3000`.
+
+---
+
+## Layout da Aplicação
+
+### Homepage
+
+![Homepage](docs/img/homepage.png)
+
+### Login
+
+![Login](docs/img/login.png)
+
+### Dashboard
+
+![Dashboard](docs/img/dashboard.png)
+
+### Modals
+
+![Modals](docs/img/modals.png)
+
+### Config
+
+![config](docs/img/config.png)
+
+---
+
+## Desenvolvedores :octocat:
+
+| [<img src="https://github.com/yMatheusFernandes.png" width=115><br><sub>Matheus Fernandes</sub>](https://github.com/yMatheusFernandes) |  [<img src="https://github.com/Felipe-Silva7.png" width=115><br><sub>Felipe Silva</sub>](https://github.com/Felipe-Silva7) |  [<img src="https://github.com/brennovic.png" width=115><br><sub>Brenno Victor</sub>](https://github.com/brennovic) |
+| :---: | :---: | :---: |
+
+---
+
+## Licença
+
+Este projeto está sob a licença [MIT](./LICENSE).
+
+Copyright :copyright: 2026 - SIGA Team
