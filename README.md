@@ -227,6 +227,35 @@ O frontend utiliza **React**, **TypeScript** e **Bun**.
 
 > O Frontend estará acessível em `http://localhost:3000`.
 
+### 4. Acesso Remoto e Mobile (Ngrok)
+
+O **Ngrok** é uma ferramenta que cria um túnel seguro do seu ambiente local para a internet, permitindo que você acesse seu projeto de qualquer lugar (como um celular) sem precisar configurar firewalls ou IPs públicos.
+
+#### Configuração do Token
+Antes de começar, você precisa configurar seu token de autenticação (authtoken) para liberar recursos como o uso de arquivos de configuração e evitar limites restritos:
+1. Obtenha seu token em [dashboard.ngrok.com](https://dashboard.ngrok.com/get-started/your-authtoken).
+2. Configure o token no arquivo `Frontend/ngrok.yml` ou via terminal:
+   ```bash
+   ngrok config add-authtoken SEU_TOKEN_AQUI
+   ```
+
+#### Como Rodar
+Para testar a aplicação em dispositivos móveis ou redes externas utilizando o **Ngrok**, é necessário utilizar o **Proxy Educacional** incluído no projeto para garantir a compatibilidade de CORS e HMR.
+
+1. **Inicie o Backend e Frontend** normalmente (portas 8000 e 3000).
+2. **Inicie o Proxy** (em um novo terminal na pasta Frontend):
+   ```bash
+   bun run proxy.ts
+   ```
+   > O proxy rodará em `http://localhost:8080` e gerenciará o tráfego para ambos os servidores.
+3. **Inicie o Ngrok** usando o arquivo de configuração (na pasta Frontend):
+   ```bash
+   ngrok start app --config=ngrok.yml
+   ```
+4. **Acesse a URL HTTPS** gerada pelo Ngrok no seu celular ou dispositivo externo.
+
+O sistema detectará automaticamente o ambiente e ajustará as rotas da API para funcionar perfeitamente através do túnel.
+
 ## Layout da Aplicação
 
 ### Homepage

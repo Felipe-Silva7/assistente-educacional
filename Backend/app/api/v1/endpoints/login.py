@@ -24,9 +24,13 @@ async def login_access_token(
     try:
         auth_resp = await to_thread.run_sync(_sign_in)
     except Exception as e:
+        error_msg = str(e)
+        if "invalid login credentials" in error_msg.lower():
+            error_msg = "Email ou senha incorretos"
+        
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
+            detail=error_msg,
         )
 
     session = getattr(auth_resp, "session", None)
@@ -34,7 +38,7 @@ async def login_access_token(
     if not access_token:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Incorrect email or password",
+            detail="Email ou senha incorretos",
         )
     return {
         "access_token": access_token,
