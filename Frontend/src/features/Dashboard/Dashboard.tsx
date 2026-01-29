@@ -21,7 +21,7 @@ import ProfileMenu from "../../components/layout/ProfileMenu";
 import CreateLessonAI from "./components/CreateLessonAI";
 import CreateSlidesAI from "./components/CreateSlidesAI";
 import EvaluationActivityCreator from "./components/EvaluationCreator";
-import AIActivityCreator from "./components/AIActivityCreator";
+import SIGAAssistant from "./components/SIGAAssistant";
 import ReportsManager from "./components/ReportsManager";
 import SubjectsManager from "./components/SubjectsManager";
 import StudentPerformanceManager from "../reports/components/StudentPerformanceManager";
@@ -88,8 +88,12 @@ export default function Dashboard({
     token,
     activeProfile?.id,
   );
-  const { data: allClasses = [], isLoading: classesLoading } = useClasses(token, activeProfile?.id);
-  const { data: allEnrollments = [], isLoading: enrollmentsLoading } = useEnrollments(token, activeProfile?.id);
+  const { data: allClasses = [], isLoading: classesLoading } = useClasses(
+    token,
+    activeProfile?.id,
+  );
+  const { data: allEnrollments = [], isLoading: enrollmentsLoading } =
+    useEnrollments(token, activeProfile?.id);
 
   const handleClassClick = (className: string) => {
     setSelectedClassFilter(className);
@@ -122,12 +126,19 @@ export default function Dashboard({
   };
 
   // Calculate unique students from enrollments for 100% realtime accuracy
-  const uniqueStudentsCount = new Set(allEnrollments.map(e => e.student_id)).size;
+  const uniqueStudentsCount = new Set(allEnrollments.map((e) => e.student_id))
+    .size;
 
   // Extract overview data with defaults
   const overviewTotals = {
-    students: enrollmentsLoading && !allEnrollments.length ? (overview?.stats.students || 0) : uniqueStudentsCount,
-    classes: classesLoading && !allClasses.length ? (overview?.stats.classes || 0) : allClasses.length,
+    students:
+      enrollmentsLoading && !allEnrollments.length
+        ? overview?.stats.students || 0
+        : uniqueStudentsCount,
+    classes:
+      classesLoading && !allClasses.length
+        ? overview?.stats.classes || 0
+        : allClasses.length,
     activities: overview?.stats.activities ?? 0,
     // Use the RPC calculated rate directly, falling back to calculation if needed
     completionRatePct: overview?.stats.completion_rate ?? 0,
@@ -139,7 +150,7 @@ export default function Dashboard({
     id: c.id,
     name: c.name,
     subject: c.subject || "Geral",
-    students: allEnrollments.filter(e => e.class_id === c.id).length,
+    students: allEnrollments.filter((e) => e.class_id === c.id).length,
     color: c.color || "var(--primary-color)",
   }));
 
@@ -344,10 +355,11 @@ export default function Dashboard({
           <div className="flex gap-6 overflow-x-auto">
             <button
               onClick={() => setActiveTab("overview")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap ${activeTab === "overview"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap ${
+                activeTab === "overview"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "overview"
@@ -363,10 +375,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("files")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "files"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "files"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "files"
@@ -383,10 +396,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("classes")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "classes"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "classes"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "classes"
@@ -403,10 +417,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("activities")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "activities"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "activities"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "activities"
@@ -423,10 +438,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("subjects")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "subjects"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "subjects"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "subjects"
@@ -443,10 +459,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("reports")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "reports"
-                ? "border-b-2"
-                : "hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "reports"
+                  ? "border-b-2"
+                  : "hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "reports"
@@ -463,10 +480,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("performance")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "performance"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "performance"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "performance"
@@ -624,9 +642,10 @@ export default function Dashboard({
                               <div
                                 className="h-full rounded-full transition-all"
                                 style={{
-                                  width: `${(activity.submissions / activity.total) *
+                                  width: `${
+                                    (activity.submissions / activity.total) *
                                     100
-                                    }%`,
+                                  }%`,
                                   backgroundColor: "var(--primary-color)",
                                 }}
                               ></div>
@@ -791,10 +810,10 @@ export default function Dashboard({
                   <Sparkles className="w-6 h-6" style={{ color: "#ea580c" }} />
                 </div>
                 <h4 className="font-semibold mb-1 text-(--text-primary)">
-                  Criar Atividades com IA
+                  SIGA Assistant
                 </h4>
                 <p className="text-sm text-(--text-tertiary)">
-                  Exercícios e tarefas personalizadas
+                  Assistente inteligente para suas aulas
                 </p>
               </button>
 
@@ -859,19 +878,14 @@ export default function Dashboard({
       )}
 
       {showAICreator && (
-        <AIActivityCreator
-          classes={allClasses.map((c) => c.name)}
-          subjects={subjects}
-          initialData={initialSuggestionData}
+        <SIGAAssistant
           onClose={() => {
             setShowAICreator(false);
             setInitialSuggestionData(null);
           }}
-          onSave={(activity: any) => {
-            console.log("Atividade com IA criada:", activity);
-            setShowAICreator(false);
-            setInitialSuggestionData(null);
-          }}
+          apiBaseUrl="http://localhost:8000"
+          apiToken={token}
+          geminiApiKey={process.env.BUN_PUBLIC_GEMINI_API_KEY || ""}
         />
       )}
 
