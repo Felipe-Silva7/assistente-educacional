@@ -88,8 +88,12 @@ export default function Dashboard({
     token,
     activeProfile?.id,
   );
-  const { data: allClasses = [], isLoading: classesLoading } = useClasses(token, activeProfile?.id);
-  const { data: allEnrollments = [], isLoading: enrollmentsLoading } = useEnrollments(token, activeProfile?.id);
+  const { data: allClasses = [], isLoading: classesLoading } = useClasses(
+    token,
+    activeProfile?.id,
+  );
+  const { data: allEnrollments = [], isLoading: enrollmentsLoading } =
+    useEnrollments(token, activeProfile?.id);
 
   const handleClassClick = (className: string) => {
     setSelectedClassFilter(className);
@@ -122,12 +126,19 @@ export default function Dashboard({
   };
 
   // Calculate unique students from enrollments for 100% realtime accuracy
-  const uniqueStudentsCount = new Set(allEnrollments.map(e => e.student_id)).size;
+  const uniqueStudentsCount = new Set(allEnrollments.map((e) => e.student_id))
+    .size;
 
   // Extract overview data with defaults
   const overviewTotals = {
-    students: enrollmentsLoading && !allEnrollments.length ? (overview?.stats.students || 0) : uniqueStudentsCount,
-    classes: classesLoading && !allClasses.length ? (overview?.stats.classes || 0) : allClasses.length,
+    students:
+      enrollmentsLoading && !allEnrollments.length
+        ? overview?.stats.students || 0
+        : uniqueStudentsCount,
+    classes:
+      classesLoading && !allClasses.length
+        ? overview?.stats.classes || 0
+        : allClasses.length,
     activities: overview?.stats.activities ?? 0,
     // Use the RPC calculated rate directly, falling back to calculation if needed
     completionRatePct: overview?.stats.completion_rate ?? 0,
@@ -139,7 +150,7 @@ export default function Dashboard({
     id: c.id,
     name: c.name,
     subject: c.subject || "Geral",
-    students: allEnrollments.filter(e => e.class_id === c.id).length,
+    students: allEnrollments.filter((e) => e.class_id === c.id).length,
     color: c.color || "var(--primary-color)",
   }));
 
@@ -284,11 +295,23 @@ export default function Dashboard({
               />
 
               <div className="min-w-0">
-                <h1 className="text-[15px] sm:text-lg md:text-xl font-bold text-(--text-secondary) leading-none whitespace-nowrap overflow-hidden text-ellipsis tracking-tight">
-                  SIGA - Sistema Inteligente de Gestão Acadêmica
+                <h1 className="text-lg sm:text-xl md:text-2xl font-black text-(--text-primary) leading-none tracking-tighter flex items-baseline gap-1">
+                  SIGA
+                  <span className="hidden sm:inline md:hidden text-sm font-medium text-(--text-tertiary) ml-1">
+                    - Gestão Acadêmica
+                  </span>
+                  <span className="hidden md:inline text-sm md:text-lg font-medium text-(--text-tertiary) ml-1">
+                    - Sistema Inteligente de Gestão Acadêmica
+                  </span>
                 </h1>
+                <p className="sm:hidden text-[10px] uppercase tracking-wider font-bold text-(--text-tertiary) mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis">
+                  Gestão Acadêmica Inteligente
+                </p>
+                <p className="hidden sm:block md:hidden text-xs text-(--text-tertiary)">
+                  Sistema acadêmico inteligente
+                </p>
                 <p className="hidden md:block text-xs text-(--text-tertiary)">
-                  Dashboard
+                  Dashboard Principal
                 </p>
               </div>
             </div>
@@ -344,10 +367,11 @@ export default function Dashboard({
           <div className="flex gap-6 overflow-x-auto">
             <button
               onClick={() => setActiveTab("overview")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap ${activeTab === "overview"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap ${
+                activeTab === "overview"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "overview"
@@ -363,10 +387,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("files")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "files"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "files"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "files"
@@ -383,10 +408,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("classes")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "classes"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "classes"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "classes"
@@ -403,10 +429,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("activities")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "activities"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "activities"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "activities"
@@ -423,10 +450,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("subjects")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "subjects"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "subjects"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "subjects"
@@ -443,10 +471,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("reports")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "reports"
-                ? "border-b-2"
-                : "hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "reports"
+                  ? "border-b-2"
+                  : "hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "reports"
@@ -463,10 +492,11 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveTab("performance")}
-              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${activeTab === "performance"
-                ? "border-b-2"
-                : "text-(--text-tertiary) hover:text-(--text-secondary)"
-                }`}
+              className={`pb-4 px-2 font-medium transition whitespace-nowrap flex items-center gap-2 ${
+                activeTab === "performance"
+                  ? "border-b-2"
+                  : "text-(--text-tertiary) hover:text-(--text-secondary)"
+              }`}
               style={{
                 borderColor:
                   activeTab === "performance"
@@ -624,9 +654,10 @@ export default function Dashboard({
                               <div
                                 className="h-full rounded-full transition-all"
                                 style={{
-                                  width: `${(activity.submissions / activity.total) *
+                                  width: `${
+                                    (activity.submissions / activity.total) *
                                     100
-                                    }%`,
+                                  }%`,
                                   backgroundColor: "var(--primary-color)",
                                 }}
                               ></div>

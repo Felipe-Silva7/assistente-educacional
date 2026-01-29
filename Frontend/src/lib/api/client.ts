@@ -19,24 +19,19 @@ export const DEFAULT_API_BASE_URL = "http://localhost:8000";
 export const API_V1_PREFIX = "/api/v1";
 
 export function resolveApiBaseUrl(): string {
-  // Lógica Inteligente para Ngrok/Celular:
-  // Se estivermos no navegador, verificamos se devemos usar caminhos relativos.
   if (typeof window !== "undefined" && window.location) {
     const host = window.location.hostname;
     const isLocalhost = host === "localhost" || host === "127.0.0.1";
-    
-    // Se NÃO for localhost, estamos no ngrok ou rede externa -> Usar caminhos relativos
+
     if (!isLocalhost) {
       return "";
     }
-    
-    // Se for localhost mas na porta do proxy (8080) -> Usar caminhos relativos
+
     if (window.location.port === "8080") {
       return "";
     }
   }
 
-  // Se não for o caso acima, verificamos as variáveis de ambiente
   const fromEnv =
     import.meta.env?.BUN_PUBLIC_API_URL ??
     import.meta.env?.VITE_API_URL ??
@@ -44,7 +39,6 @@ export function resolveApiBaseUrl(): string {
 
   if (typeof fromEnv === "string" && fromEnv.trim()) {
     const url = fromEnv.trim().replace(/\/+$/, "");
-    // Se a URL do env for localhost e estivermos no ngrok, ignoramos e usamos relativo
     if (typeof window !== "undefined" && window.location.hostname !== "localhost" && url.includes("localhost")) {
       return "";
     }
@@ -59,7 +53,6 @@ export function toUrl(path: string): string {
 
   const base = resolveApiBaseUrl();
 
-  // Se base for vazia (modo proxy/relativo), apenas retorna o path
   if (!base) {
     return path.startsWith("/") ? path : `/${path}`;
   }
