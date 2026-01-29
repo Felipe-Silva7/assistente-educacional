@@ -1,5 +1,5 @@
 version: "2"
-authtoken: 38gPyexqBAfg3IQJyG0Hu0yGkU9_4XbTVZTtzNryBM8se5p38
+authtoken: 38dfPBe7Ixx5yNMd99aRYW3mAd9_44DZhzWZ48sEEPpuHan7F
 tunnels:
   app:
     addr: 8080

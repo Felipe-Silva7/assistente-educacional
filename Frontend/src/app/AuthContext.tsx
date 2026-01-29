@@ -281,21 +281,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
     password: string,
     rememberMe: boolean = false,
   ): Promise<boolean> => {
-    const token = await loginAccessToken(email, password);
-    const storage = localStorage;
+    try {
+      const token = await loginAccessToken(email, password);
+      
+      const storage = localStorage;
 
-    writeStoredToken(token.access_token, true);
-    writeStoredExpiresAt(daysFromNowMs(rememberMe ? 3 : 1), true);
-    storage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+      try {
+        writeStoredToken(token.access_token, true);
+        writeStoredExpiresAt(daysFromNowMs(rememberMe ? 3 : 1), true);
+        storage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+      } catch (e: any) {
+        console.error(`Erro ao salvar no localStorage: ${e.message}`);
+        console.error(e);
+      }
 
-    const me = await getMe(token.access_token);
-    const mapped = mapUserPublic(me);
-    writeStoredUser(mapped, true);
+      const me = await getMe(token.access_token);
+      
+      const mapped = mapUserPublic(me);
+      writeStoredUser(mapped, true);
 
-    setIsAuthenticated(true);
-    setUser(mapped);
-    setToken(token.access_token);
-    return true;
+      setIsAuthenticated(true);
+      setUser(mapped);
+      setToken(token.access_token);
+      return true;
+    } catch (e: any) {
+      console.error(`Erro fatal no login: ${e.message}`);
+      console.error(e);
+      throw e;
+    }
   };
 
   const register = async (

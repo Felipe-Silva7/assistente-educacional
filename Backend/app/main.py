@@ -23,6 +23,7 @@ if settings.BACKEND_CORS_ORIGINS:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[str(origin) for origin in settings.BACKEND_CORS_ORIGINS],
+        allow_origin_regex=r"https://.*\.ngrok-free\.(app|dev)", # Permite ngrok .app ou .dev
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
