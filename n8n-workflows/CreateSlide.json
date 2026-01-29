@@ -1,0 +1,257 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json;\n\nconst disciplina = body.subject || body.disciplina || '';\nconst serie = body.audience || body.serie || body.grade || '';\nconst tema = body.topic || body.tema || '';\n\nif (!disciplina || !serie || !tema) {\n  throw new Error(`Dados incompletos: disciplina=${disciplina}, serie=${serie}, tema=${tema}`);\n}\n\nreturn [{\n  json: {\n    disciplina,\n    serie,\n    tema,\n    objetivo: body.customInstructions || '',\n    titulo: body.title || `Aula sobre ${tema}`,\n    duracao: '60 minutos',\n    numAulas: 1,\n    quantidadeAlunos: 30,\n    slideCount: parseInt(body.slideCount) || 10,\n    slideStyle: body.slideStyle || 'corporate',\n    colorScheme: body.colorScheme || 'green',\n    includeImages: body.includeImages || false,\n    includeDiagrams: body.includeDiagrams || false,\n    metadata: {\n      timestamp: new Date().toISOString(),\n      origem: 'frontend-slides'\n    }\n  }\n}];\n"
+      },
+      "id": "ee5fb0b7-3f57-4f32-897d-4ad99f1041d6",
+      "name": "Validate & Extract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "CriadorDeSlide",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "5ed3240e-d7de-4e75-a66a-98b02e195fe3",
+      "name": "Webhook Trigger3",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -96
+      ],
+      "webhookId": "8fae3cb1-6325-4e2e-93eb-e000e1af4bcc"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nreturn [{\n  json: {\n    success: true,\n    status: \"ready_for_slides\",\n    // Mudamos 'data' para conter a 'apresentacao' que o frontend espera\n    data: {\n      apresentacao: result.apresentacao || result.plano_aula // Fallback de segurança\n    },\n    metadata: {\n      disciplina: result.disciplina,\n      serie: result.serie,\n      tema: result.tema,\n      total_slides: result.slideCount,\n      generated_at: result.generated_at,\n      engine: \"gemini-bncc-slides\"\n    }\n  }\n}];\n"
+      },
+      "id": "86e463c2-8a8a-40d6-a3c0-d53fe7b3c216",
+      "name": "Final Response1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.response || $json.text || $json.output || $json;\n\n// Garante string\nif (typeof raw !== 'string') {\n  // Se já for um objeto, não precisa de parse\n  if (typeof raw === 'object') {\n    parsed = raw;\n  } else {\n    return [{ json: { error: \"Formato de resposta inválido\" } }];\n  }\n} else {\n  // Limpa markdown e lixo\n  raw = raw\n    .replace(/```json/gi, '')\n    .replace(/```/g, '')\n    .replace(/^json\\s*/i, '')\n    .trim();\n\n  // Converte TEXTO → JSON REAL\n  try {\n    parsed = JSON.parse(raw);\n  } catch (e) {\n    throw new Error(`JSON inválido retornado pela IA: ${e.message}`);\n  }\n}\n\nconst inputData = $input.first().json;\n\n// IMPORTANTE: Aqui garantimos que a resposta contenha a 'apresentacao'\n// que o seu frontend espera para preencher os slides.\nreturn [{\n  json: {\n    success: true,\n    apresentacao: parsed.apresentacao || parsed, // Pega a chave correta\n    disciplina: inputData.disciplina || inputData.subject,\n    tema: inputData.tema || inputData.topic,\n    metadata: {\n      generated_at: new Date().toISOString(),\n      slideCount: inputData.slideCount,\n      style: inputData.slideStyle\n    }\n  }\n}];\n"
+      },
+      "id": "d5d96506-a40a-4e11-8755-55532753f7a9",
+      "name": "Parse & Validate JSON1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "prompt": "=Você é um especialista em design instrucional e criação de apresentações educacionais alinhadas à BNCC.\n\n**DADOS DA APRESENTAÇÃO:**\n- Título: {{ $json.titulo || $json.title }}\n- Matéria: {{ $json.disciplina || $json.subject }}\n- Tópico: {{ $json.tema || $json.topic }}\n- Público: {{ $json.serie || $json.audience }}\n- Estilo: {{ $json.slideStyle || 'corporate' }}\n- Quantidade de Slides: {{ $json.slideCount || 10 }}\n\n**HABILIDADE BNCC:** {{ $json.document.pageContent }}\n\n**RETORNE APENAS JSON VALIDADO com esta estrutura EXATA:**\n\n```json\n{\n  \"apresentacao\": {\n    \"titulo\": \"{{ $json.titulo || $json.title }}\",\n    \"tema_geral\": \"[Breve descrição do tema educativo]\",\n    \"slides\": [\n      {\n        \"numero\": 1,\n        \"titulo\": \"Título do Slide\",\n        \"conteudo\": [\"Bullet point 1\", \"Bullet point 2\"],\n        \"tipo\": \"title|content|image|summary|question|activity\",\n        \"notas\": \"Notas para o professor\",\n        \"tempo_estimado\": 2\n      }\n    ],\n    \"estrutura\": [\n      { \"section\": \"Introdução\", \"slides\": \"1-3\", \"time\": \"8 min\" }\n    ],\n    \"recursos_visuais\": [\"Sugestão de imagem 1\", \"Gráfico BNCC\"],\n    \"elementos_interativos\": [\"Pergunta para classe\", \"Quiz rápido\"],\n    \"dicas_apresentacao\": [\"Dica de facilitação\", \"Gestão de tempo\"],\n    \"bncc\": {\n      \"habilidades\": [\"EF06CI10: Descrição da habilidade\"],\n      \"objetivos\": [\"Reconhecer\", \"Aplicar\"]\n    },\n    \"config\": {\n      \"total_slides\": {{ $json.slideCount || 10 }},\n      \"estilo\": \"{{ $json.slideStyle || 'corporate' }}\",\n      \"includeImages\": true,\n      \"includeDiagrams\": {{ $json.includeDiagrams || true }}\n    }\n  }\n}\nretorne apenas jason\n"
+      },
+      "id": "65d54fe0-e930-4694-b67c-8a65ea19240a",
+      "name": "Generate BNCC-Aligned Plan1",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1,
+      "position": [
+        992,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "id"
+        },
+        "prompt": "=procure sobre {{ $json.disciplina }} {{ $json.tema }}{{ $json.titulo }}{{ $json.objetivo }}",
+        "topK": 5,
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "79e097c2-4685-4951-aee6-863ab32c5f8a",
+      "name": "Vector Search BNCC1",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        -96
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "6XPYDz22fr2kKexo",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+        "options": {}
+      },
+      "id": "8b1b2859-38b8-426d-aabc-76647b07585b",
+      "name": "Embeddings Model1",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsHuggingFaceInference",
+      "typeVersion": 1,
+      "position": [
+        416,
+        64
+      ],
+      "credentials": {
+        "huggingFaceApi": {
+          "id": "B5v2r83bRMWMJJcc",
+          "name": "HuggingFaceApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "345a163b-6680-4cfe-a472-8ed473db4dc3",
+      "name": "Merge Data Flow",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        784,
+        -96
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        192
+      ],
+      "id": "6ffbd4df-84c9-448b-b779-def3e94f5e8a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "m604ncMdWo34js19",
+          "name": "Google Gemini(PaLM) Api account 4"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Validate & Extract": {
+      "main": [
+        [
+          {
+            "node": "Vector Search BNCC1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Data Flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Trigger3": {
+      "main": [
+        [
+          {
+            "node": "Validate & Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Validate JSON1": {
+      "main": [
+        [
+          {
+            "node": "Final Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate BNCC-Aligned Plan1": {
+      "main": [
+        [
+          {
+            "node": "Parse & Validate JSON1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vector Search BNCC1": {
+      "main": [
+        [
+          {
+            "node": "Merge Data Flow",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Embeddings Model1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Vector Search BNCC1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Data Flow": {
+      "main": [
+        [
+          {
+            "node": "Generate BNCC-Aligned Plan1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate BNCC-Aligned Plan1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "83b2f052c75256c07d190080a0c9b7d1f8049918e94f4ccd9cb9e78f45605091"
+  }
+}
