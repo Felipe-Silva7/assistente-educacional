@@ -183,56 +183,47 @@ git clone https://github.com/Felipe-Silva7/assistente-educacional
 cd assistente-educacional
 ```
 
-### 2. Executando o Backend (API + Banco)
+### 2. Executando o Backend (API)
 
-Navegue até a pasta do backend e configure as variáveis de ambiente:
+O backend utiliza **FastAPI** e **uv** para gerenciamento de dependências.
+
+#### Opção A: Usando Docker (Recomendado)
 
 ```bash
 cd Backend
-cp .env.example .env
+docker compose -f docker/docker-compose.yml up --build
 ```
 
-Ative o ambiente virtual:
+#### Opção B: Execução Local com `uv`
 
-```bash
-source .env/bin/activate
-uvicorn app.main:app --reload
+1. Instale o [uv](https://github.com/astral-sh/uv).
+2. Navegue até a pasta do backend e instale as dependências:
+   ```bash
+   cd Backend
+   uv sync
+   ```
+3. Configure o arquivo `.env` com suas credenciais (Supabase, OpenAI/Gemini, etc).
+4. Inicie o servidor:
+   ```bash
+   uv run uvicorn app.main:app --reload
+   ```
 
-# Edite o arquivo .env com suas credenciais do Supabase e Gemini
-```
+> O Backend estará rodando em `http://localhost:8000`. Acesse a documentação interativa em `/api/v1/docs`.
 
-> O Backend estará rodando em `http://localhost:8000`.  
+### 3. Executando o Frontend
 
-### 3. Executando o proxy
+O frontend utiliza **React**, **TypeScript** e **Bun**.
 
-Em um novo terminal, navegue até a pasta do frontend:
-
-```bash
-cd Frontend
-```
-
-Rode o proxy.ts :
-
-```bash
-bun proxy.ts
-```
-
-> O proxy estará acessível em `http://localhost:8080`.
-
-### 4. Executando o Frontend
-
-Em um novo terminal, navegue até a pasta do frontend:
-
-```bash
-cd Frontend
-```
-
-Instale as dependências e rode o servidor de desenvolvimento:
-
-```bash
-bun install
-bun dev
-```
+1. Instale o [Bun](https://bun.sh/).
+2. Navegue até a pasta do frontend:
+   ```bash
+   cd Frontend
+   ```
+3. Instale as dependências e rode o servidor de desenvolvimento:
+   ```bash
+   bun install
+   bun dev
+   ```
 
 > O Frontend estará acessível em `http://localhost:3000`.
 
