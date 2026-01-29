@@ -1,6 +1,6 @@
 
 <h1 align="center">
-  <img src="https://vitrineesportiva.com.br/wp-content/uploads/2019/04/palmeiras-164.png" width="45" align="center" />
+  <img src="./Frontend/src/assets/images/logo-clean-removebg.png" width="60" align="center" />
   <span>SIGA - Sistema Inteligente de Gestão Acadêmica</span>
 </h1>
 

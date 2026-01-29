@@ -35,7 +35,6 @@ export const QuestionsDistributionSection: React.FC<
       </label>
 
       <div className="grid grid-cols-2 gap-6">
-        {/* Questões Objetivas */}
         <div className="flex flex-col items-center gap-4">
           <div className="text-center">
             <p
@@ -96,7 +95,6 @@ export const QuestionsDistributionSection: React.FC<
           </div>
         </div>
 
-        {/* Questões Dissertativas */}
         <div className="flex flex-col items-center gap-4">
           <div className="text-center">
             <p
@@ -162,7 +160,6 @@ export const QuestionsDistributionSection: React.FC<
         </div>
       </div>
 
-      {/* Total */}
       <div
         className="mt-4 text-center p-3 rounded-lg"
         style={{ backgroundColor: "var(--card-bg)" }}

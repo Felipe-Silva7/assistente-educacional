@@ -25,7 +25,6 @@ import { SchoolProfileProvider } from "../app/SchoolProfileContext";
 import { ThemeProvider } from "../app/ThemeContext";
 import { queryClient } from "../lib/queryClient";
 
-// Wrappers para componentes com navegação
 function HomePageWrapper() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -94,7 +93,6 @@ function ResetPasswordPageWrapper() {
   const location = useLocation();
   const hash = window.location.hash;
 
-  // Permitimos acesso se estiver autenticado OU se houver um token de recuperação na URL
   const hasRecoveryToken = hash.includes("access_token=") || location.search.includes("recovery=true");
 
   if (!isAuthenticated && !hasRecoveryToken) {
@@ -109,7 +107,6 @@ function ResetPasswordPageWrapper() {
   );
 }
 
-// Componente para interceptar o redirecionamento do Supabase ANTES de qualquer outra rota
 function SupabaseAuthRedirectHandler() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -120,11 +117,7 @@ function SupabaseAuthRedirectHandler() {
     
     console.log("SupabaseAuthRedirectHandler detectou hash:", hash);
     
-    // Se for um link de recuperação, redireciona IMEDIATAMENTE para a tela de reset
-    // Verificamos o hash diretamente pois o Supabase envia o token lá
     if (hash.includes("type=recovery") || hash.includes("access_token=") || search.includes("recovery=true")) {
-      console.log("Redirecionando para /reset-password preservando o hash...");
-      // Preservamos o hash na navegação para que a página de reset possa ler o token
       navigate({
         pathname: "/reset-password",
         hash: hash,
@@ -180,7 +173,6 @@ export function App() {
                   element={<ResetPasswordPageWrapper />}
                 />
 
-                {/* Rotas Protegidas - só acessa se estiver autenticado */}
                 <Route
                   path="/dashboard"
                   element={
@@ -226,7 +218,6 @@ export function App() {
                   }
                 />
 
-                {/* Redireciona qualquer rota não encontrada para home */}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </SchoolProfileProvider>

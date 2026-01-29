@@ -9,14 +9,14 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class EvaluationActivityRequest:
-    """Modelo de dados para requisição de atividade avaliativa"""
+    """Data model for evaluative activity request"""
     title: str
-    class_name: str  # classe/turma (9º Ano A, etc)
+    class_name: str  # class/group (9th Year A, etc)
     type: str  # homework, exam, project, review
-    due_date: str  # data de entrega
+    due_date: str  # delivery date
     description: str
-    subject: Optional[str] = None  # disciplina inferida da turma
-    grade: Optional[str] = None  # série inferida da turma
+    subject: Optional[str] = None  # subject inferred from class
+    grade: Optional[str] = None  # grade inferred from class
     difficulty: str = "intermediate"
     include_rubric: bool = True
     include_answer_key: bool = True
@@ -25,42 +25,42 @@ class EvaluationActivityRequest:
 
 class EvaluationActivityCreator:
     """
-    Gerador de atividades avaliativas integrado com N8N.
-    Faz busca vetorial na BNCC e gera atividades pedagógicas contextualizadas.
+    Evaluative activity generator integrated with N8N.
+    Performs vector search in BNCC and generates contextualized pedagogical activities.
     """
 
     def __init__(self, webhook_url: str = None):
         """
-        Inicializa o gerador de atividades.
+        Initializes the activity generator.
         
         Args:
-            webhook_url: URL do webhook N8N. Se None, usa a URL padrão.
+            webhook_url: N8N webhook URL. If None, uses default URL.
         """
         self.webhook_url = webhook_url or "https://planoaula.app.n8n.cloud/webhook/evaluation-activity"
-        self.timeout = 120.0  # 2 minutos para geração
+        self.timeout = 120.0  # 2 minutes for generation
 
     def _extract_subject_and_grade(self, class_name: str) -> tuple[str, str]:
         """
-        Extrai disciplina e série do nome da turma.
+        Extracts subject and grade from class name.
         
-        Exemplos:
+        Examples:
             "9º Ano A" -> ("Matemática", "9º ano")
             "8º Ano B - Ciências" -> ("Ciências", "8º ano")
         """
-        # Extrai série
+        # Extracts grade
         grade = class_name.split()[0] + " " + class_name.split()[1]
         
-        # Tenta extrair disciplina do nome da turma
+        # Tries to extract subject from class name
         if " - " in class_name:
             subject = class_name.split(" - ")[1].strip()
         else:
-            # Disciplina padrão (pode ser customizado)
+            # Default subject (can be customized)
             subject = "Multidisciplinar"
         
         return subject, grade
 
     def _map_activity_type_to_portuguese(self, activity_type: str) -> Dict[str, str]:
-        """Mapeia tipos de atividade para termos pedagógicos em português"""
+        """Maps activity types to pedagogical terms in Portuguese"""
         type_mapping = {
             "homework": {
                 "tipo": "Tarefa de Casa",
@@ -87,42 +87,42 @@ class EvaluationActivityCreator:
 
     def _build_n8n_payload(self, request: EvaluationActivityRequest) -> Dict[str, Any]:
         """
-        Constrói o payload para envio ao N8N seguindo a estrutura do fluxo.
+        Builds the payload to send to N8N following the flow structure.
         """
-        # Extrai disciplina e série
+        # Extracts subject and grade
         subject, grade = self._extract_subject_and_grade(request.class_name)
         if request.subject:
             subject = request.subject
         if request.grade:
             grade = request.grade
 
-        # Mapeia tipo de atividade
+        # Maps activity type
         activity_info = self._map_activity_type_to_portuguese(request.type)
 
-        # Monta o payload seguindo o padrão do fluxo N8N
+        # Assembles the payload following N8N flow pattern
         payload = {
             "disciplina": subject,
             "serie": grade,
             "tema": request.title,
             "objetivo": request.description or f"Criar {activity_info['tipo'].lower()} sobre {request.title}",
             
-            # Informações específicas da atividade
+            # Activity specific information
             "tipo_atividade": activity_info["tipo"],
             "caracteristica": activity_info["caracteristica"],
             "metodologia": activity_info["metodologia"],
             
-            # Metadados
+            # Metadata
             "turma": request.class_name,
             "data_entrega": request.due_date,
-            "duracao": "60 minutos",  # padrão para atividades avaliativas
+            "duracao": "60 minutos",  # default for evaluative activities
             "dificuldade": request.difficulty,
             
-            # Flags de geração
+            # Generation flags
             "incluir_rubrica": request.include_rubric,
             "incluir_gabarito": request.include_answer_key,
             "instrucoes_customizadas": request.custom_instructions,
             
-            # Metadados de rastreamento
+            # Tracking metadata
             "origem": "evaluation_activity_creator",
             "metadata": {
                 "timestamp": datetime.now(timezone.utc).isoformat() + "Z",
@@ -137,18 +137,18 @@ class EvaluationActivityCreator:
         request: EvaluationActivityRequest
     ) -> Dict[str, Any]:
         """
-        Gera atividade avaliativa de forma assíncrona via N8N.
+        Generates evaluative activity asynchronously via N8N.
         
         Args:
-            request: Dados da atividade a ser gerada
+            request: Activity data to be generated
             
         Returns:
-            Resposta do N8N com a atividade gerada
+            N8N response with the generated activity
             
         Raises:
-            TimeoutError: Se a geração exceder o timeout
-            ConnectionError: Se houver erro de conexão
-            ValueError: Se a resposta for inválida
+            TimeoutError: If generation exceeds timeout
+            ConnectionError: If there is a connection error
+            ValueError: If response is invalid
         """
         payload = self._build_n8n_payload(request)
         
@@ -183,13 +183,13 @@ class EvaluationActivityCreator:
 
     def generate_activity(self, request: EvaluationActivityRequest) -> Dict[str, Any]:
         """
-        Versão síncrona da geração de atividade.
+        Synchronous version of activity generation.
         
         Args:
-            request: Dados da atividade a ser gerada
+            request: Activity data to be generated
             
         Returns:
-            Resposta do N8N com a atividade gerada
+            N8N response with the generated activity
         """
         import asyncio
         return asyncio.run(self.generate_activity_async(request))

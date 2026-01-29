@@ -25,7 +25,7 @@ interface User {
 interface AuthContextType {
   isAuthenticated: boolean;
   user: User | null;
-  token: string | null; // Added token to interface
+  token: string | null;
   login: (
     email: string,
     password: string,
@@ -116,7 +116,10 @@ function readStoredExpiresAt(): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function writeStoredExpiresAt(expiresAt: number | null, persist: boolean = true) {
+function writeStoredExpiresAt(
+  expiresAt: number | null,
+  persist: boolean = true,
+) {
   const storage = persist ? localStorage : sessionStorage;
   if (!expiresAt) {
     localStorage.removeItem(STORAGE_KEYS.expiresAt);
@@ -155,9 +158,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   useEffect(() => {
     const handleAuthError = (event: any) => {
-      console.warn("Sessão expirada ou inválida detectada via API:", event.detail);
       logout();
-      // Opcional: redirecionar para login se não estiver na página de login
       if (!window.location.pathname.includes("/login")) {
         window.location.href = "/login?expired=true";
       }
@@ -170,33 +171,39 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     let cancelled = false;
 
-    // Detectar token de recuperação no hash da URL (Supabase Auth)
+    // Detect recovery token in the URL hash (Supabase Auth)
     const hash = window.location.hash;
     const search = window.location.search;
-    
-    if (hash && (hash.includes("type=recovery") || hash.includes("access_token="))) {
+
+    if (
+      hash &&
+      (hash.includes("type=recovery") || hash.includes("access_token="))
+    ) {
       const params = new URLSearchParams(hash.replace("#", "?"));
       const accessToken = params.get("access_token");
       const type = params.get("type");
 
-      if (accessToken && (type === "recovery" || hash.includes("type=recovery"))) {
-        console.log("Token de recuperação detectado no AuthContext");
-        
-        // Forçar o Supabase a reconhecer a sessão imediatamente
-        supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: params.get("refresh_token") || "",
-        }).then(({ error }: { error: any }) => {
-          if (error) console.error("Erro ao definir sessão no Supabase:", error);
-          else console.log("Sessão do Supabase definida com sucesso via recovery token");
-        });
+      if (
+        accessToken &&
+        (type === "recovery" || hash.includes("type=recovery"))
+      ) {
+        // Force Supabase to immediately recognize the session from the token in the hash (recovery flow)
+        supabase.auth
+          .setSession({
+            access_token: accessToken,
+            refresh_token: params.get("refresh_token") || "",
+          })
+          .then(({ error }: { error: any }) => {
+            if (error)
+              console.error("Erro ao definir sessão no Supabase:", error);
+          });
 
         writeStoredToken(accessToken, false);
         writeStoredExpiresAt(daysFromNowMs(1), false);
         setToken(accessToken);
         setIsAuthenticated(true);
-        // Não limpamos o hash imediatamente aqui para que outros componentes também possam detectar se necessário
-        return; 
+        // We do not clear the hash immediately here so other components can also detect it if necessary
+        return;
       }
     }
 
@@ -247,13 +254,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setUser(mapped);
       } catch (err) {
         if (cancelled) return;
-        console.error("Error fetching user profile:", err);
 
-        // Se houver um token de recuperação na URL ou se estivermos na rota de reset, não deslogamos
-        const hasRecovery = window.location.hash.includes("type=recovery") || 
-                            window.location.hash.includes("access_token=") ||
-                            window.location.pathname.includes("/reset-password");
-        
+        // During the password recovery flow, the API may fail to fetch the profile.
+        // In this situation we should NOT force logout, as the user is still in a valid Supabase recovery flow.
+        const hasRecovery =
+          window.location.hash.includes("type=recovery") ||
+          window.location.hash.includes("access_token=") ||
+          window.location.pathname.includes("/reset-password");
+
         if (!hasRecovery) {
           logout();
         }
@@ -342,7 +350,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated, user, token, login, register, updateProfile, logout }}
+      value={{
+        isAuthenticated,
+        user,
+        token,
+        login,
+        register,
+        updateProfile,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

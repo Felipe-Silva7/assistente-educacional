@@ -19,7 +19,12 @@ import {
   type ActivityData as ApiActivityData,
   type ClassData,
 } from "../../../lib/api";
-import { useActivities, useCreateActivity, useUpdateActivity, useDeleteActivity } from "../../../hooks/useActivities";
+import {
+  useActivities,
+  useCreateActivity,
+  useUpdateActivity,
+  useDeleteActivity,
+} from "../../../hooks/useActivities";
 import { useClasses } from "../../../hooks/useClasses";
 import { useDisciplines } from "../../../hooks/useDisciplines";
 
@@ -42,9 +47,13 @@ export default function ActivitiesManager({
   const { activeProfile } = useSchoolProfile();
 
   // React Query Hooks
-  const { data: activitiesData = [], isLoading: activitiesLoading } = useActivities(token, activeProfile?.id);
+  const { data: activitiesData = [], isLoading: activitiesLoading } =
+    useActivities(token, activeProfile?.id);
   // Fetch classes if not provided via props (using same cache key as ClassesManager)
-  const { data: fetchedClasses = [], isLoading: classesLoading } = useClasses(token, activeProfile?.id);
+  const { data: fetchedClasses = [], isLoading: classesLoading } = useClasses(
+    token,
+    activeProfile?.id,
+  );
 
   // Use props classes if available, otherwise use fetched classes
   const classes = propsClasses || fetchedClasses;
@@ -80,16 +89,19 @@ export default function ActivitiesManager({
   );
   const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
 
-  const { data: disciplines = [], createDiscipline } = useDisciplines(token, activeProfile?.id);
+  const { data: disciplines = [], createDiscipline } = useDisciplines(
+    token,
+    activeProfile?.id,
+  );
 
   // Combine disciplines with subjects from classes and activities to avoid duplicates
   const allAvailableSubjects = useMemo(() => {
-    const fromDisciplines = disciplines.map(d => d.name);
-    const fromClasses = classes.map(c => c.subject).filter(Boolean);
-    const fromActivities = activitiesData.map(a => a.subject).filter(Boolean);
+    const fromDisciplines = disciplines.map((d) => d.name);
+    const fromClasses = classes.map((c) => c.subject).filter(Boolean);
+    const fromActivities = activitiesData.map((a) => a.subject).filter(Boolean);
     const combined = [...fromDisciplines, ...fromClasses, ...fromActivities];
     // Unique values, case-insensitive normalization for comparison
-    return Array.from(new Set(combined.map(s => s!.trim())));
+    return Array.from(new Set(combined.map((s) => s!.trim())));
   }, [disciplines, classes, activitiesData]);
 
   useEffect(() => {
@@ -131,7 +143,8 @@ export default function ActivitiesManager({
         subject: activity.subject || "",
         class_id: activity.class_id,
         dueDate: activity.due_date?.split("T")[0] ?? "",
-        status: (activity as any).status === "completed" ? "realized" : "scheduled",
+        status:
+          (activity as any).status === "completed" ? "realized" : "scheduled",
       });
     } else {
       setEditingActivity(null);
@@ -154,7 +167,7 @@ export default function ActivitiesManager({
       // Auto-create subject if it doesn't exist in our disciplines list
       if (formData.subject) {
         const subjectExists = disciplines.some(
-          (d) => d.name.toLowerCase() === formData.subject.trim().toLowerCase()
+          (d) => d.name.toLowerCase() === formData.subject.trim().toLowerCase(),
         );
         if (!subjectExists) {
           try {
@@ -177,8 +190,8 @@ export default function ActivitiesManager({
         class_id: formData.class_id,
         due_date: formData.dueDate
           ? new Date(formData.dueDate).toISOString()
-          : formData.status === "realized" 
-            ? new Date().toISOString() 
+          : formData.status === "realized"
+            ? new Date().toISOString()
             : undefined,
         status: formData.status === "realized" ? "completed" : "active",
         school_profile_id: activeProfile?.id,
@@ -190,14 +203,18 @@ export default function ActivitiesManager({
           data: payload,
         });
       } else {
-        const created = await createActivityMutation.mutateAsync(payload as any);
-        // Se for realizada, podemos abrir o check-in ou algo assim
+        const created = await createActivityMutation.mutateAsync(
+          payload as any,
+        );
+        // If completed, we can open the check-in or something similar
         if (formData.status === "realized") {
-          // Após criar, se for realizada, abre o check-in automaticamente
+          // After creating, if it is completed, open the check-in automatically
           setViewingActivity({
             ...created,
-            class: classes.find(c => c.id === created.class_id)?.name || "Turma Desconhecida",
-            school: activeProfile?.name || "Sem escola"
+            class:
+              classes.find((c) => c.id === created.class_id)?.name ||
+              "Turma Desconhecida",
+            school: activeProfile?.name || "Sem escola",
           } as any);
           setIsCheckInModalOpen(true);
         }
@@ -437,8 +454,8 @@ export default function ActivitiesManager({
                     <Calendar className="w-4 h-4" />
                     {viewingActivity.due_date
                       ? new Date(viewingActivity.due_date).toLocaleDateString(
-                        "pt-BR",
-                      )
+                          "pt-BR",
+                        )
                       : "Sem data"}
                   </span>
                 </div>
@@ -594,10 +611,14 @@ export default function ActivitiesManager({
                       name="status"
                       value="scheduled"
                       checked={formData.status === "scheduled"}
-                      onChange={() => setFormData({ ...formData, status: "scheduled" })}
+                      onChange={() =>
+                        setFormData({ ...formData, status: "scheduled" })
+                      }
                       className="w-4 h-4 text-orange-600 focus:ring-orange-500"
                     />
-                    <span className={`text-sm ${formData.status === "scheduled" ? "text-orange-600 font-bold" : "text-(--text-secondary)"}`}>
+                    <span
+                      className={`text-sm ${formData.status === "scheduled" ? "text-orange-600 font-bold" : "text-(--text-secondary)"}`}
+                    >
                       Agendada (Futuro)
                     </span>
                   </label>
@@ -607,10 +628,14 @@ export default function ActivitiesManager({
                       name="status"
                       value="realized"
                       checked={formData.status === "realized"}
-                      onChange={() => setFormData({ ...formData, status: "realized" })}
+                      onChange={() =>
+                        setFormData({ ...formData, status: "realized" })
+                      }
                       className="w-4 h-4 text-orange-600 focus:ring-orange-500"
                     />
-                    <span className={`text-sm ${formData.status === "realized" ? "text-orange-600 font-bold" : "text-(--text-secondary)"}`}>
+                    <span
+                      className={`text-sm ${formData.status === "realized" ? "text-orange-600 font-bold" : "text-(--text-secondary)"}`}
+                    >
                       Já Realizada (Registro)
                     </span>
                   </label>
@@ -639,7 +664,9 @@ export default function ActivitiesManager({
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-(--text-secondary) mb-1">
-                    {formData.status === "realized" ? "Data da Atividade" : "Data de Entrega"}
+                    {formData.status === "realized"
+                      ? "Data da Atividade"
+                      : "Data de Entrega"}
                   </label>
                   <div className="relative">
                     <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-(--text-tertiary)" />
@@ -659,14 +686,17 @@ export default function ActivitiesManager({
                 <div className="mt-4 p-4 bg-orange-50 dark:bg-orange-900/10 border border-orange-200 dark:border-orange-900/30 rounded-lg">
                   <div className="flex items-center gap-2 mb-3">
                     <ClipboardCheck className="w-5 h-5 text-orange-600" />
-                    <h4 className="font-bold text-orange-800 dark:text-orange-400">Registro de Presença/Entrega</h4>
+                    <h4 className="font-bold text-orange-800 dark:text-orange-400">
+                      Registro de Presença/Entrega
+                    </h4>
                   </div>
                   <p className="text-sm text-orange-700 dark:text-orange-300 mb-2">
-                    Após salvar, você poderá registrar a participação de cada aluno.
+                    Após salvar, você poderá registrar a participação de cada
+                    aluno.
                   </p>
                   <div className="flex items-center gap-2 text-xs text-orange-600 dark:text-orange-500 italic">
-                    <Check className="w-4 h-4" />
-                    O fluxo de check-in abrirá automaticamente ao concluir.
+                    <Check className="w-4 h-4" />O fluxo de check-in abrirá
+                    automaticamente ao concluir.
                   </div>
                 </div>
               )}
@@ -692,7 +722,6 @@ export default function ActivitiesManager({
           </div>
         </div>
       )}
-      {/* Modal - Activity Check-In */}
       {isCheckInModalOpen && viewingActivity && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
           <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-2xl h-[80vh] overflow-hidden animate-in fade-in zoom-in duration-200">

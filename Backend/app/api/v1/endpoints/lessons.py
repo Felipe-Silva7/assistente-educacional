@@ -9,7 +9,7 @@ generation_service = GenerationService()
 @router.post("/generate-lesson")
 async def generate_lesson_endpoint(body: GenerateLessonRequest, background_tasks: BackgroundTasks):
     """
-    Gera um plano de aula usando IA via N8N
+    Generates a lesson plan using AI via N8N
     """
     try:
         # Service now returns normalized data
@@ -31,12 +31,12 @@ async def generate_lesson_endpoint(body: GenerateLessonRequest, background_tasks
 @router.post("/generate-slides")
 async def generate_slides_endpoint(body: GenerateSlidesRequest, background_tasks: BackgroundTasks):
     """
-    Gera apresentação de slides usando IA via N8N
+    Generates slide presentation using AI via N8N
     """
     try:
         result = await generation_service.generate_slides(body)
 
-        # Validação básica
+        # Basic validation
         if not result.get("apresentacao"):
             raise HTTPException(
                 status_code=500,

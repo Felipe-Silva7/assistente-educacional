@@ -56,36 +56,40 @@ export default function FilesManager() {
     }>
   >([]);
 
-// Intentionally depends only on token and activeProfile.id.
-// Other functions used here are stable or safe to omit from deps.
+  // Intentionally depends only on token and activeProfile.id.
+  // Other functions used here are stable or safe to omit from deps.
   useEffect(() => {
     const fetchFiles = () => {
       if (token) {
-        console.log("FilesManager: Buscando arquivos devido a mudança no token/perfil ou evento materialCreated");
+        console.log(
+          "FilesManager: Buscando arquivos devido a mudança no token/perfil ou evento materialCreated",
+        );
         setLoading(true);
         Promise.all([
           getMaterials(token, activeProfile?.id),
-          getClasses(token, activeProfile?.id)
-        ]).then(([materials, classesData]) => {
-          setClasses(classesData);
-          const processedFiles = materials.map((m) => {
-            const row = materialToRow(m);
-            return {
-               ...row,
-               icon: getIconForType(row.type),
-               color: "#1967d2", // Default color
-               material: m
-            };
-          });
-          setFiles(processedFiles);
-        }).catch(console.error)
-        .finally(() => setLoading(false));
+          getClasses(token, activeProfile?.id),
+        ])
+          .then(([materials, classesData]) => {
+            setClasses(classesData);
+            const processedFiles = materials.map((m) => {
+              const row = materialToRow(m);
+              return {
+                ...row,
+                icon: getIconForType(row.type),
+                color: "#1967d2", // Default color
+                material: m,
+              };
+            });
+            setFiles(processedFiles);
+          })
+          .catch(console.error)
+          .finally(() => setLoading(false));
       }
     };
 
     fetchFiles();
 
-    // Listener para o evento customizado
+    // Listener for custom event
     const handleMaterialCreated = (e: any) => {
       console.log("FilesManager: Evento materialCreated recebido!", e);
       fetchFiles();
@@ -97,7 +101,6 @@ export default function FilesManager() {
       window.removeEventListener("materialCreated", handleMaterialCreated);
     };
   }, [token, activeProfile?.id]);
-
 
   const getIconForType = (type: string) => {
     switch (type) {
@@ -136,7 +139,8 @@ export default function FilesManager() {
   const materialToRow = (m: MaterialData) => {
     const type = m.type || "file";
     const created = m.created_at ? new Date(m.created_at) : null;
-    const meta = typeof m.content === "string" ? safeParseJson(m.content) : null;
+    const meta =
+      typeof m.content === "string" ? safeParseJson(m.content) : null;
     const sizeBytes =
       meta && typeof meta === "object" && typeof meta.size_bytes === "number"
         ? meta.size_bytes
@@ -168,10 +172,13 @@ export default function FilesManager() {
       const meta = {
         kind: "uploaded_file",
         original_name: fileData.name,
-        size_bytes: typeof fileData.size_bytes === "number" ? fileData.size_bytes : undefined,
+        size_bytes:
+          typeof fileData.size_bytes === "number"
+            ? fileData.size_bytes
+            : undefined,
         class_id: fileData.class_id ?? null,
         class_name: fileData.class ?? "Geral",
-        base64: fileData.base64, // Salva o conteúdo base64
+        base64: fileData.base64, // Save base64 content
       };
       const payload = {
         title: fileData.name,
@@ -189,7 +196,6 @@ export default function FilesManager() {
       setLoading(false);
     }
   };
-
 
   const handleFileSelect = (fileId: string) => {
     if (selectedFiles.includes(fileId)) {
@@ -223,16 +229,17 @@ export default function FilesManager() {
 
   const handleDownloadFile = async (file: any) => {
     const m = file.material;
-    const meta = typeof m.content === "string" ? safeParseJson(m.content) : null;
+    const meta =
+      typeof m.content === "string" ? safeParseJson(m.content) : null;
 
     if (meta && meta.kind === "uploaded_file" && meta.base64) {
-      // Caso de arquivo base64
+      // Base64 file case
       const link = document.createElement("a");
       link.href = meta.base64;
       link.download = meta.original_name || file.name;
       link.click();
     } else if (meta && meta.kind === "ai_lesson_plan") {
-      // Plano de Aula -> PDF
+      // Lesson Plan -> PDF
       try {
         const blob = await pdf(<LessonPDF lesson={meta.data} />).toBlob();
         const url = URL.createObjectURL(blob);
@@ -260,10 +267,10 @@ export default function FilesManager() {
         alert("Erro ao gerar PDF.");
       }
     } else if (meta && meta.kind === "ai_evaluation") {
-      // Avaliação -> Usa o PDFRenderer existente
+      // Evaluation -> Uses existing PDFRenderer
       downloadProvaAsPDF(meta.formData, meta.data, null);
     } else {
-      // Fallback para conteúdo de texto simples ou JSON genérico
+      // Fallback for simple text content or generic JSON
       const blob = new Blob([m.content], { type: "text/plain" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

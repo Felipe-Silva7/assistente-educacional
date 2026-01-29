@@ -29,7 +29,7 @@ export default function LoginPage({
   const [errors, setErrors] = useState<FormErrors>({});
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  // Usa o contexto de autenticação
+  // Uses authentication context
   const { login } = useAuth();
 
   const validateForm = (): boolean => {
@@ -58,7 +58,7 @@ export default function LoginPage({
       setIsLoading(true);
 
       try {
-        // Usa a função login do contexto
+        // Uses login function from context
         const success = await login(email, password, rememberMe);
 
         if (success && onLoginSuccess) {
@@ -103,13 +103,13 @@ export default function LoginPage({
         </button>
       )}
 
-      {/* Container responsivo */}
+      {/* Responsive Container */}
       <div className="w-full max-w-md lg:max-w-4xl">
         <div
           className="bg-(--card-bg) rounded-2xl shadow-lg border lg:flex lg:overflow-hidden"
           style={{ borderColor: "var(--border-color)" }}
         >
-          {/* Logo Section - Apenas em telas grandes */}
+          {/* Logo Section - Only on large screens */}
           <div
             className="hidden lg:flex lg:w-5/12 lg:flex-col lg:items-center lg:justify-center lg:p-12"
             style={{ backgroundColor: "var(--bg-secondary)" }}

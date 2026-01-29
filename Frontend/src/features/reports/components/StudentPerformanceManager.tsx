@@ -168,7 +168,6 @@ export default function StudentPerformanceManager() {
         </div>
       ) : metrics ? (
         <>
-          {/* KPI Cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
               <div className="flex items-center gap-3 mb-2">

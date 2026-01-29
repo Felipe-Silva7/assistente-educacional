@@ -65,7 +65,7 @@ export default function UploadFileModal({
     reader.onload = (e) => {
       const base64Content = e.target?.result as string;
       const selectedClass = classes.find((c) => c.id === classId) || null;
-      
+
       const newFile = {
         name: selectedFile.name,
         type: getFileType(selectedFile.name),
@@ -76,7 +76,7 @@ export default function UploadFileModal({
         class_id: selectedClass?.id || null,
         color: "#1967d2", // Default color
         school_profile_id: activeProfile?.id,
-        base64: base64Content, // Adicionando o conteúdo base64
+        base64: base64Content, // Adding the base64 content
       };
 
       onUpload(newFile);

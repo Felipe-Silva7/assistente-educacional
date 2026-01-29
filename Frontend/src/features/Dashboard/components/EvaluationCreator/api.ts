@@ -41,7 +41,13 @@ export const generateProvaWithAI = async (
 
   const data = await response.json();
 
-  // Se for um array, pega o primeiro item
+  /**
+   * N8N may return either:
+   * - a single object
+   * - or an array with a single object
+   *
+   * Normalize the response to always work with a single object.
+   */
   const responseData = Array.isArray(data) ? data[0] : data;
 
   if (

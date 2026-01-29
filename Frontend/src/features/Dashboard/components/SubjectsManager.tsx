@@ -247,7 +247,6 @@ export default function SubjectsManager({
         )}
       </div>
 
-      {/* Association Modal */}
       {isAssociationModalOpen && selectedSubject && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
           <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-200 border border-(--border-color)">
