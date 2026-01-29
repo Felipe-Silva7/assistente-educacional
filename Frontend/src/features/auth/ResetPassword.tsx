@@ -219,7 +219,7 @@ export default function ResetPasswordPage({
                   <div>
                     <img src={LogoClean} alt="Logo" className="w-8 h-8 " />
                   </div>
-                  <span className="text-lg font-semibold">SIGA - Sistema Inteligente de Geração de Aulas</span>
+                  <span className="text-lg font-semibold">SIGA - Sistema Inteligente de Gestão Acadêmica</span>
                 </div>
                 <p className="text-sm" style={{ color: "#9aa0a6" }}>
                   Educação impulsionada por inteligência artificial
@@ -252,7 +252,7 @@ export default function ResetPasswordPage({
                 onClick={() => (window.location.href = "/")}
               />
               <span className="text-base sm:text-xl font-semibold text-(--text-secondary)">
-                SIGA - Sistema Inteligente de Geração de Aulas
+                SIGA - Sistema Inteligente de Gestão Acadêmica
               </span>
             </div>
           </div>
