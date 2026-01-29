@@ -47,6 +47,13 @@ Este projeto utiliza uma estrutura modular e escalável.
 
 ```txt
 .
+├── 📁 docs
+│   └── 📁 img
+│   │   ├── 📄 config.img
+│   │   ├── 📄 dashboard.png
+│   │   ├── 📄 homepage.png
+│   │   ├── 📄 login.png
+│   │   └── 📄 modals.png
 ├── 📁 public
 │   └── 📄 favicon.svg
 ├── 📁 src
