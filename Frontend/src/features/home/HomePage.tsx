@@ -8,13 +8,12 @@ import {
   ArrowRight,
   Menu,
   X,
-  Play,
 } from "lucide-react";
 import LogoCleanRebg from "../../assets/images/logo-clean-removebg.png";
 import LogoClean from "../../assets/images/logo-clean.png";
-const LessonPlanDemo = "https://www.youtube.com/embed/LxEjBAXkMew";
-const CorrectionDemo = "https://www.youtube.com/embed/LxEjBAXkMew";
-const AnalyticsDemo = "https://www.youtube.com/embed/LxEjBAXkMew";
+import LessonPlanPrint from "../../../docs/img/planodeaula.png";
+import ActivitiesPrint from "../../../docs/img/atividadesIA.png";
+import AnalyticsPrint from "../../../docs/img/desempenho.png";
 
 interface HomePageProps {
   onLoginClick: () => void;
@@ -28,25 +27,25 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
     {
       title: "Planos de Aula com IA",
       description:
-        "Gere planos de aula completos e personalizados em minutos. Nossa IA considera currículo, objetivos pedagógicos e o perfil da sua turma para criar conteúdo relevante.",
+        "Gere planos de aula completos e personalizados em segundos. Nossa IA considera objetivos pedagógicos e o perfil da sua turma para criar conteúdo de alta qualidade.",
       icon: <BookOpen className="w-6 h-6" />,
-      image: LessonPlanDemo,
+      image: LessonPlanPrint,
       color: "#1967d2",
     },
     {
-      title: "Correção Inteligente",
+      title: "Criar atividades com IA",
       description:
-        "Corrija provas, redações e atividades automaticamente com feedback detalhado e personalizado para cada aluno, economizando horas de trabalho.",
+        "Crie provas, simulados e listas de exercícios automaticamente com suporte à BNCC, economizando horas de planejamento e garantindo rigor pedagógico.",
       icon: <Sparkles className="w-6 h-6" />,
-      image: CorrectionDemo,
+      image: ActivitiesPrint,
       color: "#d93025",
     },
     {
       title: "Análise de Desempenho",
       description:
-        "Dashboards intuitivos com métricas e relatórios detalhados do progresso dos alunos, permitindo intervenções pedagógicas mais precisas.",
+        "Acompanhe o progresso de cada aluno com métricas inteligentes e relatórios automáticos que ajudam a identificar dificuldades precocemente.",
       icon: <BarChart3 className="w-6 h-6" />,
-      image: AnalyticsDemo,
+      image: AnalyticsPrint,
       color: "#188038",
     },
   ];
@@ -269,35 +268,24 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               </div>
 
               <div className="w-full lg:w-3/5 relative bg-(--bg-primary) flex items-center justify-center p-4 lg:p-8">
-                <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-gray-900 group">
+                <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-(--bg-secondary) border border-(--border-color) shadow-2xl group flex items-center justify-center">
                   {features[activeStep] && (
-                    <>
-                      <iframe
-                        key={activeStep}
-                        src={features[activeStep].image}
-                        title={features[activeStep].title}
-                        className="w-full h-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-
-                      <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
-                        <div className="w-20 h-20 rounded-full bg-white/90 shadow-xl flex items-center justify-center transform group-hover:scale-110 transition-transform duration-300 cursor-pointer">
-                          <Play
-                            className="w-10 h-10 ml-1"
-                            style={{ color: features[activeStep].color }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="absolute bottom-6 left-6 right-6 p-4 bg-white/90 backdrop-blur-md rounded-xl shadow-lg border border-white/20 flex items-center justify-between lg:hidden">
-                        <span className="font-semibold text-gray-900">
-                          {features[activeStep].title}
-                        </span>
-                        <ArrowRight className="w-5 h-5 text-blue-600" />
-                      </div>
-                    </>
+                    <img
+                      key={activeStep}
+                      src={features[activeStep].image}
+                      alt={features[activeStep].title}
+                      className="w-full h-full object-cover animate-in fade-in zoom-in duration-500"
+                    />
                   )}
+
+                  <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+
+                  <div className="absolute bottom-6 left-6 right-6 p-4 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-white/20 flex items-center justify-between lg:hidden">
+                    <span className="font-semibold text-gray-900">
+                      {features[activeStep]?.title}
+                    </span>
+                    <ArrowRight className="w-5 h-5 text-blue-600" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -312,8 +300,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                 <Clock className="w-8 h-8 text-white" />
               </div>
               <div className="flex-1 text-center md:text-left">
-                <h3
-                  className="text-2xl font-semibold mb-2  text-(--text-primary)">
+                <h3 className="text-2xl font-semibold mb-2  text-(--text-primary)">
                   Economize até 70% do seu tempo
                 </h3>
                 <p className="text-lg text-(--text-secondary)">
@@ -332,9 +319,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
             <h2 className="text-4xl font-bold mb-4 text-(--text-primary)">
               Como funciona
             </h2>
-            <p
-              className="text-xl max-w-2xl mx-auto text-(--text-secondary)"
-            >
+            <p className="text-xl max-w-2xl mx-auto text-(--text-secondary)">
               Em apenas 3 passos simples, você estará pronto para revolucionar
               suas aulas
             </p>
