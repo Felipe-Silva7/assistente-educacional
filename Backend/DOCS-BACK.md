@@ -126,8 +126,6 @@ Backend/
 │   │   ├── 📄 CreateSlidesAI.py
 │   │   ├── 📄 EvaluationActivityCreator.py
 │   │   └── 📄 __init__.py
-│   ├── 📁 rag/                             # Retrieval Augmented Generation (Experimental)
-│   │   └── 📄 __init__.py
 │   ├── 📁 services/                        # Regras de Negócio (Use Cases)
 │   │   ├── 📄 analytics_service.py         # Cálculos estatísticos pesados
 │   │   ├── 📄 crud_service.py              # Lógica base para CRUD

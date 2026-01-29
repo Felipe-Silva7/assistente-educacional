@@ -72,7 +72,7 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                 className="h-15 sm:h-20 w-auto object-contain"
               />
               <span className="text-base sm:text-xl font-semibold text-(--text-secondary)">
-                SIGA - Sistema Inteligente de Geração de Aulas
+                SIGA - Sistema Inteligente de Gestão Acadêmica
               </span>
             </div>
 

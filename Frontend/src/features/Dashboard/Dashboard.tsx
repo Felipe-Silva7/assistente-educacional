@@ -285,7 +285,7 @@ export default function Dashboard({
 
               <div className="min-w-0">
                 <h1 className="text-[15px] sm:text-lg md:text-xl font-bold text-(--text-secondary) leading-none whitespace-nowrap overflow-hidden text-ellipsis tracking-tight">
-                  SIGA - Sistema Inteligente de Geração de Aulas
+                  SIGA - Sistema Inteligente de Gestão Acadêmica
                 </h1>
                 <p className="hidden md:block text-xs text-(--text-tertiary)">
                   Dashboard

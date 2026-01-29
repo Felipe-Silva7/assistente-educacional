@@ -1,7 +1,7 @@
 
 <h1 align="center">
   <img src="https://vitrineesportiva.com.br/wp-content/uploads/2019/04/palmeiras-164.png" width="45" align="center" />
-  <span>SIGA - Sistema Inteligente de Geração de Aulas</span>
+  <span>SIGA - Sistema Inteligente de Gestão Acadêmica</span>
 </h1>
 
 <p align="center">
@@ -36,7 +36,7 @@
 ## Descrição do Projeto
 
 <p align="justify">
-  O <strong>SIGA (Sistema Inteligente de Geração de Aulas)</strong> é uma aplicação web desenvolvida para apoiar professores da educação básica no planejamento e criação de materiais didáticos.
+  O <strong>SIGA (Sistema Inteligente de Gestão Acadêmica)</strong> é uma aplicação web desenvolvida para apoiar professores da educação básica no planejamento e criação de materiais didáticos.
 </p>
 
 <p align="justify">
