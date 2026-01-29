@@ -42,16 +42,20 @@ async def create_user(
     try:
         auth_resp = await to_thread.run_sync(_sign_up)
     except Exception as e:
+        error_msg = str(e)
+        if "user already registered" in error_msg.lower():
+            error_msg = "Este e-mail já está cadastrado"
+        
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
+            detail=error_msg,
         )
 
     user = getattr(auth_resp, "user", None)
     if not user or not getattr(user, "id", None) or not getattr(user, "email", None):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Could not create user",
+            detail="Não foi possível criar o usuário",
         )
 
     if service_client:
