@@ -15,36 +15,26 @@ export type RequestOptions = {
   signal?: AbortSignal;
 };
 
-export const DEFAULT_API_BASE_URL = "http://localhost:8000";
+export const DEFAULT_API_BASE_URL = "https://assistente-educacional.onrender.com";
 export const API_V1_PREFIX = "/api/v1";
 
 export function resolveApiBaseUrl(): string {
-  if (typeof window !== "undefined" && window.location) {
-    const host = window.location.hostname;
-    const isLocalhost = host === "localhost" || host === "127.0.0.1";
-
-    if (!isLocalhost) {
-      return "";
-    }
-
-    if (window.location.port === "8080") {
-      return "";
-    }
-  }
-
+  // @ts-ignore - injected by build tool
+  const env = typeof process !== "undefined" ? process.env : {};
+  
   const fromEnv =
-    import.meta.env?.BUN_PUBLIC_API_URL ??
-    import.meta.env?.VITE_API_URL ??
-    import.meta.env?.PUBLIC_API_URL;
+    env.BUN_PUBLIC_API_URL ||
+    env.VITE_API_URL ||
+    env.PUBLIC_API_URL ||
+    // @ts-ignore
+    import.meta.env?.BUN_PUBLIC_API_URL ||
+    // @ts-ignore
+    import.meta.env?.VITE_API_URL;
 
-  if (typeof fromEnv === "string" && fromEnv.trim()) {
-    const url = fromEnv.trim().replace(/\/+$/, "");
-    if (typeof window !== "undefined" && window.location.hostname !== "localhost" && url.includes("localhost")) {
-      return "";
-    }
-    return url;
+  if (typeof fromEnv === "string" && fromEnv.trim() && fromEnv !== "undefined" && fromEnv.length > 0) {
+    return fromEnv.trim().replace(/\/+$/, "");
   }
-
+  
   return DEFAULT_API_BASE_URL;
 }
 

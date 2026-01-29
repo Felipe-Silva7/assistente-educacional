@@ -51,7 +51,7 @@ export default function LoginPage({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (validateForm()) {
@@ -145,7 +145,7 @@ export default function LoginPage({
             </div>
 
             {/* Form */}
-            <div className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-5">
               {/* Email Input */}
               <div>
                 <label
@@ -280,14 +280,14 @@ export default function LoginPage({
 
               {/* Submit Button */}
               <button
-                onClick={handleSubmit}
+                type="submit"
                 disabled={isLoading}
                 className="w-full text-white py-3 px-4 rounded-lg font-semibold hover:shadow-lg focus:outline-none focus:ring-2 transition-all shadow-md disabled:opacity-50"
                 style={{ backgroundColor: "var(--primary-color)" }}
               >
                 {isLoading ? "Entrando..." : "Entrar"}
               </button>
-            </div>
+            </form>
 
             {/* Sign Up Link */}
             <p
