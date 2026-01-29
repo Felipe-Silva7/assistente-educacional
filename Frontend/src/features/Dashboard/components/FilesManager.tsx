@@ -13,8 +13,10 @@ import {
   FileImage,
   Check,
   X,
+  Eye,
 } from "lucide-react";
 import UploadFileModal from "./files/UploadFileModal";
+import FileViewerModal from "./files/FileViewerModal";
 import { useAuth } from "../../../app/AuthContext";
 import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import {
@@ -41,6 +43,8 @@ export default function FilesManager() {
   const [newFileName, setNewFileName] = useState("");
   const [loading, setLoading] = useState(false);
   const [classes, setClasses] = useState<ClassData[]>([]);
+  const [viewingFile, setViewingFile] = useState<any | null>(null);
+  const [showViewer, setShowViewer] = useState(false);
 
   const [files, setFiles] = useState<
     Array<{
@@ -339,6 +343,11 @@ export default function FilesManager() {
     })();
   };
 
+  const handleViewFile = (file: any) => {
+    setViewingFile(file);
+    setShowViewer(true);
+  };
+
   const handleSelectAllFiles = () => {
     if (selectedFiles.length === files.length) {
       setSelectedFiles([]);
@@ -402,7 +411,7 @@ export default function FilesManager() {
         <table className="w-full">
           <thead>
             <tr className="text-left text-sm bg-(--bg-secondary) text-(--text-tertiary)">
-              <th className="py-3 px-6 font-medium">
+              <th className="py-3 px-3 sm:px-6 font-medium">
                 <input
                   type="checkbox"
                   checked={
@@ -413,11 +422,19 @@ export default function FilesManager() {
                   className="w-4 h-4 rounded"
                 />
               </th>
-              <th className="py-3 px-6 font-medium">Nome</th>
-              <th className="py-3 px-6 font-medium">Turma</th>
-              <th className="py-3 px-6 font-medium">Tamanho</th>
-              <th className="py-3 px-6 font-medium">Data</th>
-              <th className="py-3 px-6 font-medium text-right">Ações</th>
+              <th className="py-3 px-3 sm:px-6 font-medium">Nome</th>
+              <th className="py-3 px-6 font-medium hidden lg:table-cell">
+                Turma
+              </th>
+              <th className="py-3 px-6 font-medium hidden md:table-cell">
+                Tamanho
+              </th>
+              <th className="py-3 px-6 font-medium hidden sm:table-cell">
+                Data
+              </th>
+              <th className="py-3 px-3 sm:px-6 font-medium text-right">
+                Ações
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -426,7 +443,7 @@ export default function FilesManager() {
                 key={file.id}
                 className="border-b border-(--border-color) hover:bg-(--bg-accent) transition"
               >
-                <td className="py-3 px-6">
+                <td className="py-3 px-3 sm:px-6">
                   <input
                     type="checkbox"
                     checked={selectedFiles.includes(file.id)}
@@ -434,7 +451,7 @@ export default function FilesManager() {
                     className="w-4 h-4 rounded"
                   />
                 </td>
-                <td className="py-3 px-6">
+                <td className="py-3 px-3 sm:px-6 min-w-0">
                   {editingFileId === file.id ? (
                     <div className="flex items-center gap-2">
                       <input
@@ -446,39 +463,39 @@ export default function FilesManager() {
                       />
                     </div>
                   ) : (
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                       <div
-                        className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                        className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0"
                         style={{ backgroundColor: `${file.color}20` }}
                       >
                         <file.icon
-                          className="w-5 h-5"
+                          className="w-4 h-4 sm:w-5 sm:h-5"
                           style={{ color: file.color }}
                         />
                       </div>
-                      <div>
-                        <p className="font-medium text-(--text-primary)">
+                      <div className="min-w-0 truncate">
+                        <p className="font-medium text-(--text-primary) truncate text-sm sm:text-base">
                           {file.name}
                         </p>
-                        <p className="text-xs text-(--text-tertiary)">
-                          Arquivo .{file.type}
+                        <p className="text-[10px] sm:text-xs text-(--text-tertiary) truncate">
+                          .{file.type} • {file.class}
                         </p>
                       </div>
                     </div>
                   )}
                 </td>
-                <td className="py-3 px-6">
+                <td className="py-3 px-6 hidden lg:table-cell">
                   <span className="px-3 py-1 rounded-full text-xs font-medium bg-(--bg-secondary) text-(--text-tertiary)">
                     {file.class}
                   </span>
                 </td>
-                <td className="py-3 px-6 text-(--text-tertiary)">
+                <td className="py-3 px-6 text-(--text-tertiary) hidden md:table-cell text-sm">
                   {file.size}
                 </td>
-                <td className="py-3 px-6 text-(--text-tertiary)">
+                <td className="py-3 px-6 text-(--text-tertiary) hidden sm:table-cell text-sm">
                   {file.date}
                 </td>
-                <td className="py-3 px-6">
+                <td className="py-3 px-3 sm:px-6">
                   <div className="flex items-center justify-end gap-2">
                     {editingFileId === file.id ? (
                       <>
@@ -499,6 +516,13 @@ export default function FilesManager() {
                       </>
                     ) : (
                       <>
+                        <button
+                          onClick={() => handleViewFile(file)}
+                          className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
+                          title="Visualizar"
+                        >
+                          <Eye className="w-4 h-4 text-(--text-tertiary)" />
+                        </button>
                         <button
                           onClick={() => handleDownloadFile(file)}
                           className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
@@ -578,6 +602,15 @@ export default function FilesManager() {
         onClose={() => setShowUploadModal(false)}
         onUpload={handleUploadFile}
         classes={classes}
+      />
+      <FileViewerModal
+        isOpen={showViewer}
+        onClose={() => {
+          setShowViewer(false);
+          setViewingFile(null);
+        }}
+        file={viewingFile}
+        onDownload={handleDownloadFile}
       />
     </div>
   );

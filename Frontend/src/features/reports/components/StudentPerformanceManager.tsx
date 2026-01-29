@@ -33,52 +33,68 @@ export default function StudentPerformanceManager() {
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
 
-  // Use React Query hooks
   const { data: classes = [] } = useClasses(token, activeProfile?.id);
   const { data: allStudents = [] } = useStudents(token, activeProfile?.id);
   const { data: allActivities = [] } = useActivities(token, activeProfile?.id);
-  const { data: allEnrollments = [] } = useEnrollments(token, activeProfile?.id);
+  const { data: allEnrollments = [] } = useEnrollments(
+    token,
+    activeProfile?.id,
+  );
   const { data: allGrades = [] } = useGrades(token);
 
-  // Derived state based on selections
   const { students, activities, grades, classGrades } = useMemo(() => {
     if (!selectedClassId) {
       return { students: [], activities: [], grades: [], classGrades: [] };
     }
 
-    // Filter students by class
-    const classEnrollments = allEnrollments.filter(e => e.class_id === selectedClassId);
-    const studentIds = new Set(classEnrollments.map(e => e.student_id));
-    const classStudents = allStudents.filter(s => studentIds.has(s.id));
+    const classEnrollments = allEnrollments.filter(
+      (e) => e.class_id === selectedClassId,
+    );
+    const studentIds = new Set(classEnrollments.map((e) => e.student_id));
+    const classStudents = allStudents.filter((s) => studentIds.has(s.id));
 
-    // Filter activities by class
-    const classActivities = allActivities.filter(a => a.class_id === selectedClassId);
+    const classActivities = allActivities.filter(
+      (a) => a.class_id === selectedClassId,
+    );
 
     const activityIds = new Set(classActivities.map((a) => a.id));
     const classStudentIds = new Set(classStudents.map((s) => s.id));
     const scopedGrades = allGrades.filter(
-      (g) => activityIds.has(g.activity_id) && classStudentIds.has(g.student_id),
+      (g) =>
+        activityIds.has(g.activity_id) && classStudentIds.has(g.student_id),
     );
 
-    // Filter grades for the selected student
     const studentGrades = selectedStudentId
-      ? allGrades.filter(g => g.student_id === selectedStudentId && activityIds.has(g.activity_id))
+      ? allGrades.filter(
+          (g) =>
+            g.student_id === selectedStudentId &&
+            activityIds.has(g.activity_id),
+        )
       : [];
 
     return {
       students: classStudents,
       activities: classActivities,
       grades: studentGrades,
-      classGrades: scopedGrades
+      classGrades: scopedGrades,
     };
-  }, [selectedClassId, selectedStudentId, allStudents, allActivities, allEnrollments, allGrades]);
+  }, [
+    selectedClassId,
+    selectedStudentId,
+    allStudents,
+    allActivities,
+    allEnrollments,
+    allGrades,
+  ]);
 
-  // Calculate Metrics
   const metrics = useMemo(() => {
     if (!selectedStudentId || grades.length === 0) return null;
 
-    const scores = grades.filter(g => g.score !== undefined && g.score !== null).map(g => g.score as number);
-    const average = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+    const scores = grades
+      .filter((g) => g.score !== undefined && g.score !== null)
+      .map((g) => g.score as number);
+    const average =
+      scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
 
     const classAverageByActivityId = new Map<string, number>();
     const grouped: Record<string, number[]> = {};
@@ -92,21 +108,21 @@ export default function StudentPerformanceManager() {
       classAverageByActivityId.set(activityId, avg);
     });
 
-    // Performance Trend (last 5 grades)
     const performanceData = grades
-      .filter(g => g.score !== undefined)
+      .filter((g) => g.score !== undefined)
       .slice(-5)
       .map((g, i) => ({
         month: `Ativ ${i + 1}`,
         nota: g.score,
-        media: classAverageByActivityId.get(g.activity_id) ?? average
+        media: classAverageByActivityId.get(g.activity_id) ?? average,
       }));
 
-    // Subject Performance
     const subjectScores: Record<string, number[]> = {};
-    grades.forEach(g => {
-      const activity = activities.find(a => a.id === g.activity_id);
-      const cls = activity ? classes.find((c) => c.id === activity.class_id) : undefined;
+    grades.forEach((g) => {
+      const activity = activities.find((a) => a.id === g.activity_id);
+      const cls = activity
+        ? classes.find((c) => c.id === activity.class_id)
+        : undefined;
       const subject = activity?.subject || cls?.subject;
       if (subject && g.score !== undefined) {
         const bucket = (subjectScores[subject] ??= []);
@@ -114,7 +130,7 @@ export default function StudentPerformanceManager() {
       }
     });
 
-    const subjectPerformance = Object.keys(subjectScores).map(subject => ({
+    const subjectPerformance = Object.keys(subjectScores).map((subject) => ({
       subject,
       score:
         (subjectScores[subject]?.reduce((a, b) => a + b, 0) ?? 0) /
@@ -123,19 +139,26 @@ export default function StudentPerformanceManager() {
 
     return {
       average,
-      attendance: Math.round((grades.filter(g => g.status === 'submitted' || g.status === 'graded').length / (activities.length || 1)) * 100),
-      tasksCompleted: grades.filter(g => g.status === 'submitted' || g.status === 'graded').length,
+      attendance: Math.round(
+        (grades.filter((g) => g.status === "submitted" || g.status === "graded")
+          .length /
+          (activities.length || 1)) *
+          100,
+      ),
+      tasksCompleted: grades.filter(
+        (g) => g.status === "submitted" || g.status === "graded",
+      ).length,
       totalTasks: activities.length,
       performanceData,
-      subjectPerformance
+      subjectPerformance,
     };
   }, [selectedStudentId, grades, classGrades, activities, classes]);
 
   return (
     <div className="space-y-6">
-      <div className="flex gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-6">
         <select
-          className="px-4 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary)"
+          className="w-full sm:w-auto px-4 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary) shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/10"
           value={selectedClassId}
           onChange={(e) => {
             setSelectedClassId(e.target.value);
@@ -144,99 +167,119 @@ export default function StudentPerformanceManager() {
         >
           <option value="">Selecione uma turma</option>
           {classes.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
           ))}
         </select>
 
         <select
-          className="px-4 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary)"
+          className="w-full sm:w-auto px-4 py-2 border border-(--border-color) rounded-lg bg-(--card-bg) text-(--text-primary) shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/10 disabled:opacity-50"
           value={selectedStudentId}
           onChange={(e) => setSelectedStudentId(e.target.value)}
           disabled={!selectedClassId}
         >
           <option value="">Selecione um aluno</option>
           {students.map((s) => (
-            <option key={s.id} value={s.id}>{s.full_name}</option>
+            <option key={s.id} value={s.id}>
+              {s.full_name}
+            </option>
           ))}
         </select>
       </div>
 
       {!selectedStudentId ? (
-        <div className="text-center py-20 text-(--text-tertiary)">
-          <User className="w-16 h-16 mx-auto mb-4 opacity-20" />
-          <p>Selecione uma turma e um aluno para ver o desempenho</p>
+        <div className="bg-(--card-bg) border border-(--border-color) rounded-2xl p-12 sm:p-20 text-center shadow-sm">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-(--bg-secondary) rounded-full flex items-center justify-center mx-auto mb-6">
+            <User className="w-8 h-8 sm:w-10 sm:h-10 text-(--text-tertiary) opacity-50" />
+          </div>
+          <h3 className="text-lg font-bold text-(--text-primary) mb-2">
+            Resumo de Desempenho
+          </h3>
+          <p className="text-sm text-(--text-tertiary) max-w-sm mx-auto">
+            Selecione uma turma e um aluno acima para visualizar a análise
+            detalhada de desempenho e tendências.
+          </p>
         </div>
       ) : metrics ? (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-(--card-bg) p-5 rounded-2xl border border-(--border-color) shadow-sm">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
                   <TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                 </div>
-                <span className="text-sm text-(--text-tertiary)">
+                <span className="text-xs font-bold uppercase tracking-wider text-(--text-tertiary)">
                   Média Geral
                 </span>
               </div>
-              <div className="flex items-end gap-2">
-                <span className="text-2xl font-bold text-(--text-primary)">
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-(--text-primary)">
                   {metrics.average.toFixed(1)}
                 </span>
-                <span className={`text-xs px-1.5 py-0.5 rounded ${metrics.average >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                  {metrics.average >= 7 ? 'Bom' : 'Atenção'}
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${metrics.average >= 7 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+                >
+                  {metrics.average >= 7 ? "Bom" : "Atenção"}
                 </span>
               </div>
             </div>
 
-            <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-2 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+            <div className="bg-(--card-bg) p-5 rounded-2xl border border-(--border-color) shadow-sm">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="p-2 bg-purple-50 dark:bg-purple-900/20 rounded-xl">
                   <CheckCircle2 className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                 </div>
-                <span className="text-sm text-(--text-tertiary)">
+                <span className="text-xs font-bold uppercase tracking-wider text-(--text-tertiary)">
                   Tarefas Entregues
                 </span>
               </div>
-              <div className="flex items-end gap-2">
-                <span className="text-2xl font-bold text-(--text-primary)">
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-(--text-primary)">
                   {metrics.tasksCompleted}/{metrics.totalTasks}
                 </span>
-                <span className="text-xs text-(--text-tertiary) mb-1">
-                  {Math.round((metrics.tasksCompleted / (metrics.totalTasks || 1)) * 100)}%
+                <span className="text-xs font-bold text-(--text-tertiary)">
+                  {Math.round(
+                    (metrics.tasksCompleted / (metrics.totalTasks || 1)) * 100,
+                  )}
+                  %
                 </span>
               </div>
             </div>
 
-            <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
+            <div className="bg-(--card-bg) p-5 rounded-2xl border border-(--border-color) shadow-sm">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-xl">
                   <Clock className="w-5 h-5 text-green-600 dark:text-green-400" />
                 </div>
-                <span className="text-sm text-(--text-tertiary)">
-                  Presença (Est.)
+                <span className="text-xs font-bold uppercase tracking-wider text-(--text-tertiary)">
+                  Presença Est.
                 </span>
               </div>
-              <div className="flex items-end gap-2">
-                <span className="text-2xl font-bold text-(--text-primary)">
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-(--text-primary)">
                   {metrics.attendance}%
+                </span>
+                <span className="text-xs font-bold text-green-600">
+                  Frequência
                 </span>
               </div>
             </div>
 
-            <div className="bg-(--card-bg) p-4 rounded-xl border border-(--border-color)">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-2 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+            <div className="bg-(--card-bg) p-5 rounded-2xl border border-(--border-color) shadow-sm">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="p-2 bg-orange-50 dark:bg-orange-900/20 rounded-xl">
                   <AlertTriangle className="w-5 h-5 text-orange-600 dark:text-orange-400" />
                 </div>
-                <span className="text-sm text-(--text-tertiary)">
+                <span className="text-xs font-bold uppercase tracking-wider text-(--text-tertiary)">
                   Ocorrências
                 </span>
               </div>
-              <div className="flex items-end gap-2">
-                <span className="text-2xl font-bold text-(--text-primary)">
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-(--text-primary)">
                   0
                 </span>
-                <span className="text-xs text-(--text-tertiary) mb-1">
+                <span className="text-xs font-bold text-(--text-tertiary)">
                   Sem registros
                 </span>
               </div>
@@ -244,69 +287,116 @@ export default function StudentPerformanceManager() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-(--card-bg) p-6 rounded-xl border border-(--border-color)">
-              <h3 className="text-lg font-bold text-(--text-primary) mb-6">
-                Evolução das Notas
+            <div className="bg-(--card-bg) p-5 sm:p-6 rounded-2xl border border-(--border-color) shadow-sm">
+              <h3 className="text-sm font-bold uppercase tracking-widest text-(--text-tertiary) mb-6">
+                📈 Evolução das Notas
               </h3>
-              <div className="h-[300px]">
+              <div className="h-[250px] sm:h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={metrics.performanceData}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
-                    <XAxis dataKey="month" stroke="var(--text-tertiary)" />
-                    <YAxis domain={[0, 10]} stroke="var(--text-tertiary)" />
+                  <LineChart
+                    data={metrics.performanceData}
+                    margin={{ top: 5, right: 5, left: -20, bottom: 5 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      opacity={0.1}
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      stroke="var(--text-tertiary)"
+                      fontSize={11}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      domain={[0, 10]}
+                      stroke="var(--text-tertiary)"
+                      fontSize={11}
+                      tickLine={false}
+                      axisLine={false}
+                    />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: "var(--card-bg)",
                         borderColor: "var(--border-color)",
+                        borderRadius: "12px",
+                        fontSize: "12px",
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
                       }}
                     />
-                    <Legend />
+                    <Legend
+                      iconType="circle"
+                      wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }}
+                    />
                     <Line
                       type="monotone"
                       dataKey="nota"
                       stroke="var(--primary-color)"
-                      strokeWidth={2}
+                      strokeWidth={3}
+                      dot={{
+                        r: 4,
+                        fill: "var(--primary-color)",
+                        strokeWidth: 2,
+                        stroke: "#fff",
+                      }}
+                      activeDot={{ r: 6 }}
                       name="Aluno"
                     />
                     <Line
                       type="monotone"
                       dataKey="media"
                       stroke="#94a3b8"
+                      strokeWidth={2}
                       strokeDasharray="5 5"
-                      name="Média da Turma"
+                      dot={false}
+                      name="Média Turma"
                     />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="bg-(--card-bg) p-6 rounded-xl border border-(--border-color)">
-              <h3 className="text-lg font-bold text-(--text-primary) mb-6">
-                Desempenho por Matéria
+            <div className="bg-(--card-bg) p-5 sm:p-6 rounded-2xl border border-(--border-color) shadow-sm">
+              <h3 className="text-sm font-bold uppercase tracking-widest text-(--text-tertiary) mb-6">
+                📊 Desempenho por Matéria
               </h3>
-              <div className="h-[300px]">
+              <div className="h-[250px] sm:h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={metrics.subjectPerformance} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                  <BarChart
+                    data={metrics.subjectPerformance}
+                    layout="vertical"
+                    margin={{ top: 5, right: 20, left: 40, bottom: 5 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      opacity={0.1}
+                      horizontal={false}
+                    />
                     <XAxis type="number" domain={[0, 10]} hide />
                     <YAxis
                       dataKey="subject"
                       type="category"
-                      width={100}
+                      width={80}
+                      fontSize={11}
                       tick={{ fill: "var(--text-secondary)" }}
+                      tickLine={false}
+                      axisLine={false}
                     />
                     <Tooltip
-                      cursor={{ fill: "var(--bg-secondary)" }}
+                      cursor={{ fill: "rgba(0,0,0,0.02)" }}
                       contentStyle={{
                         backgroundColor: "var(--card-bg)",
                         borderColor: "var(--border-color)",
+                        borderRadius: "12px",
+                        fontSize: "12px",
                       }}
                     />
                     <Bar
                       dataKey="score"
                       fill="var(--primary-color)"
                       radius={[0, 4, 4, 0]}
-                      barSize={20}
+                      barSize={16}
                       name="Média"
                     />
                   </BarChart>
@@ -316,7 +406,11 @@ export default function StudentPerformanceManager() {
           </div>
         </>
       ) : (
-        <div className="text-center py-10">Nenhum dado encontrado para este aluno.</div>
+        <div className="bg-(--card-bg) border border-(--border-color) rounded-2xl p-10 text-center shadow-sm">
+          <p className="text-(--text-tertiary)">
+            Nenhum dado encontrado para este aluno.
+          </p>
+        </div>
       )}
     </div>
   );

@@ -181,7 +181,7 @@ ${Object.values(generatedLesson.lessonPlan || {})
       subtitle="Crie planos de aula personalizados em segundos"
       icon={<Sparkles className="w-7 h-7 text-(--primary-color)" />}
     >
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="mb-6">
           {step === "form" && (
             <FormStep
