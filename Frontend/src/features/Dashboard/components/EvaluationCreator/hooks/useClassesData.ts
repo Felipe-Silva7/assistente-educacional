@@ -12,22 +12,19 @@ export const useClassesData = (
   useEffect(() => {
     const fetch = async () => {
       if (!token || !schoolProfileId) {
-        console.log("[Classes] ⚠️ Sem token ou schoolProfileId");
         setLoading(false);
         return;
       }
 
       try {
-        console.log("[Classes] 📥 Buscando turmas para:", schoolProfileId);
         const classesData = await getClasses(token, schoolProfileId);
-        // Filtrar turmas que contêm "Fundamental" apenas no nome
+
+        // Business rule: exclude "Fundamental" level classes from this listing
         const filteredClasses = classesData.filter(
           (cls) => !cls.name?.toLowerCase().includes("fundamental"),
         );
-        console.log("[Classes] ✓ Turmas carregadas:", filteredClasses);
         setClasses(filteredClasses);
       } catch (err) {
-        console.error("[Classes] ✗ Erro ao buscar turmas:", err);
         setClasses([]);
       } finally {
         setLoading(false);

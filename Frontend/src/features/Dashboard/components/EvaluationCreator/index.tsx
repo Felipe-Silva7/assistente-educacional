@@ -12,7 +12,6 @@ import { validateFormData } from "./utils";
 
 import { generateProvaWithAI } from "./api";
 
-import { injectPrintStyles } from "./pdf/PDFStyles";
 import { downloadProvaAsPDF } from "./pdf/PDFRenderer";
 
 import { ModalLayout } from "./layout/ModalLayout";
@@ -20,6 +19,8 @@ import { ModalHeader } from "./layout/ModalHeader";
 
 import { FormStep } from "./steps/FormStep";
 import { PreviewStep } from "./steps/PreviewStep";
+
+import { createMaterial } from "@/lib/api";
 
 interface EvaluationCreatorProps {
   onClose: () => void;
@@ -46,10 +47,6 @@ export default function EvaluationCreator({ onClose }: EvaluationCreatorProps) {
     window.matchMedia("(prefers-color-scheme: dark)").matches;
   const isDark =
     document.documentElement.classList.contains("dark") || isDarkMode;
-
-  useEffect(() => {
-    return injectPrintStyles();
-  }, []);
 
   useEffect(() => {
     const professorName = user?.name || userData?.full_name || "";
@@ -86,6 +83,34 @@ export default function EvaluationCreator({ onClose }: EvaluationCreatorProps) {
       const content = await generateProvaWithAI(formData);
       setGeneratedContent(content);
       setStep("preview");
+
+      // Persist the generated evaluation automatically so it appears in FilesManager
+      // This is not a user action, but a required side-effect of the AI generation flow
+      if (token && activeProfile) {
+        const payload = {
+          title: formData.title,
+          content: JSON.stringify({
+            kind: "ai_evaluation",
+            data: content,
+            formData: formData,
+            subject: formData.subject,
+          }),
+          type: "document",
+          school_profile_id: activeProfile.id,
+        };
+        createMaterial(payload, token)
+          .then(() => {
+            console.log(
+              "EvaluationCreator: Material criado com sucesso, disparando evento...",
+            );
+            window.dispatchEvent(
+              new CustomEvent("materialCreated", {
+                detail: { type: "evaluation" },
+              }),
+            );
+          })
+          .catch(console.error);
+      }
     } catch (err: any) {
       setError(err.message || "Erro ao conectar com o servidor");
       console.error("Erro na geração:", err);

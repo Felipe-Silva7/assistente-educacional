@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   Lock,
@@ -17,6 +18,7 @@ interface SettingsPageProps {
 }
 
 export default function SettingsPage({ onBackClick }: SettingsPageProps) {
+  const navigate = useNavigate();
   const { user, token, logout } = useAuth();
 
   const { theme, setTheme } = useTheme();
@@ -24,10 +26,22 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
 
-  const handleChangePassword = () => {
-    // Navegar para página de trocar senha
-    alert("Funcionalidade de trocar senha em desenvolvimento");
+  const handleChangePassword = async () => {
+    if (!user?.email) return;
+    
+    try {
+      setIsSendingEmail(true);
+      const { recoverPassword } = await import("../../lib/api/auth");
+      await recoverPassword(user.email);
+      alert("Um link de redefinição de senha foi enviado para o seu email.");
+    } catch (error) {
+      console.error("Erro ao enviar email de recuperação:", error);
+      alert("Erro ao enviar email de recuperação. Tente novamente.");
+    } finally {
+      setIsSendingEmail(false);
+    }
   };
 
   const handleDeleteAccount = async () => {
@@ -51,7 +65,6 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
 
   return (
     <div className="min-h-screen bg-(--bg-secondary)">
-      {/* Header */}
       <header className="bg-(--header-bg) shadow-sm border-b border-(--border-color) sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center h-16 gap-4">
@@ -71,10 +84,8 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="space-y-6">
-          {/* Aparência */}
           <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) p-6">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-(--bg-accent)">
@@ -175,7 +186,6 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
             </div>
           </div>
 
-          {/* Segurança */}
           <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) p-6">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-(--bg-accent)">
@@ -194,14 +204,19 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
             <div className="space-y-4">
               <button
                 onClick={handleChangePassword}
-                className="w-full flex items-center justify-between p-4 border border-(--border-color) rounded-lg hover:bg-(--bg-accent) transition text-left"
+                disabled={isSendingEmail}
+                className="w-full flex items-center justify-between p-4 border border-(--border-color) rounded-lg hover:bg-(--bg-accent) transition text-left disabled:opacity-60"
               >
                 <div>
                   <p className="font-medium text-(--text-primary)">
-                    Alterar Senha
+                    {isSendingEmail ? "Enviando email..." : "Alterar Senha"}
                   </p>
                   <p className="text-sm text-(--text-tertiary)">
-                    Última alteração há 3 meses
+                    {isSendingEmail 
+                      ? "Verifique sua caixa de entrada em instantes" 
+                      : user?.updatedAt   
+                        ? `Última alteração em ${new Date(user.updatedAt).toLocaleDateString('pt-BR')}`
+                        : "Última alteração não disponível"}
                   </p>
                 </div>
                 <ArrowLeft className="w-5 h-5 rotate-180 text-(--text-tertiary)" />
@@ -218,7 +233,6 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
             </div>
           </div>
 
-          {/* Zona de Perigo */}
           <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--danger-color) p-6">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-(--bg-accent)">
@@ -245,7 +259,6 @@ export default function SettingsPage({ onBackClick }: SettingsPageProps) {
         </div>
       </main>
 
-      {/* Delete Account Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-(--card-bg) border border-(--border-color) rounded-2xl shadow-2xl max-w-md w-full p-6">

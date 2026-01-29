@@ -32,7 +32,7 @@ export function FormStep({
   };
 
   return (
-    <div className="p-6">
+    <div className="space-y-6">
       <div className="grid md:grid-cols-2 gap-6 mb-6">
         <LessonInfoSection
           formData={formData}

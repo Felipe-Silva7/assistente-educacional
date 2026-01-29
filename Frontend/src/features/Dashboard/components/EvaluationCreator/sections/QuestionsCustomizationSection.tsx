@@ -41,7 +41,6 @@ export const QuestionsCustomizationSection: React.FC<
       </div>
 
       <div className="space-y-4">
-        {/* Número de Questões */}
         <div>
           <div className="flex justify-between items-center mb-2">
             <label
@@ -76,7 +75,6 @@ export const QuestionsCustomizationSection: React.FC<
           </div>
         </div>
 
-        {/* Dificuldade */}
         <div>
           <label
             className="text-sm font-medium block mb-3"
@@ -115,7 +113,6 @@ export const QuestionsCustomizationSection: React.FC<
           </div>
         </div>
 
-        {/* Prompt Customizado */}
         <div>
           <label
             className="text-sm font-medium block mb-2"

@@ -10,6 +10,7 @@ import {
   X,
   BookOpen,
   ClipboardCheck,
+  Check,
 } from "lucide-react";
 import ActivityCheckIn from "./ActivityCheckIn";
 import { useAuth } from "../../../app/AuthContext";
@@ -18,8 +19,14 @@ import {
   type ActivityData as ApiActivityData,
   type ClassData,
 } from "../../../lib/api";
-import { useActivities, useCreateActivity, useUpdateActivity, useDeleteActivity } from "../../../hooks/useActivities";
+import {
+  useActivities,
+  useCreateActivity,
+  useUpdateActivity,
+  useDeleteActivity,
+} from "../../../hooks/useActivities";
 import { useClasses } from "../../../hooks/useClasses";
+import { useDisciplines } from "../../../hooks/useDisciplines";
 
 // Map frontend ActivityData to match backend + local needs if any
 interface ActivityData extends ApiActivityData {
@@ -40,9 +47,13 @@ export default function ActivitiesManager({
   const { activeProfile } = useSchoolProfile();
 
   // React Query Hooks
-  const { data: activitiesData = [], isLoading: activitiesLoading } = useActivities(token, activeProfile?.id);
+  const { data: activitiesData = [], isLoading: activitiesLoading } =
+    useActivities(token, activeProfile?.id);
   // Fetch classes if not provided via props (using same cache key as ClassesManager)
-  const { data: fetchedClasses = [], isLoading: classesLoading } = useClasses(token, activeProfile?.id);
+  const { data: fetchedClasses = [], isLoading: classesLoading } = useClasses(
+    token,
+    activeProfile?.id,
+  );
 
   // Use props classes if available, otherwise use fetched classes
   const classes = propsClasses || fetchedClasses;
@@ -78,6 +89,21 @@ export default function ActivitiesManager({
   );
   const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
 
+  const { data: disciplines = [], createDiscipline } = useDisciplines(
+    token,
+    activeProfile?.id,
+  );
+
+  // Combine disciplines with subjects from classes and activities to avoid duplicates
+  const allAvailableSubjects = useMemo(() => {
+    const fromDisciplines = disciplines.map((d) => d.name);
+    const fromClasses = classes.map((c) => c.subject).filter(Boolean);
+    const fromActivities = activitiesData.map((a) => a.subject).filter(Boolean);
+    const combined = [...fromDisciplines, ...fromClasses, ...fromActivities];
+    // Unique values, case-insensitive normalization for comparison
+    return Array.from(new Set(combined.map((s) => s!.trim())));
+  }, [disciplines, classes, activitiesData]);
+
   useEffect(() => {
     if (initialFilter) {
       setSearchTerm(initialFilter);
@@ -91,12 +117,14 @@ export default function ActivitiesManager({
     subject: string;
     class_id: string;
     dueDate: string;
+    status: "scheduled" | "realized";
   }>({
     title: "",
     type: "homework",
     subject: "",
     class_id: "",
     dueDate: "",
+    status: "scheduled",
   });
 
   const filteredActivities = activities.filter(
@@ -115,6 +143,8 @@ export default function ActivitiesManager({
         subject: activity.subject || "",
         class_id: activity.class_id,
         dueDate: activity.due_date?.split("T")[0] ?? "",
+        status:
+          (activity as any).status === "completed" ? "realized" : "scheduled",
       });
     } else {
       setEditingActivity(null);
@@ -124,15 +154,34 @@ export default function ActivitiesManager({
         subject: "",
         class_id: "",
         dueDate: "",
+        status: "scheduled",
       });
     }
     setIsModalOpen(true);
   };
 
   const handleSave = async () => {
-    if (!token) return;
+    if (!token || !activeProfile) return;
 
     try {
+      // Auto-create subject if it doesn't exist in our disciplines list
+      if (formData.subject) {
+        const subjectExists = disciplines.some(
+          (d) => d.name.toLowerCase() === formData.subject.trim().toLowerCase(),
+        );
+        if (!subjectExists) {
+          try {
+            await createDiscipline({
+              name: formData.subject.trim(),
+              school_profile_id: activeProfile.id,
+            });
+          } catch (err) {
+            console.error("Erro ao criar matéria automaticamente:", err);
+            // Continue anyway, the activity will still have the subject string
+          }
+        }
+      }
+
       const payload = {
         title: formData.title,
         type: formData.type,
@@ -141,8 +190,10 @@ export default function ActivitiesManager({
         class_id: formData.class_id,
         due_date: formData.dueDate
           ? new Date(formData.dueDate).toISOString()
-          : undefined,
-        status: "active",
+          : formData.status === "realized"
+            ? new Date().toISOString()
+            : undefined,
+        status: formData.status === "realized" ? "completed" : "active",
         school_profile_id: activeProfile?.id,
       };
 
@@ -152,7 +203,21 @@ export default function ActivitiesManager({
           data: payload,
         });
       } else {
-        await createActivityMutation.mutateAsync(payload as any);
+        const created = await createActivityMutation.mutateAsync(
+          payload as any,
+        );
+        // If completed, we can open the check-in or something similar
+        if (formData.status === "realized") {
+          // After creating, if it is completed, open the check-in automatically
+          setViewingActivity({
+            ...created,
+            class:
+              classes.find((c) => c.id === created.class_id)?.name ||
+              "Turma Desconhecida",
+            school: activeProfile?.name || "Sem escola",
+          } as any);
+          setIsCheckInModalOpen(true);
+        }
       }
       setIsModalOpen(false);
     } catch (err) {
@@ -389,8 +454,8 @@ export default function ActivitiesManager({
                     <Calendar className="w-4 h-4" />
                     {viewingActivity.due_date
                       ? new Date(viewingActivity.due_date).toLocaleDateString(
-                        "pt-BR",
-                      )
+                          "pt-BR",
+                        )
                       : "Sem data"}
                   </span>
                 </div>
@@ -499,6 +564,7 @@ export default function ActivitiesManager({
                   </label>
                   <input
                     type="text"
+                    list="subjects-list"
                     value={formData.subject}
                     onChange={(e) =>
                       setFormData({ ...formData, subject: e.target.value })
@@ -506,6 +572,11 @@ export default function ActivitiesManager({
                     className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
                     placeholder="Ex: Matemática"
                   />
+                  <datalist id="subjects-list">
+                    {allAvailableSubjects.map((s) => (
+                      <option key={`subject-${s}`} value={s} />
+                    ))}
+                  </datalist>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-(--text-secondary) mb-1">
@@ -529,41 +600,106 @@ export default function ActivitiesManager({
                 </div>
               </div>
 
-
-
               <div>
-                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
-                  Turma (Vínculo)
+                <label className="block text-sm font-medium text-(--text-secondary) mb-2">
+                  Estado da Atividade
                 </label>
-                <select
-                  value={formData.class_id}
-                  onChange={(e) =>
-                    setFormData({ ...formData, class_id: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
-                >
-                  <option value="">Selecione uma turma...</option>
-                  {classes.map((cls) => (
-                    <option key={cls.id} value={cls.id}>
-                      {cls.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer group">
+                    <input
+                      type="radio"
+                      name="status"
+                      value="scheduled"
+                      checked={formData.status === "scheduled"}
+                      onChange={() =>
+                        setFormData({ ...formData, status: "scheduled" })
+                      }
+                      className="w-4 h-4 text-orange-600 focus:ring-orange-500"
+                    />
+                    <span
+                      className={`text-sm ${formData.status === "scheduled" ? "text-orange-600 font-bold" : "text-(--text-secondary)"}`}
+                    >
+                      Agendada (Futuro)
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer group">
+                    <input
+                      type="radio"
+                      name="status"
+                      value="realized"
+                      checked={formData.status === "realized"}
+                      onChange={() =>
+                        setFormData({ ...formData, status: "realized" })
+                      }
+                      className="w-4 h-4 text-orange-600 focus:ring-orange-500"
+                    />
+                    <span
+                      className={`text-sm ${formData.status === "realized" ? "text-orange-600 font-bold" : "text-(--text-secondary)"}`}
+                    >
+                      Já Realizada (Registro)
+                    </span>
+                  </label>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-(--text-secondary) mb-1">
-                  Data de Entrega
-                </label>
-                <input
-                  type="date"
-                  value={formData.dueDate}
-                  onChange={(e) =>
-                    setFormData({ ...formData, dueDate: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-(--text-secondary) mb-1">
+                    Turma
+                  </label>
+                  <select
+                    value={formData.class_id}
+                    onChange={(e) =>
+                      setFormData({ ...formData, class_id: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
+                  >
+                    <option value="">Selecione uma turma</option>
+                    {classes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-(--text-secondary) mb-1">
+                    {formData.status === "realized"
+                      ? "Data da Atividade"
+                      : "Data de Entrega"}
+                  </label>
+                  <div className="relative">
+                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-(--text-tertiary)" />
+                    <input
+                      type="date"
+                      value={formData.dueDate}
+                      onChange={(e) =>
+                        setFormData({ ...formData, dueDate: e.target.value })
+                      }
+                      className="w-full pl-10 pr-3 py-2 border border-(--border-color) rounded-lg focus:ring-2 focus:ring-orange-500 outline-none bg-(--input-bg) text-(--text-primary)"
+                    />
+                  </div>
+                </div>
               </div>
+
+              {formData.status === "realized" && formData.class_id && (
+                <div className="mt-4 p-4 bg-orange-50 dark:bg-orange-900/10 border border-orange-200 dark:border-orange-900/30 rounded-lg">
+                  <div className="flex items-center gap-2 mb-3">
+                    <ClipboardCheck className="w-5 h-5 text-orange-600" />
+                    <h4 className="font-bold text-orange-800 dark:text-orange-400">
+                      Registro de Presença/Entrega
+                    </h4>
+                  </div>
+                  <p className="text-sm text-orange-700 dark:text-orange-300 mb-2">
+                    Após salvar, você poderá registrar a participação de cada
+                    aluno.
+                  </p>
+                  <div className="flex items-center gap-2 text-xs text-orange-600 dark:text-orange-500 italic">
+                    <Check className="w-4 h-4" />O fluxo de check-in abrirá
+                    automaticamente ao concluir.
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="px-6 py-4 bg-(--bg-secondary) flex justify-end gap-3 shrink-0">
@@ -586,7 +722,6 @@ export default function ActivitiesManager({
           </div>
         </div>
       )}
-      {/* Modal - Activity Check-In */}
       {isCheckInModalOpen && viewingActivity && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
           <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-2xl h-[80vh] overflow-hidden animate-in fade-in zoom-in duration-200">

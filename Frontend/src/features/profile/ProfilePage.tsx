@@ -14,7 +14,12 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
 import { useSchoolProfile } from "../../app/SchoolProfileContext";
-import { getActivities, getClasses, getEnrollments, getStudents } from "../../lib/api";
+import {
+  getActivities,
+  getClasses,
+  getEnrollments,
+  getStudents,
+} from "../../lib/api";
 
 interface ProfilePageProps {
   onBackClick?: () => void;
@@ -39,7 +44,7 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
     loading: false,
   });
 
-  // Sincroniza o formulário quando o perfil ativo ou usuário muda
+  // Synchronizes the form when the active profile or user changes
   useEffect(() => {
     if (!isEditing) {
       setFormData((prev) => ({
@@ -68,8 +73,12 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
         ]);
         if (cancelled) return;
         const classIds = new Set(classes.map((c) => c.id));
-        const scopedEnrollments = enrollments.filter((e) => classIds.has(e.class_id));
-        const enrolledStudentIds = new Set(scopedEnrollments.map((e) => e.student_id));
+        const scopedEnrollments = enrollments.filter((e) =>
+          classIds.has(e.class_id),
+        );
+        const enrolledStudentIds = new Set(
+          scopedEnrollments.map((e) => e.student_id),
+        );
         setMetrics({
           classes: classes.length,
           students: enrolledStudentIds.size,
@@ -88,17 +97,19 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
 
   const handleSave = async () => {
     try {
-      // 1. Atualiza dados pessoais do usuário
+      // 1. Update user personal data
       await updateProfile({
         name: formData.name.trim() || undefined,
         phone: formData.phone.trim() || undefined,
         avatarUrl: formData.avatarUrl.trim() || undefined,
-        // Mantém compatibilidade com fallback se não tiver activeProfile
-        school: !activeProfile ? formData.school.trim() || undefined : undefined,
+        // Maintains compatibility with fallback if no activeProfile
+        school: !activeProfile
+          ? formData.school.trim() || undefined
+          : undefined,
         city: !activeProfile ? formData.city.trim() || undefined : undefined,
       });
 
-      // 2. Atualiza dados da escola no perfil ativo
+      // 2. Update school data in the active profile
       if (activeProfile) {
         await editProfile(activeProfile.id, {
           institution: formData.school.trim() || undefined,
@@ -149,7 +160,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
 
   return (
     <div className="min-h-screen bg-(--bg-secondary)">
-      {/* Header */}
       <header className="bg-(--header-bg) shadow-sm border-b border-(--border-color) sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center h-16 gap-4">
@@ -169,10 +179,8 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid lg:grid-cols-3 gap-6">
-          {/* Left Column - Profile Card */}
           <div className="lg:col-span-1">
             <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) p-6 text-center">
               <div className="relative inline-block mb-4">
@@ -237,7 +245,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
             </div>
           </div>
 
-          {/* Right Column - Profile Info */}
           <div className="lg:col-span-2">
             <div className="bg-(--card-bg) rounded-xl shadow-sm border border-(--border-color) p-6">
               <div className="flex items-center justify-between mb-6">
@@ -273,7 +280,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
               </div>
 
               <div className="space-y-5">
-                {/* Nome */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
                     <User className="w-4 h-4" />
@@ -295,7 +301,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   )}
                 </div>
 
-                {/* Email */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
                     <Mail className="w-4 h-4" />
@@ -307,7 +312,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   </p>
                 </div>
 
-                {/* Escola */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
                     <Building className="w-4 h-4" />
@@ -329,7 +333,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   )}
                 </div>
 
-                {/* Telefone */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
                     <Phone className="w-4 h-4" />
@@ -352,7 +355,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   )}
                 </div>
 
-                {/* Avatar URL */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
                     <Camera className="w-4 h-4" />
@@ -375,7 +377,6 @@ export default function ProfilePage({ onBackClick }: ProfilePageProps) {
                   )}
                 </div>
 
-                {/* Cidade */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2 text-(--text-primary)">
                     <MapPin className="w-4 h-4" />

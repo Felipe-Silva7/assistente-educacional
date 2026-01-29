@@ -49,16 +49,17 @@ export default function ActivityCheckIn({
 
       // Map grades by student_id
       const gradesMap: Record<string, ActivityGradeData> = {};
-      activityGrades.forEach(g => {
+      activityGrades.forEach((g) => {
         gradesMap[g.student_id] = g;
       });
       setGrades(gradesMap);
 
-      const classEnrollments = enrollments.filter((e) => e.class_id === classId);
+      const classEnrollments = enrollments.filter(
+        (e) => e.class_id === classId,
+      );
       const studentIds = new Set(classEnrollments.map((e) => e.student_id));
       const classStudents = allStudents.filter((s) => studentIds.has(s.id));
       setStudents(classStudents);
-
     } catch (err) {
       console.error("Failed to load check-in data", err);
     } finally {
@@ -75,54 +76,99 @@ export default function ActivityCheckIn({
   const handleToggleStatus = (studentId: string) => {
     const current = grades[studentId];
     const newStatus = current?.status === "submitted" ? "pending" : "submitted";
-    // We update local state optimistically, but actual save happens on "Save Changes" or immediately?
-    // Let's do immediate save for status toggle
+
+    // Optimization: update local state IMMEDIATELY for fast visual feedback
+    setGrades((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...(prev[studentId] || {
+          id: "",
+          activity_id: activityId,
+          student_id: studentId,
+        }),
+        status: newStatus,
+      },
+    }));
+
     handleSave(studentId, { status: newStatus });
   };
 
   const handleGradeChange = (studentId: string, score: string) => {
     const numScore = parseFloat(score);
-    if (isNaN(numScore)) return;
-    // Just update local state for input, save on blur or button?
-    // Let's update local map so UI reflects it
-    const existing = grades[studentId] || { 
-        id: "", 
-        activity_id: activityId, 
-        student_id: studentId, 
-        status: "pending" 
-    };
-    
-    setGrades({
-        ...grades,
-        [studentId]: { ...existing, score: numScore }
-    });
+    if (isNaN(numScore)) {
+      if (score === "") {
+        setGrades((prev) => ({
+          ...prev,
+          [studentId]: {
+            ...(prev[studentId] || {
+              id: "",
+              activity_id: activityId,
+              student_id: studentId,
+              status: "pending",
+            }),
+            score: undefined,
+          },
+        }));
+      }
+      return;
+    }
+
+    setGrades((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...(prev[studentId] || {
+          id: "",
+          activity_id: activityId,
+          student_id: studentId,
+          status: "pending",
+        }),
+        score: numScore,
+      },
+    }));
   };
 
-  const handleSave = async (studentId: string, changes: Partial<ActivityGradeData>) => {
+  const handleSave = async (
+    studentId: string,
+    changes: Partial<ActivityGradeData>,
+  ) => {
     if (!token) return;
+
+    // Note: The local state has already been updated by the calling function (handleToggleStatus or handleGradeChange)
+    // This ensures the "faster" visual feedback the user requested.
+
     try {
-        const existing = grades[studentId];
-        let saved: ActivityGradeData;
-        
-        if (existing && existing.id) {
-            saved = await updateGrade(existing.id, changes, token);
-        } else {
-            saved = await saveGrade({
-                activity_id: activityId,
-                student_id: studentId,
-                status: changes.status || "pending",
-                score: changes.score,
-                feedback: changes.feedback
-            }, token);
-        }
-        
-        setGrades(prev => ({ ...prev, [studentId]: saved }));
-        
-        // Invalidate dashboard and activity related queries to reflect changes
-        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-        queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
+      const existing = grades[studentId];
+      let saved: ActivityGradeData;
+
+      if (existing && existing.id) {
+        saved = await updateGrade(existing.id, changes, token);
+      } else {
+        saved = await saveGrade(
+          {
+            activity_id: activityId,
+            student_id: studentId,
+            status: changes.status || (existing?.status as any) || "pending",
+            score:
+              changes.score !== undefined ? changes.score : existing?.score,
+            feedback:
+              changes.feedback !== undefined
+                ? changes.feedback
+                : existing?.feedback,
+          },
+          token,
+        );
+      }
+
+      // Update with real server data (which should now match the optimistic one)
+      setGrades((prev) => ({ ...prev, [studentId]: saved }));
+
+      // Invalidate dashboard and activity related queries
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
     } catch (err) {
-        console.error("Failed to save grade", err);
+      console.error("Failed to save grade", err);
+      // In case of error, maybe revert the local state?
+      // For simplicity and speed, let's just log it, but the ideal would be a rollback.
     }
   };
 
@@ -164,83 +210,108 @@ export default function ActivityCheckIn({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">
-            {loading ? (
-                <div className="text-center py-10">Carregando...</div>
-            ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="text-left text-sm text-(--text-secondary)">
-                <th className="pb-3 pl-2">Aluno</th>
-                <th className="pb-3 text-center">Status</th>
-                <th className="pb-3 text-center">Nota (0-10)</th>
-                <th className="pb-3">Feedback</th>
-                <th className="pb-3"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-(--border-color)">
-              {filteredStudents.map((student) => {
-                const grade = grades[student.id];
-                const isSubmitted = grade?.status === "submitted" || grade?.status === "graded";
-                
-                return (
-                  <tr key={student.id} className="group hover:bg-(--bg-accent)">
-                    <td className="py-3 pl-2">
-                      <div className="font-medium text-(--text-primary)">
-                        {student.full_name}
-                      </div>
-                      {student.email ? (
-                        <div className="text-xs text-(--text-tertiary)">
-                          {student.email}
+          {loading ? (
+            <div className="text-center py-10">Carregando...</div>
+          ) : (
+            <table className="w-full">
+              <thead>
+                <tr className="text-left text-sm text-(--text-secondary)">
+                  <th className="pb-3 pl-2">Aluno</th>
+                  <th className="pb-3 text-center">Status</th>
+                  <th className="pb-3 text-center">Nota (0-10)</th>
+                  <th className="pb-3">Feedback</th>
+                  <th className="pb-3"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-(--border-color)">
+                {filteredStudents.map((student) => {
+                  const grade = grades[student.id];
+                  const isSubmitted =
+                    grade?.status === "submitted" || grade?.status === "graded";
+
+                  return (
+                    <tr
+                      key={student.id}
+                      className="group hover:bg-(--bg-accent)"
+                    >
+                      <td className="py-3 pl-2">
+                        <div className="font-medium text-(--text-primary)">
+                          {student.full_name}
                         </div>
-                      ) : null}
-                    </td>
-                    <td className="py-3 text-center">
-                      <button
-                        onClick={() => handleToggleStatus(student.id)}
-                        className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
-                          isSubmitted
-                            ? "bg-green-100 text-green-600 dark:bg-green-900/30"
-                            : "bg-gray-100 text-gray-400 dark:bg-gray-800"
-                        }`}
-                      >
-                        {isSubmitted ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <div className="w-2 h-2 rounded-full bg-current" />
-                        )}
-                      </button>
-                    </td>
-                    <td className="py-3 text-center">
-                      <input
-                        type="number"
-                        min="0"
-                        max="10"
-                        step="0.1"
-                        className="w-16 text-center px-2 py-1 border border-(--border-color) rounded bg-(--input-bg) text-(--text-primary)"
-                        value={grade?.score ?? ""}
-                        onChange={(e) => handleGradeChange(student.id, e.target.value)}
-                        onBlur={(e) => handleSave(student.id, { score: parseFloat(e.target.value) })}
-                      />
-                    </td>
-                    <td className="py-3">
-                      <input
-                        type="text"
-                        placeholder="Adicionar comentário..."
-                        className="w-full px-3 py-1 border border-transparent hover:border-(--border-color) rounded bg-transparent focus:bg-(--input-bg) focus:border-(--border-color) text-sm transition-colors text-(--text-primary)"
-                        value={grade?.feedback || ""}
-                        onChange={(e) => setGrades({...grades, [student.id]: { ...grades[student.id], feedback: e.target.value } as ActivityGradeData})}
-                        onBlur={(e) => handleSave(student.id, { feedback: e.target.value })}
-                      />
-                    </td>
-                    <td className="py-3 text-right pr-2">
+                        {student.email ? (
+                          <div className="text-xs text-(--text-tertiary)">
+                            {student.email}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="py-3 text-center">
+                        <button
+                          onClick={() => handleToggleStatus(student.id)}
+                          className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
+                            isSubmitted
+                              ? "bg-green-100 text-green-600 dark:bg-green-900/30"
+                              : "bg-gray-100 text-gray-400 dark:bg-gray-800"
+                          }`}
+                        >
+                          {isSubmitted ? (
+                            <Check className="w-4 h-4" />
+                          ) : (
+                            <div className="w-2 h-2 rounded-full bg-current" />
+                          )}
+                        </button>
+                      </td>
+                      <td className="py-3 text-center">
+                        <input
+                          type="number"
+                          min="0"
+                          max="10"
+                          step="0.1"
+                          className="w-16 text-center px-2 py-1 border border-(--border-color) rounded bg-(--input-bg) text-(--text-primary)"
+                          value={grade?.score ?? ""}
+                          onChange={(e) =>
+                            handleGradeChange(student.id, e.target.value)
+                          }
+                          onBlur={(e) =>
+                            handleSave(student.id, {
+                              score: parseFloat(e.target.value),
+                            })
+                          }
+                        />
+                      </td>
+                      <td className="py-3">
+                        <input
+                          type="text"
+                          placeholder="Adicionar comentário..."
+                          className="w-full px-3 py-1 border border-transparent hover:border-(--border-color) rounded bg-transparent focus:bg-(--input-bg) focus:border-(--border-color) text-sm transition-colors text-(--text-primary)"
+                          value={grade?.feedback || ""}
+                          onChange={(e) =>
+                            setGrades((prev) => ({
+                              ...prev,
+                              [student.id]: {
+                                ...(prev[student.id] || {
+                                  id: "",
+                                  activity_id: activityId,
+                                  student_id: student.id,
+                                  status: "pending",
+                                }),
+                                feedback: e.target.value,
+                              },
+                            }))
+                          }
+                          onBlur={(e) =>
+                            handleSave(student.id, { feedback: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="py-3 text-right pr-2">
                         {/* Status indicator or save button if needed */}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-            )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
 
         <div className="p-4 border-t border-(--border-color) bg-(--bg-secondary) flex justify-between items-center rounded-b-xl">

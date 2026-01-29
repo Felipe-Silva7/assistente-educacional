@@ -12,6 +12,10 @@ import { LoadingStep } from "./steps/LoadingStep";
 import { ResultStep } from "./steps/ResultStep";
 import { SavedStep } from "./steps/SavedStep";
 
+import { createMaterial } from "../../../../lib/api";
+import { useAuth } from "../../../../app/AuthContext";
+import { useSchoolProfile } from "../../../../app/SchoolProfileContext";
+
 import type { CreateSlidesAIProps, GeneratedSlides } from "./types";
 
 export default function CreateSlidesAI({
@@ -22,6 +26,8 @@ export default function CreateSlidesAI({
   subjects = [],
   isOpen = true,
 }: CreateSlidesAIProps) {
+  const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const { step, setStep, formData, updateFormData, resetForm, setInitialData } =
     useSlidesForm();
 
@@ -56,6 +62,33 @@ export default function CreateSlidesAI({
       setGeneratedSlides(slides);
       setSelectedSlide(0);
       setStep("result");
+
+      // Automatic saving in FilesManager
+      if (token && activeProfile) {
+        const payload = {
+          title: slides.title,
+          content: JSON.stringify({
+            kind: "ai_slides",
+            data: slides,
+            topic: slides.topic,
+            subject: slides.subject,
+          }),
+          type: "presentation",
+          school_profile_id: activeProfile.id,
+        };
+        createMaterial(payload, token)
+          .then(() => {
+            console.log(
+              "CreateSlidesAI: Material criado com sucesso, disparando evento...",
+            );
+            window.dispatchEvent(
+              new CustomEvent("materialCreated", {
+                detail: { type: "slides" },
+              }),
+            );
+          })
+          .catch(console.error);
+      }
     } catch (error) {
       console.error("Erro ao gerar slides:", error);
       alert("Ocorreu um erro ao gerar os slides. Por favor, tente novamente.");

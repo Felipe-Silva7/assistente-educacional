@@ -51,7 +51,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
     },
   ];
 
-  // Auto-skip logic
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveStep((prev) => (prev + 1) % features.length);
@@ -61,7 +60,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
 
   return (
     <div className="min-h-screen bg-(--bg-primary)">
-      {/* Navigation */}
       <nav className="fixed top-0 w-full bg-(--header-bg) shadow-sm z-50 border-b border-(--border-color)">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
@@ -72,11 +70,10 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                 className="h-15 sm:h-20 w-auto object-contain"
               />
               <span className="text-base sm:text-xl font-semibold text-(--text-secondary)">
-                SIGA - Sistema Inteligente de Geração de Aulas
+                SIGA - Sistema Inteligente de Gestão Acadêmica
               </span>
             </div>
 
-            {/* Desktop Menu */}
             <div className="hidden md:flex items-center gap-6">
               <a
                 href="#recursos"
@@ -105,7 +102,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
               </button>
             </div>
 
-            {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden p-2"
@@ -120,7 +116,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
           </div>
         </div>
 
-        {/* Mobile Menu */}
         {mobileMenuOpen && (
           <div className="md:hidden bg-(--header-bg) border-t border-(--border-color)">
             <div className="px-4 py-4 space-y-3">
@@ -154,7 +149,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
         )}
       </nav>
 
-      {/* Hero Section */}
       <section className="pt-32 pb-20 px-4 bg-(--bg-secondary)">
         <div className="max-w-7xl mx-auto">
           <div className="text-center max-w-4xl mx-auto">
@@ -190,7 +184,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
         </div>
       </section>
 
-      {/* Features Section with Video Demonstrations */}
       <section id="recursos" className="py-20 px-4 bg-(--bg-primary)">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
@@ -206,10 +199,8 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
             </p>
           </div>
 
-          {/* Dynamic Feature Demo Section */}
           <div className="overflow-hidden">
             <div className="flex flex-col lg:flex-row min-h-125">
-              {/* Left Side: Content & Navigation */}
               <div className="w-full lg:w-2/5 p-8 lg:p-12 flex flex-col justify-between bg-(--bg-secondary)">
                 <div>
                   <div className="space-y-4">
@@ -277,7 +268,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                 </div>
               </div>
 
-              {/* Right Side: Video/Demo Area */}
               <div className="w-full lg:w-3/5 relative bg-(--bg-primary) flex items-center justify-center p-4 lg:p-8">
                 <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-gray-900 group">
                   {features[activeStep] && (
@@ -313,7 +303,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
             </div>
           </div>
 
-          {/* Time Saving Feature */}
           <div className="mt-8 bg-(--bg-accent) rounded-2xl p-8 border border-(--border-color)">
             <div className="flex flex-col md:flex-row items-center gap-6">
               <div
@@ -337,7 +326,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
         </div>
       </section>
 
-      {/* How It Works Section */}
       <section id="como-funciona" className="py-20 px-4 bg-(--bg-secondary)">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
@@ -404,7 +392,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
         </div>
       </section>
 
-      {/* Benefits Section */}
       <section id="beneficios" className="py-20 px-4 bg-(--bg-primary)">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
@@ -515,7 +502,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
         </div>
       </section>
 
-      {/* Footer */}
       <footer
         className="text-white py-12 px-4"
         style={{ backgroundColor: "#202124" }}

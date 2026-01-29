@@ -34,7 +34,7 @@ export const buildN8nPayload = (
     dificuldade: formData.difficulty || "medium",
     instrucoes_customizadas: formData.customPrompt || "",
     origem: "evaluation_creator",
-    // Valores do QuestionsDistributionSection
+    // Values from QuestionsDistributionSection
     objetivas: formData.objetivas || 0,
     dissertativas: formData.dissertativas || 0,
   };

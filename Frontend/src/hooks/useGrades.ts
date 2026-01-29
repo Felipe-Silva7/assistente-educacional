@@ -12,7 +12,7 @@ export function useGrades(token: string | null, schoolProfileId?: string, activi
                 : queryKeys.grades.list(schoolProfileId),
         queryFn: () => getGrades(token!, activityId, studentId),
         enabled: !!token,
-        staleTime: 1000 * 10, // 10 seconds
+        staleTime: 1000 * 10,
     });
 }
 

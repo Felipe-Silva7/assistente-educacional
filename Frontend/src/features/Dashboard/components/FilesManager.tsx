@@ -13,8 +13,10 @@ import {
   FileImage,
   Check,
   X,
+  Eye,
 } from "lucide-react";
 import UploadFileModal from "./files/UploadFileModal";
+import FileViewerModal from "./files/FileViewerModal";
 import { useAuth } from "../../../app/AuthContext";
 import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import {
@@ -26,6 +28,10 @@ import {
   type MaterialData,
   type ClassData,
 } from "../../../lib/api";
+import { pdf } from "@react-pdf/renderer";
+import LessonPDF from "./CreateLessonAI/LessonPDF";
+import { SlidesPDF } from "./CreateSlidesAI/SlidesPDF";
+import { downloadProvaAsPDF } from "./EvaluationCreator/pdf/PDFRenderer";
 
 export default function FilesManager() {
   const { token } = useAuth();
@@ -37,6 +43,8 @@ export default function FilesManager() {
   const [newFileName, setNewFileName] = useState("");
   const [loading, setLoading] = useState(false);
   const [classes, setClasses] = useState<ClassData[]>([]);
+  const [viewingFile, setViewingFile] = useState<any | null>(null);
+  const [showViewer, setShowViewer] = useState(false);
 
   const [files, setFiles] = useState<
     Array<{
@@ -52,31 +60,51 @@ export default function FilesManager() {
     }>
   >([]);
 
-// Intentionally depends only on token and activeProfile.id.
-// Other functions used here are stable or safe to omit from deps.
+  // Intentionally depends only on token and activeProfile.id.
+  // Other functions used here are stable or safe to omit from deps.
   useEffect(() => {
-    if (token) {
-      setLoading(true);
-      Promise.all([
-        getMaterials(token, activeProfile?.id),
-        getClasses(token, activeProfile?.id)
-      ]).then(([materials, classesData]) => {
-        setClasses(classesData);
-        const processedFiles = materials.map((m) => {
-          const row = materialToRow(m);
-          return {
-             ...row,
-             icon: getIconForType(row.type),
-             color: "#1967d2", // Default color
-             material: m
-          };
-        });
-        setFiles(processedFiles);
-      }).catch(console.error)
-      .finally(() => setLoading(false));
-    }
-  }, [token, activeProfile?.id]);
+    const fetchFiles = () => {
+      if (token) {
+        console.log(
+          "FilesManager: Buscando arquivos devido a mudança no token/perfil ou evento materialCreated",
+        );
+        setLoading(true);
+        Promise.all([
+          getMaterials(token, activeProfile?.id),
+          getClasses(token, activeProfile?.id),
+        ])
+          .then(([materials, classesData]) => {
+            setClasses(classesData);
+            const processedFiles = materials.map((m) => {
+              const row = materialToRow(m);
+              return {
+                ...row,
+                icon: getIconForType(row.type),
+                color: "#1967d2", // Default color
+                material: m,
+              };
+            });
+            setFiles(processedFiles);
+          })
+          .catch(console.error)
+          .finally(() => setLoading(false));
+      }
+    };
 
+    fetchFiles();
+
+    // Listener for custom event
+    const handleMaterialCreated = (e: any) => {
+      console.log("FilesManager: Evento materialCreated recebido!", e);
+      fetchFiles();
+    };
+
+    window.addEventListener("materialCreated", handleMaterialCreated);
+
+    return () => {
+      window.removeEventListener("materialCreated", handleMaterialCreated);
+    };
+  }, [token, activeProfile?.id]);
 
   const getIconForType = (type: string) => {
     switch (type) {
@@ -115,7 +143,8 @@ export default function FilesManager() {
   const materialToRow = (m: MaterialData) => {
     const type = m.type || "file";
     const created = m.created_at ? new Date(m.created_at) : null;
-    const meta = typeof m.content === "string" ? safeParseJson(m.content) : null;
+    const meta =
+      typeof m.content === "string" ? safeParseJson(m.content) : null;
     const sizeBytes =
       meta && typeof meta === "object" && typeof meta.size_bytes === "number"
         ? meta.size_bytes
@@ -147,9 +176,13 @@ export default function FilesManager() {
       const meta = {
         kind: "uploaded_file",
         original_name: fileData.name,
-        size_bytes: typeof fileData.size_bytes === "number" ? fileData.size_bytes : undefined,
+        size_bytes:
+          typeof fileData.size_bytes === "number"
+            ? fileData.size_bytes
+            : undefined,
         class_id: fileData.class_id ?? null,
         class_name: fileData.class ?? "Geral",
+        base64: fileData.base64, // Save base64 content
       };
       const payload = {
         title: fileData.name,
@@ -159,6 +192,7 @@ export default function FilesManager() {
       };
       const created = await createMaterial(payload, token);
       setFiles((prev) => [materialToRow(created), ...prev]);
+      window.dispatchEvent(new CustomEvent("materialCreated"));
     } catch (e) {
       console.error(e);
       alert("Erro ao salvar arquivo no banco.");
@@ -166,7 +200,6 @@ export default function FilesManager() {
       setLoading(false);
     }
   };
-
 
   const handleFileSelect = (fileId: string) => {
     if (selectedFiles.includes(fileId)) {
@@ -198,9 +231,58 @@ export default function FilesManager() {
     })();
   };
 
-  const handleDownloadFile = (fileName: string) => {
-    console.log("Baixando arquivo:", fileName);
-    alert(`Download iniciado: ${fileName}`);
+  const handleDownloadFile = async (file: any) => {
+    const m = file.material;
+    const meta =
+      typeof m.content === "string" ? safeParseJson(m.content) : null;
+
+    if (meta && meta.kind === "uploaded_file" && meta.base64) {
+      // Base64 file case
+      const link = document.createElement("a");
+      link.href = meta.base64;
+      link.download = meta.original_name || file.name;
+      link.click();
+    } else if (meta && meta.kind === "ai_lesson_plan") {
+      // Lesson Plan -> PDF
+      try {
+        const blob = await pdf(<LessonPDF lesson={meta.data} />).toBlob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${file.name}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error("Erro ao gerar PDF do plano de aula:", err);
+        alert("Erro ao gerar PDF.");
+      }
+    } else if (meta && meta.kind === "ai_slides") {
+      // Slides -> PDF
+      try {
+        const blob = await pdf(<SlidesPDF data={meta.data} />).toBlob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${file.name}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error("Erro ao gerar PDF dos slides:", err);
+        alert("Erro ao gerar PDF.");
+      }
+    } else if (meta && meta.kind === "ai_evaluation") {
+      // Evaluation -> Uses existing PDFRenderer
+      downloadProvaAsPDF(meta.formData, meta.data, null);
+    } else {
+      // Fallback for simple text content or generic JSON
+      const blob = new Blob([m.content], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${file.name}.txt`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
   };
 
   const handleEditFile = (file: any) => {
@@ -259,6 +341,11 @@ export default function FilesManager() {
         setLoading(false);
       }
     })();
+  };
+
+  const handleViewFile = (file: any) => {
+    setViewingFile(file);
+    setShowViewer(true);
   };
 
   const handleSelectAllFiles = () => {
@@ -324,7 +411,7 @@ export default function FilesManager() {
         <table className="w-full">
           <thead>
             <tr className="text-left text-sm bg-(--bg-secondary) text-(--text-tertiary)">
-              <th className="py-3 px-6 font-medium">
+              <th className="py-3 px-3 sm:px-6 font-medium">
                 <input
                   type="checkbox"
                   checked={
@@ -335,11 +422,19 @@ export default function FilesManager() {
                   className="w-4 h-4 rounded"
                 />
               </th>
-              <th className="py-3 px-6 font-medium">Nome</th>
-              <th className="py-3 px-6 font-medium">Turma</th>
-              <th className="py-3 px-6 font-medium">Tamanho</th>
-              <th className="py-3 px-6 font-medium">Data</th>
-              <th className="py-3 px-6 font-medium text-right">Ações</th>
+              <th className="py-3 px-3 sm:px-6 font-medium">Nome</th>
+              <th className="py-3 px-6 font-medium hidden lg:table-cell">
+                Turma
+              </th>
+              <th className="py-3 px-6 font-medium hidden md:table-cell">
+                Tamanho
+              </th>
+              <th className="py-3 px-6 font-medium hidden sm:table-cell">
+                Data
+              </th>
+              <th className="py-3 px-3 sm:px-6 font-medium text-right">
+                Ações
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -348,7 +443,7 @@ export default function FilesManager() {
                 key={file.id}
                 className="border-b border-(--border-color) hover:bg-(--bg-accent) transition"
               >
-                <td className="py-3 px-6">
+                <td className="py-3 px-3 sm:px-6">
                   <input
                     type="checkbox"
                     checked={selectedFiles.includes(file.id)}
@@ -356,7 +451,7 @@ export default function FilesManager() {
                     className="w-4 h-4 rounded"
                   />
                 </td>
-                <td className="py-3 px-6">
+                <td className="py-3 px-3 sm:px-6 min-w-0">
                   {editingFileId === file.id ? (
                     <div className="flex items-center gap-2">
                       <input
@@ -368,39 +463,39 @@ export default function FilesManager() {
                       />
                     </div>
                   ) : (
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                       <div
-                        className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                        className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0"
                         style={{ backgroundColor: `${file.color}20` }}
                       >
                         <file.icon
-                          className="w-5 h-5"
+                          className="w-4 h-4 sm:w-5 sm:h-5"
                           style={{ color: file.color }}
                         />
                       </div>
-                      <div>
-                        <p className="font-medium text-(--text-primary)">
+                      <div className="min-w-0 truncate">
+                        <p className="font-medium text-(--text-primary) truncate text-sm sm:text-base">
                           {file.name}
                         </p>
-                        <p className="text-xs text-(--text-tertiary)">
-                          Arquivo .{file.type}
+                        <p className="text-[10px] sm:text-xs text-(--text-tertiary) truncate">
+                          .{file.type} • {file.class}
                         </p>
                       </div>
                     </div>
                   )}
                 </td>
-                <td className="py-3 px-6">
+                <td className="py-3 px-6 hidden lg:table-cell">
                   <span className="px-3 py-1 rounded-full text-xs font-medium bg-(--bg-secondary) text-(--text-tertiary)">
                     {file.class}
                   </span>
                 </td>
-                <td className="py-3 px-6 text-(--text-tertiary)">
+                <td className="py-3 px-6 text-(--text-tertiary) hidden md:table-cell text-sm">
                   {file.size}
                 </td>
-                <td className="py-3 px-6 text-(--text-tertiary)">
+                <td className="py-3 px-6 text-(--text-tertiary) hidden sm:table-cell text-sm">
                   {file.date}
                 </td>
-                <td className="py-3 px-6">
+                <td className="py-3 px-3 sm:px-6">
                   <div className="flex items-center justify-end gap-2">
                     {editingFileId === file.id ? (
                       <>
@@ -422,7 +517,14 @@ export default function FilesManager() {
                     ) : (
                       <>
                         <button
-                          onClick={() => handleDownloadFile(file.name)}
+                          onClick={() => handleViewFile(file)}
+                          className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
+                          title="Visualizar"
+                        >
+                          <Eye className="w-4 h-4 text-(--text-tertiary)" />
+                        </button>
+                        <button
+                          onClick={() => handleDownloadFile(file)}
                           className="p-2 hover:bg-(--bg-secondary) rounded-lg transition"
                           title="Download"
                         >
@@ -500,6 +602,15 @@ export default function FilesManager() {
         onClose={() => setShowUploadModal(false)}
         onUpload={handleUploadFile}
         classes={classes}
+      />
+      <FileViewerModal
+        isOpen={showViewer}
+        onClose={() => {
+          setShowViewer(false);
+          setViewingFile(null);
+        }}
+        file={viewingFile}
+        onDownload={handleDownloadFile}
       />
     </div>
   );

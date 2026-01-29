@@ -47,7 +47,6 @@ vi.mock("../../app/SchoolProfileContext", () => ({
   }),
 }));
 
-// Mock React Query hooks to avoid needing QueryClientProvider
 vi.mock("../../hooks/useDashboard", () => ({
   useDashboardOverview: () => ({
     data: { stats: { students: 0, classes: 0, activities: 0, completion_rate: 0 }, recent_activities: [] },

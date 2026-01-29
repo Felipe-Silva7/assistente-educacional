@@ -12,6 +12,10 @@ import { FormStep, LoadingStep, ErrorStep, ResultStep } from "./steps/__init__";
 
 import type { CreateLessonAIProps } from "./types";
 
+import { createMaterial } from "../../../../lib/api";
+import { useAuth } from "../../../../app/AuthContext";
+import { useSchoolProfile } from "../../../../app/SchoolProfileContext";
+
 export function CreateLessonAI({
   isOpen,
   onClose,
@@ -19,6 +23,8 @@ export function CreateLessonAI({
   classes = ["1º Ano", "2º Ano", "3º Ano", "4º Ano", "5º Ano"],
   onLessonGenerated,
 }: CreateLessonAIProps) {
+  const { token } = useAuth();
+  const { activeProfile } = useSchoolProfile();
   const {
     step,
     formData,
@@ -52,6 +58,34 @@ export function CreateLessonAI({
       setGeneratedLesson(lesson);
       setStep("result");
       onLessonGenerated?.(lesson);
+
+      // Automatic saving in FilesManager
+      if (token && activeProfile) {
+        const payload = {
+          title: lesson.title,
+          content: JSON.stringify({
+            kind: "ai_lesson_plan",
+            data: lesson,
+            topic: lesson.topic,
+            subject: lesson.subject,
+            grade: lesson.grade,
+          }),
+          type: "document",
+          school_profile_id: activeProfile.id,
+        };
+        createMaterial(payload, token)
+          .then(() => {
+            console.log(
+              "CreateLessonAI: Material criado com sucesso, disparando evento...",
+            );
+            window.dispatchEvent(
+              new CustomEvent("materialCreated", {
+                detail: { type: "lesson_plan" },
+              }),
+            );
+          })
+          .catch(console.error);
+      }
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : MESSAGES.ERROR.GENERATION_FAILED;
@@ -95,8 +129,6 @@ Dificuldade: ${generatedLesson.difficulty}
 OBJETIVOS:
 ${generatedLesson.objectives.map((obj) => `- ${obj}`).join("\n")}
 
-PLANO DE AULA:
-// ✅ CORRETO - Substitua por:
 ${Object.values(generatedLesson.lessonPlan || {})
   .map(
     (section: any) => `
@@ -149,7 +181,7 @@ ${Object.values(generatedLesson.lessonPlan || {})
       subtitle="Crie planos de aula personalizados em segundos"
       icon={<Sparkles className="w-7 h-7 text-(--primary-color)" />}
     >
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="mb-6">
           {step === "form" && (
             <FormStep

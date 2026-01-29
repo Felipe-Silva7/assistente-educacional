@@ -22,8 +22,6 @@ export { useEvaluationForm } from "./hooks/useEvaluationForm";
 export { useUserData } from "./hooks/useUserData";
 export { useClassesData } from "./hooks/useClassesData";
 
-export { injectPrintStyles } from "./pdf/PDFStyles";
-export { generateProvaHTML } from "./pdf/PDFGenerator";
 export { downloadProvaAsPDF, printProva } from "./pdf/PDFRenderer";
 
 export { fetchUserData, generateProvaWithAI } from "./api";

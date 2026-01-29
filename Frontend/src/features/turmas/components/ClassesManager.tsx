@@ -262,7 +262,6 @@ export default function ClassesManager({
         className="p-6 border-b"
         style={{ borderColor: "var(--border-color)" }}
       >
-        {/* Actions Bar */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="relative w-full md:w-96">
             <Search
@@ -290,7 +289,6 @@ export default function ClassesManager({
       </div>
 
       <div className="p-6">
-        {/* Classes Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredClasses.map((cls) => (
             <div
@@ -408,7 +406,6 @@ export default function ClassesManager({
         )}
       </div>
 
-      {/* Modal - Create/Edit Class */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
           <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
@@ -600,7 +597,6 @@ export default function ClassesManager({
           </div>
         </div>
       )}
-      {/* Modal - Manage Students */}
       {isStudentsModalOpen && selectedClassForStudents && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
           <div className="bg-(--card-bg) rounded-xl shadow-xl w-full max-w-2xl h-[80vh] overflow-hidden animate-in fade-in zoom-in duration-200">

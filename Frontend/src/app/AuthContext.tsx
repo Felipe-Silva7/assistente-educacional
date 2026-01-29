@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { supabase } from "../lib/supabase";
 import {
   ApiError,
   createUser,
@@ -24,7 +25,7 @@ interface User {
 interface AuthContextType {
   isAuthenticated: boolean;
   user: User | null;
-  token: string | null; // Added token to interface
+  token: string | null;
   login: (
     email: string,
     password: string,
@@ -115,7 +116,10 @@ function readStoredExpiresAt(): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function writeStoredExpiresAt(expiresAt: number | null, persist: boolean = true) {
+function writeStoredExpiresAt(
+  expiresAt: number | null,
+  persist: boolean = true,
+) {
   const storage = persist ? localStorage : sessionStorage;
   if (!expiresAt) {
     localStorage.removeItem(STORAGE_KEYS.expiresAt);
@@ -153,7 +157,55 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [token, setToken] = useState<string | null>(null);
 
   useEffect(() => {
+    const handleAuthError = (event: any) => {
+      logout();
+      if (!window.location.pathname.includes("/login")) {
+        window.location.href = "/login?expired=true";
+      }
+    };
+
+    window.addEventListener("auth-error", handleAuthError);
+    return () => window.removeEventListener("auth-error", handleAuthError);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
+
+    // Detect recovery token in the URL hash (Supabase Auth)
+    const hash = window.location.hash;
+    const search = window.location.search;
+
+    if (
+      hash &&
+      (hash.includes("type=recovery") || hash.includes("access_token="))
+    ) {
+      const params = new URLSearchParams(hash.replace("#", "?"));
+      const accessToken = params.get("access_token");
+      const type = params.get("type");
+
+      if (
+        accessToken &&
+        (type === "recovery" || hash.includes("type=recovery"))
+      ) {
+        // Force Supabase to immediately recognize the session from the token in the hash (recovery flow)
+        supabase.auth
+          .setSession({
+            access_token: accessToken,
+            refresh_token: params.get("refresh_token") || "",
+          })
+          .then(({ error }: { error: any }) => {
+            if (error)
+              console.error("Erro ao definir sessão no Supabase:", error);
+          });
+
+        writeStoredToken(accessToken, false);
+        writeStoredExpiresAt(daysFromNowMs(1), false);
+        setToken(accessToken);
+        setIsAuthenticated(true);
+        // We do not clear the hash immediately here so other components can also detect it if necessary
+        return;
+      }
+    }
 
     const token = readStoredToken();
     setToken(token);
@@ -200,16 +252,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
 
         setUser(mapped);
-      } catch {
+      } catch (err) {
         if (cancelled) return;
-        writeStoredToken(null);
-        writeStoredExpiresAt(null);
-        writeStoredUser(null);
-        localStorage.removeItem(STORAGE_KEYS.isAuthenticated);
-        sessionStorage.removeItem(STORAGE_KEYS.isAuthenticated);
-        setIsAuthenticated(false);
-        setUser(null);
-        setToken(null);
+
+        // During the password recovery flow, the API may fail to fetch the profile.
+        // In this situation we should NOT force logout, as the user is still in a valid Supabase recovery flow.
+        const hasRecovery =
+          window.location.hash.includes("type=recovery") ||
+          window.location.hash.includes("access_token=") ||
+          window.location.pathname.includes("/reset-password");
+
+        if (!hasRecovery) {
+          logout();
+        }
       }
     })();
 
@@ -234,21 +289,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
     password: string,
     rememberMe: boolean = false,
   ): Promise<boolean> => {
-    const token = await loginAccessToken(email, password);
-    const storage = localStorage;
+    try {
+      const token = await loginAccessToken(email, password);
+      
+      const storage = localStorage;
 
-    writeStoredToken(token.access_token, true);
-    writeStoredExpiresAt(daysFromNowMs(rememberMe ? 3 : 1), true);
-    storage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+      try {
+        writeStoredToken(token.access_token, true);
+        writeStoredExpiresAt(daysFromNowMs(rememberMe ? 3 : 1), true);
+        storage.setItem(STORAGE_KEYS.isAuthenticated, "true");
+      } catch (e: any) {
+        console.error(`Erro ao salvar no localStorage: ${e.message}`);
+        console.error(e);
+      }
 
-    const me = await getMe(token.access_token);
-    const mapped = mapUserPublic(me);
-    writeStoredUser(mapped, true);
+      const me = await getMe(token.access_token);
+      
+      const mapped = mapUserPublic(me);
+      writeStoredUser(mapped, true);
 
-    setIsAuthenticated(true);
-    setUser(mapped);
-    setToken(token.access_token);
-    return true;
+      setIsAuthenticated(true);
+      setUser(mapped);
+      setToken(token.access_token);
+      return true;
+    } catch (e: any) {
+      console.error(`Erro fatal no login: ${e.message}`);
+      console.error(e);
+      throw e;
+    }
   };
 
   const register = async (
@@ -295,7 +363,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated, user, token, login, register, updateProfile, logout }}
+      value={{
+        isAuthenticated,
+        user,
+        token,
+        login,
+        register,
+        updateProfile,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

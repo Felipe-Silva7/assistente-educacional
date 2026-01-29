@@ -5,6 +5,13 @@ from .activity_grade import (
     ActivityGradeCreate,
     ActivityGradeUpdate,
 )
+from .analytics import (
+    AnalyticsReport,
+    OverallStats,
+    PerformanceTrend,
+    StudentRanking,
+    SubjectPerformance,
+)
 from .ai import (
     GenerateEvaluationRequest,
     GenerateLessonRequest,

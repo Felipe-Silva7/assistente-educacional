@@ -20,34 +20,20 @@ export const QuestionsDistributionSection: React.FC<
   const handleIncrement = (current: number) => current + 1;
 
   return (
-    <div
-      className="col-span-full rounded-xl p-4 border"
-      style={{
-        backgroundColor: "var(--bg-accent)",
-        borderColor: "var(--border-color)",
-      }}
-    >
-      <label
-        className="block text-sm font-semibold mb-4"
-        style={{ color: "var(--text-secondary)" }}
-      >
-        📊 Distribuição de Questões
+    <div className="col-span-full bg-(--card-bg) border border-(--border-color) rounded-2xl p-6 shadow-sm mb-2">
+      <label className="block text-xs font-bold uppercase tracking-wider mb-6 text-(--text-tertiary)">
+        Distribuição de Questões
       </label>
 
-      <div className="grid grid-cols-2 gap-6">
-        {/* Questões Objetivas */}
-        <div className="flex flex-col items-center gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12">
+        <div className="flex flex-col items-center gap-5 p-4 rounded-xl bg-(--bg-secondary) border border-transparent transition-all hover:border-(--border-color)">
           <div className="text-center">
-            <p
-              className="text-xs mb-1"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              Questões Objetivas
+            <p className="text-[11px] sm:text-xs mb-2 font-bold uppercase tracking-widest text-(--text-tertiary)">
+              Objetivas
             </p>
             <div
-              className="rounded-lg p-4 text-3xl font-bold"
+              className="text-4xl sm:text-5xl font-black transition-all"
               style={{
-                backgroundColor: "var(--card-bg)",
                 color: "var(--primary-color)",
               }}
             >
@@ -55,17 +41,13 @@ export const QuestionsDistributionSection: React.FC<
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-3">
             <button
               onClick={() => onObjetivasChange(handleDecrement(objetivas))}
-              className="p-2 rounded-lg transition-all"
-              style={{
-                backgroundColor: "var(--primary-color)",
-                color: "white",
-              }}
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all hover:bg-red-50 hover:text-red-500 bg-white border border-(--border-color) shadow-sm active:scale-95 text-(--text-secondary)"
               title="Diminuir"
             >
-              <Minus className="w-4 h-4" />
+              <Minus className="transition-transform group-hover:scale-110" />
             </button>
             <input
               type="number"
@@ -75,40 +57,26 @@ export const QuestionsDistributionSection: React.FC<
               onChange={(e) =>
                 onObjetivasChange(parseInt(e.target.value, 10) || 0)
               }
-              className="w-16 px-2 py-2 rounded-lg border text-center font-semibold"
-              style={{
-                borderColor: "var(--border-color)",
-                backgroundColor: "var(--card-bg)",
-                color: "var(--text-primary)",
-              }}
+              className="w-14 sm:w-16 px-2 py-2 rounded-lg border-2 border-transparent text-center font-black text-lg sm:text-xl outline-none focus:border-blue-500 bg-transparent text-(--text-primary)"
             />
             <button
               onClick={() => onObjetivasChange(handleIncrement(objetivas))}
-              className="p-2 rounded-lg transition-all"
-              style={{
-                backgroundColor: "var(--primary-color)",
-                color: "white",
-              }}
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all hover:bg-blue-50 hover:text-(--primary-color) bg-white border border-(--border-color) shadow-sm active:scale-95 text-(--text-secondary)"
               title="Aumentar"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="transition-transform group-hover:scale-110" />
             </button>
           </div>
         </div>
 
-        {/* Questões Dissertativas */}
-        <div className="flex flex-col items-center gap-4">
+        <div className="flex flex-col items-center gap-5 p-4 rounded-xl bg-(--bg-secondary) border border-transparent transition-all hover:border-(--border-color)">
           <div className="text-center">
-            <p
-              className="text-xs mb-1"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              Questões Dissertativas
+            <p className="text-[11px] sm:text-xs mb-2 font-bold uppercase tracking-widest text-(--text-tertiary)">
+              Dissertativas
             </p>
             <div
-              className="rounded-lg p-4 text-3xl font-bold"
+              className="text-4xl sm:text-5xl font-black transition-all"
               style={{
-                backgroundColor: "var(--card-bg)",
                 color: "var(--primary-color)",
               }}
             >
@@ -116,19 +84,15 @@ export const QuestionsDistributionSection: React.FC<
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-3">
             <button
               onClick={() =>
                 onDissertativasChange(handleDecrement(dissertativas))
               }
-              className="p-2 rounded-lg transition-all"
-              style={{
-                backgroundColor: "var(--primary-color)",
-                color: "white",
-              }}
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all hover:bg-red-50 hover:text-red-500 bg-white border border-(--border-color) shadow-sm active:scale-95 text-(--text-secondary)"
               title="Diminuir"
             >
-              <Minus className="w-4 h-4" />
+              <Minus className="transition-transform group-hover:scale-110" />
             </button>
             <input
               type="number"
@@ -138,44 +102,27 @@ export const QuestionsDistributionSection: React.FC<
               onChange={(e) =>
                 onDissertativasChange(parseInt(e.target.value, 10) || 0)
               }
-              className="w-16 px-2 py-2 rounded-lg border text-center font-semibold"
-              style={{
-                borderColor: "var(--border-color)",
-                backgroundColor: "var(--card-bg)",
-                color: "var(--text-primary)",
-              }}
+              className="w-14 sm:w-16 px-2 py-2 rounded-lg border-2 border-transparent text-center font-black text-lg sm:text-xl outline-none focus:border-blue-500 bg-transparent text-(--text-primary)"
             />
             <button
               onClick={() =>
                 onDissertativasChange(handleIncrement(dissertativas))
               }
-              className="p-2 rounded-lg transition-all"
-              style={{
-                backgroundColor: "var(--primary-color)",
-                color: "white",
-              }}
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all hover:bg-blue-50 hover:text-(--primary-color) bg-white border border-(--border-color) shadow-sm active:scale-95 text-(--text-secondary)"
               title="Aumentar"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="transition-transform group-hover:scale-110" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Total */}
-      <div
-        className="mt-4 text-center p-3 rounded-lg"
-        style={{ backgroundColor: "var(--card-bg)" }}
-      >
-        <p
-          className="text-sm font-semibold"
-          style={{ color: "var(--text-primary)" }}
-        >
-          Total:{" "}
-          <span style={{ color: "var(--primary-color)" }}>
-            {objetivas + dissertativas}
-          </span>{" "}
-          questões
+      <div className="mt-8 text-center p-4 rounded-xl bg-blue-50/50 border border-blue-100 flex items-center justify-center gap-3">
+        <div className="w-8 h-8 rounded-full bg-(--primary-color) text-white flex items-center justify-center font-black text-sm">
+          {objetivas + dissertativas}
+        </div>
+        <p className="text-sm font-bold text-(--text-secondary)">
+          Total de questões planejadas para a prova
         </p>
       </div>
     </div>

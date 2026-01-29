@@ -43,6 +43,10 @@ export function toUrl(path: string): string {
 
   const base = resolveApiBaseUrl();
 
+  if (!base) {
+    return path.startsWith("/") ? path : `/${path}`;
+  }
+
   if (path.startsWith("/")) return `${base}${path}`;
   return `${base}/${path}`;
 }
@@ -72,12 +76,15 @@ export async function request<T>(
 
   let res: Response;
   try {
-    res = await fetch(toUrl(path), {
+    const url = toUrl(path);
+    console.log(`🌐 Fetching: ${init.method ?? "GET"} ${url}`);
+    res = await fetch(url, {
       ...init,
       headers,
       signal: options.signal ?? init.signal,
     });
   } catch (error) {
+    console.error("❌ Network error:", error);
     const message =
       error instanceof Error
         ? error.message
@@ -92,6 +99,15 @@ export async function request<T>(
   }
 
   const errorBody = await parseJsonOrText(res);
+
+  // Handle JWT expired specifically for Supabase/PostgREST
+  if (res.status === 401 || (errorBody && typeof errorBody === "object" && (errorBody as any).code === "PGRST303")) {
+    // If we are in the browser, notify AuthContext via custom event
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("auth-error", { detail: { status: res.status, body: errorBody } }));
+    }
+  }
+
   const detail = (() => {
     if (errorBody && typeof errorBody === "object" && "detail" in errorBody) {
       const d = (errorBody as { detail: unknown }).detail;

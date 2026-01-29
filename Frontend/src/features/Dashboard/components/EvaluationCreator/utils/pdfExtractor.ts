@@ -1,47 +1,53 @@
 /**
- * Extrai texto de PDF usando a API Fetch + servidor
- * Alternativa simples que funciona 100% com Bun
+ * Naive ASCII scan over the raw PDF binary to recover any embedded
+ * plain text segments.
+ *
+ * This is NOT a real PDF parser.
+ * It only works for PDFs that contain directly embedded selectable text.
+ *
+ * It will fail for:
+ * - Image-based PDFs (scanned documents)
+ * - Compressed/encoded text streams
+ * - Most modern PDFs with object streams
+ *
+ * This exists only as a temporary fallback until a proper server-side
+ * PDF parsing or OCR solution is implemented.
  */
 export async function extractText(file: File): Promise<string> {
   try {
-    // ✅ Método simples: enviar para backend ou usar API externa
-    // Por enquanto, retorna uma simulação
-    // Em produção, você pode:
-    // 1. Usar um serviço externo de PDF parsing (ex: CloudConvert, ILovePDF)
-    // 2. Enviar para um backend Node.js com pdf-parse
-    // 3. Usar Tesseract.js para OCR se o PDF for apenas imagens
+    // Temporary client-side fallback. Proper PDF parsing must be done server-side.
 
     if (!file.type.includes("pdf")) {
       throw new Error("Arquivo deve ser um PDF");
     }
 
-    // Simulação: ler como texto (para testes)
+    // Raw binary read (heuristic attempt to recover printable characters)
     const buffer = await file.arrayBuffer();
     const view = new Uint8Array(buffer);
 
-    // Tentar extrair texto simples do buffer (funciona para PDFs com texto)
+    // Scan for printable ASCII ranges inside the PDF byte stream
     let text = "";
     let inText = false;
 
-    for (let i = 0; i < view.length; i++) {
-      const char = String.fromCharCode(view[i]);
-
-      // Detectar seções de texto em PDF
-      if (view[i] >= 32 && view[i] <= 126) {
-        text += char;
-      } else if (view[i] === 10 || view[i] === 13) {
-        if (inText) text += "\n";
+    for (const charCode of view) {
+      if (charCode >= 32 && charCode <= 126) {
+        text += String.fromCharCode(charCode);
+        inText = true;
+      } else if (charCode === 10 || charCode === 13) {
+        if (inText) {
+          text += "\n";
+          inText = false;
+        }
       }
     }
 
-    // Limpar caracteres inválidos
+    // Basic sanitation of non-printable characters
     text = text
       .replace(/[^\w\s\.\,\!\?\-\(\)\"\'\n]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
 
     if (!text || text.length < 10) {
-      // Se não conseguir extrair texto simples
       throw new Error(
         "Não foi possível extrair texto do PDF. Tente um PDF com texto selecionável. Para PDFs com apenas imagens, use OCR.",
       );
@@ -56,8 +62,10 @@ export async function extractText(file: File): Promise<string> {
 }
 
 /**
- * Validar PDF
+ * Validates basic PDF file constraints before processing.
+ * Does not guarantee the file content is a valid or readable PDF.
  */
+
 export function validatePDFFile(file: File): boolean {
   if (!file) {
     throw new Error("Nenhum arquivo foi fornecido");
@@ -65,7 +73,7 @@ export function validatePDFFile(file: File): boolean {
 
   const isPDF =
     file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-  const maxSize = 50 * 1024 * 1024; // 50MB
+  const maxSize = 50 * 1024 * 1024;
 
   if (!isPDF) {
     throw new Error("Por favor, selecione um arquivo PDF válido");
