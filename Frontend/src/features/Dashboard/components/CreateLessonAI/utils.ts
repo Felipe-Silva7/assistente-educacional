@@ -312,57 +312,295 @@ export function extractBNCCInfo(n8nData: any): any {
 }
 
 export function transformN8NResponse(
-  n8nData: any,
+  n8nResponse: any,
   formData: FormData,
 ): GeneratedLesson {
-  console.log("📊 Dados recebidos da API:", n8nData);
+  console.log("📊 Transformando resposta N8N:", n8nResponse);
 
-  const planoAula = n8nData.plano_aula || {};
+  // Acessar o objeto plano_aula da resposta (mesma estrutura do CreateLessonPlanAI)
+  const planoAula = n8nResponse.plano_aula || {};
   const identificacao = planoAula.identificacao || {};
 
-  const disciplina = identificacao.disciplina || formData.subject;
-  const serie = identificacao.serie || formData.grade;
-  const tema = identificacao.tema || formData.topic;
+  // Extrair informações básicas
+  const disciplina = n8nResponse.disciplina || formData.subject;
+  const serie = n8nResponse.serie || formData.grade;
+  const tema = n8nResponse.tema || formData.topic;
 
+  // Processar objetivos (mesma lógica do CreateLessonPlanAI)
+  let objectives: string[] = [];
+
+  if (
+    planoAula.objetivos_especificos &&
+    Array.isArray(planoAula.objetivos_especificos)
+  ) {
+    objectives = planoAula.objetivos_especificos
+      .map((obj: string) => obj.replace(/^- /, "").trim())
+      .filter(Boolean)
+      .slice(0, 5);
+  }
+
+  if (objectives.length === 0 && planoAula.objetivo_geral) {
+    objectives = [planoAula.objetivo_geral];
+  }
+
+  if (objectives.length === 0) {
+    objectives = [
+      "Compreender os conceitos fundamentais do tema",
+      "Aplicar o conhecimento em situações práticas",
+      "Desenvolver habilidades de análise crítica",
+    ];
+  }
+
+  // Processar desenvolvimento da aula (momento_1, momento_2, etc.)
+  const lessonPlan: any = {};
+  const desenvolvimento = planoAula.desenvolvimento_aula || {};
+
+  // Momento 1 - Introdução
+  if (desenvolvimento.momento_1) {
+    lessonPlan.introduction = {
+      title: desenvolvimento.momento_1.titulo || "Introdução",
+      time: desenvolvimento.momento_1.tempo || "15 minutos",
+      description:
+        desenvolvimento.momento_1.descricao || "Apresentação do tema",
+      activities: [
+        desenvolvimento.momento_1.descricao || "Introdução ao tema",
+        "Ativação de conhecimentos prévios",
+        "Apresentação dos objetivos",
+      ],
+    };
+  }
+
+  // Momento 2 - Desenvolvimento
+  if (desenvolvimento.momento_2) {
+    lessonPlan.development = {
+      title: desenvolvimento.momento_2.titulo || "Desenvolvimento",
+      time: desenvolvimento.momento_2.tempo || "25 minutos",
+      description:
+        desenvolvimento.momento_2.descricao || "Desenvolvimento dos conceitos",
+      activities: [
+        desenvolvimento.momento_2.descricao || "Explicação dos conceitos",
+        "Exemplos práticos",
+        "Discussão interativa",
+      ],
+    };
+  }
+
+  // Momento 3 - Prática
+  if (desenvolvimento.momento_3) {
+    lessonPlan.practice = {
+      title: desenvolvimento.momento_3.titulo || "Prática",
+      time: desenvolvimento.momento_3.tempo || "15 minutos",
+      description: desenvolvimento.momento_3.descricao || "Aplicação prática",
+      activities: [
+        desenvolvimento.momento_3.descricao || "Exercícios práticos",
+        "Trabalho em grupo",
+        "Resolução de problemas",
+      ],
+    };
+  }
+
+  // Momento 4 - Encerramento
+  if (desenvolvimento.momento_4) {
+    lessonPlan.conclusion = {
+      title: desenvolvimento.momento_4.titulo || "Encerramento",
+      time: desenvolvimento.momento_4.tempo || "5 minutos",
+      description:
+        desenvolvimento.momento_4.descricao || "Síntese e fechamento",
+      activities: [
+        desenvolvimento.momento_4.descricao || "Revisão dos conceitos",
+        "Avaliação formativa",
+        "Próximos passos",
+      ],
+    };
+  }
+
+  // Processar atividades
+  const activities: any[] = [];
+
+  if (planoAula.atividade_proposta) {
+    activities.push({
+      title: "Atividade Principal",
+      description: planoAula.atividade_proposta,
+      duration: 20,
+      type: "practice",
+    });
+  }
+
+  if (
+    planoAula.conteudos_programaticos &&
+    Array.isArray(planoAula.conteudos_programaticos)
+  ) {
+    planoAula.conteudos_programaticos
+      .slice(0, 3)
+      .forEach((conteudo: string, index: number) => {
+        activities.push({
+          title: `Conteúdo ${index + 1}`,
+          description: conteudo.replace(/^- /, ""),
+          duration: 15,
+          type: "conceptual",
+        });
+      });
+  }
+
+  // Garantir pelo menos 2 atividades
+  if (activities.length === 0) {
+    activities.push(
+      {
+        title: "Atividade Teórica",
+        description: "Explicação e demonstração dos conceitos",
+        duration: 20,
+        type: "conceptual",
+      },
+      {
+        title: "Atividade Prática",
+        description: "Exercícios e aplicação do conhecimento",
+        duration: 25,
+        type: "practice",
+      },
+    );
+  }
+
+  // Processar materiais
+  const materials: string[] = [];
+  if (
+    planoAula.recursos_didaticos &&
+    Array.isArray(planoAula.recursos_didaticos)
+  ) {
+    planoAula.recursos_didaticos.forEach((recurso: string) => {
+      if (typeof recurso === "string") {
+        materials.push(recurso.replace(/^- /, "").trim());
+      }
+    });
+  }
+
+  if (materials.length === 0) {
+    materials.push(
+      "Projetor e computador",
+      "Material didático impresso",
+      "Quadro branco e marcadores",
+      "Recursos multimídia",
+    );
+  }
+
+  // Processar avaliação
+  const assessment = {
+    formative: ["Observação da participação", "Feedback durante atividades"],
+    summative: ["Tarefa prática", "Avaliação escrita"],
+  };
+
+  if (planoAula.avaliacao) {
+    if (
+      planoAula.avaliacao.formativa &&
+      Array.isArray(planoAula.avaliacao.formativa)
+    ) {
+      assessment.formative = planoAula.avaliacao.formativa
+        .map((item: string) => item.replace(/^- /, "").trim())
+        .filter(Boolean)
+        .slice(0, 3);
+    }
+
+    if (
+      planoAula.avaliacao.somativa &&
+      Array.isArray(planoAula.avaliacao.somativa)
+    ) {
+      assessment.summative = planoAula.avaliacao.somativa
+        .map((item: string) => item.replace(/^- /, "").trim())
+        .filter(Boolean)
+        .slice(0, 3);
+    }
+  }
+
+  // Processar habilidades BNCC
+  const bnccInfo: {
+    competencias: string[];
+    habilidades: string[];
+    objetosConhecimento: string[];
+  } = {
+    competencias: [],
+    habilidades: [],
+    objetosConhecimento: [],
+  };
+
+  if (planoAula.habilidades_bncc && Array.isArray(planoAula.habilidades_bncc)) {
+    planoAula.habilidades_bncc.forEach((habilidade: any) => {
+      if (typeof habilidade === "object" && habilidade.descricao) {
+        const codigo = habilidade.codigo || "";
+        const descricao = habilidade.descricao || "";
+        bnccInfo.habilidades.push(`${codigo}: ${descricao}`.trim());
+      } else if (typeof habilidade === "string") {
+        bnccInfo.habilidades.push(habilidade);
+      }
+    });
+  }
+
+  // Processar conteúdos programáticos para objetos de conhecimento
+  if (
+    planoAula.conteudos_programaticos &&
+    Array.isArray(planoAula.conteudos_programaticos)
+  ) {
+    bnccInfo.objetosConhecimento = planoAula.conteudos_programaticos
+      .map((c: string) => c.replace(/^- /, "").trim())
+      .filter(Boolean);
+  }
+
+  // Recursos tecnológicos
+  const techResources = [
+    "Apresentação multimídia (PowerPoint/Google Slides)",
+    "Vídeos educativos relacionados ao tema",
+    "Ferramentas de avaliação online (Kahoot, Quizizz)",
+    "Plataformas colaborativas",
+  ];
+
+  // Justificativa e metodologia
+  const justification =
+    planoAula.justificativa ||
+    `Esta aula sobre ${tema} é fundamental para o desenvolvimento das competências previstas na BNCC para ${serie}.`;
+
+  const methodology =
+    planoAula.metodologia ||
+    "Metodologia ativa com foco na participação dos alunos e construção coletiva do conhecimento.";
+
+  // Referências
+  const references = planoAula.referencias || [
+    "BRASIL. Base Nacional Comum Curricular. Brasília: MEC, 2018.",
+  ];
+
+  // Retornar objeto formatado (compatível com GeneratedLesson)
   return {
     id: Date.now().toString(),
-    title: formData.title || tema || `Aula sobre ${formData.topic}`,
-    subject: disciplina || formData.subject,
-    grade: serie || formData.grade,
-    topic: tema || formData.topic,
-    objectives: extractObjectives(n8nData, formData),
+    title: formData.title || identificacao.tema || tema,
+    subject: disciplina,
+    grade: serie,
+    topic: tema,
+    objectives,
     duration: parseInt(formData.duration),
     studentsCount: formData.studentsCount || 0,
     difficulty: formData.difficulty,
     difficultyLabel: DIFFICULTY_MAP[formData.difficulty],
     lessonType: formData.lessonType,
     lessonTypeLabel: LESSON_TYPE_MAP[formData.lessonType],
-    lessonPlan: buildLessonPlan(n8nData, formData),
-    activities: extractActivities(n8nData),
-    materials: extractMaterials(n8nData),
-    assessment: extractAssessment(n8nData),
+    lessonPlan,
+    activities,
+    materials,
+    assessment,
     differentiation: {
-      forStruggling: [
-        "Explicação adicional",
-        "Exemplos mais simples",
-        "Acompanhamento individual",
+      forStruggling: planoAula.recuperacao_aprendizagem || [
+        "Explicação individualizada",
+        "Material de apoio simplificado",
+        "Exercícios de reforço",
       ],
       forAdvanced: [
-        "Problemas desafiadores",
+        "Desafios extras",
         "Pesquisa complementar",
-        "Aprofundamento teórico",
+        "Projetos de aprofundamento",
       ],
     },
-    techResources: [
-      "Apresentação em PowerPoint/Google Slides",
-      "Vídeos educativos relevantes",
-      "Ferramentas de quiz online (Kahoot, Quizizz)",
-    ],
-    keywords: [disciplina, tema, formData.grade].filter(Boolean),
-    createdAt: new Date().toISOString(),
+    techResources,
+    keywords: [disciplina, tema, serie].filter(Boolean),
+    createdAt: n8nResponse.metadata?.generatedAt || new Date().toISOString(),
     aiGenerated: true,
     estimatedPreparationTime: "30-45 minutos",
-    bnccInfo: extractBNCCInfo(n8nData),
-    rawN8NData: n8nData,
+    bnccInfo,
+    rawN8NData: n8nResponse,
   };
 }
