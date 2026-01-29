@@ -63,7 +63,7 @@ export default function CreateSlidesAI({
       setSelectedSlide(0);
       setStep("result");
 
-      // Salvamento automático no FilesManager
+      // Automatic saving in FilesManager
       if (token && activeProfile) {
         const payload = {
           title: slides.title,
@@ -74,12 +74,18 @@ export default function CreateSlidesAI({
             subject: slides.subject,
           }),
           type: "presentation",
-           school_profile_id: activeProfile.id,
+          school_profile_id: activeProfile.id,
         };
         createMaterial(payload, token)
           .then(() => {
-            console.log("CreateSlidesAI: Material criado com sucesso, disparando evento...");
-            window.dispatchEvent(new CustomEvent("materialCreated", { detail: { type: "slides" } }));
+            console.log(
+              "CreateSlidesAI: Material criado com sucesso, disparando evento...",
+            );
+            window.dispatchEvent(
+              new CustomEvent("materialCreated", {
+                detail: { type: "slides" },
+              }),
+            );
           })
           .catch(console.error);
       }

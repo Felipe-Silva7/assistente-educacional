@@ -59,7 +59,7 @@ export function CreateLessonAI({
       setStep("result");
       onLessonGenerated?.(lesson);
 
-      // Salvamento automático no FilesManager
+      // Automatic saving in FilesManager
       if (token && activeProfile) {
         const payload = {
           title: lesson.title,
@@ -75,8 +75,14 @@ export function CreateLessonAI({
         };
         createMaterial(payload, token)
           .then(() => {
-            console.log("CreateLessonAI: Material criado com sucesso, disparando evento...");
-            window.dispatchEvent(new CustomEvent("materialCreated", { detail: { type: "lesson_plan" } }));
+            console.log(
+              "CreateLessonAI: Material criado com sucesso, disparando evento...",
+            );
+            window.dispatchEvent(
+              new CustomEvent("materialCreated", {
+                detail: { type: "lesson_plan" },
+              }),
+            );
           })
           .catch(console.error);
       }
@@ -123,8 +129,6 @@ Dificuldade: ${generatedLesson.difficulty}
 OBJETIVOS:
 ${generatedLesson.objectives.map((obj) => `- ${obj}`).join("\n")}
 
-PLANO DE AULA:
-// ✅ CORRETO - Substitua por:
 ${Object.values(generatedLesson.lessonPlan || {})
   .map(
     (section: any) => `

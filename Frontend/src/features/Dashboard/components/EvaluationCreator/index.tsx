@@ -12,7 +12,6 @@ import { validateFormData } from "./utils";
 
 import { generateProvaWithAI } from "./api";
 
-import { injectPrintStyles } from "./pdf/PDFStyles";
 import { downloadProvaAsPDF } from "./pdf/PDFRenderer";
 
 import { ModalLayout } from "./layout/ModalLayout";
@@ -50,10 +49,6 @@ export default function EvaluationCreator({ onClose }: EvaluationCreatorProps) {
     document.documentElement.classList.contains("dark") || isDarkMode;
 
   useEffect(() => {
-    return injectPrintStyles();
-  }, []);
-
-  useEffect(() => {
     const professorName = user?.name || userData?.full_name || "";
     const schoolName = activeProfile?.name || activeProfile?.institution || "";
 
@@ -89,7 +84,8 @@ export default function EvaluationCreator({ onClose }: EvaluationCreatorProps) {
       setGeneratedContent(content);
       setStep("preview");
 
-      // Salvamento automático no FilesManager
+      // Persist the generated evaluation automatically so it appears in FilesManager
+      // This is not a user action, but a required side-effect of the AI generation flow
       if (token && activeProfile) {
         const payload = {
           title: formData.title,
@@ -104,8 +100,14 @@ export default function EvaluationCreator({ onClose }: EvaluationCreatorProps) {
         };
         createMaterial(payload, token)
           .then(() => {
-            console.log("EvaluationCreator: Material criado com sucesso, disparando evento...");
-            window.dispatchEvent(new CustomEvent("materialCreated", { detail: { type: "evaluation" } }));
+            console.log(
+              "EvaluationCreator: Material criado com sucesso, disparando evento...",
+            );
+            window.dispatchEvent(
+              new CustomEvent("materialCreated", {
+                detail: { type: "evaluation" },
+              }),
+            );
           })
           .catch(console.error);
       }

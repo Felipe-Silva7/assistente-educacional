@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""
-CreateLessonAI.py
-Sistema de geração de planos de aula usando IA via N8N
-Autor: EduAI
-Data: 2026-01-15
-"""
 
 import requests
 import json
@@ -17,7 +11,7 @@ from dataclasses import dataclass, asdict, field
 
 @dataclass
 class LessonRequest:
-    """Estrutura de dados para requisição de aula"""
+    """Data model for lesson request"""
     title: str
     subject: str
     grade: str
@@ -34,20 +28,20 @@ class LessonRequest:
 
 
 class CreateLessonAI:
-    """Classe para geração de planos de aula usando N8N"""
+    """Class for generating lesson plans using N8N"""
     
     def __init__(self, webhook_url: str = "https://brennovic08.app.n8n.cloud/webhook/11d239d1-88ab-47d7-af7c-316f4e863405"):
         """
-        Inicializa o gerador de aulas
+        Initializes the lesson generator
         
         Args:
-            webhook_url: URL do webhook N8N
+            webhook_url: N8N webhook URL
         """
         self.webhook_url = webhook_url
-        self.timeout = 600  # 10 minutos de timeout (aumentado de 120 para 600)
+        self.timeout = 600  # 10 minutes timeout (increased from 120 to 600)
         
     def show_progress(self, message: str, duration: int = 10):
-        """Mostra uma barra de progresso animada"""
+        """Shows an animated progress bar"""
         print(f"\n⏳ {message}")
         for i in range(duration):
             progress = int((i + 1) * 100 / duration)
@@ -55,7 +49,7 @@ class CreateLessonAI:
             filled_length = int(bar_length * progress // 100)
             bar = '█' * filled_length + '░' * (bar_length - filled_length)
             
-            # Mensagens dinâmicas baseadas no tempo
+            # Dynamic messages based on time
             if i < duration * 0.2:
                 status = "Iniciando IA..."
             elif i < duration * 0.5:
@@ -68,17 +62,17 @@ class CreateLessonAI:
             sys.stdout.write(f'\r[{bar}] {progress}% - {status}')
             sys.stdout.flush()
             time.sleep(1)
-        print()  # Nova linha após o progresso
+        print()  # New line after progress
         
     def create_payload(self, lesson_data: LessonRequest) -> Dict[str, Any]:
         """
-        Cria o payload formatado para o N8N
+        Creates the formatted payload for N8N
         
         Args:
-            lesson_data: Dados da aula
+            lesson_data: Lesson data
             
         Returns:
-            Dict com payload formatado
+            Dict with formatted payload
         """
         return {
             "titulo": lesson_data.title or f"Aula sobre {lesson_data.topic}",
@@ -101,17 +95,17 @@ class CreateLessonAI:
     
     def generate_lesson(self, lesson_data: LessonRequest) -> Dict[str, Any]:
         """
-        Gera um plano de aula via N8N
+        Generates a lesson plan via N8N
         
         Args:
-            lesson_data: Dados da aula
+            lesson_data: Lesson data
             
         Returns:
-            Dict com o plano de aula gerado
+            Dict with the generated lesson plan
             
         Raises:
-            requests.RequestException: Se houver erro na comunicação
-            ValueError: Se a resposta for inválida
+            requests.RequestException: If there is a communication error
+            ValueError: If the response is invalid
         """
         payload = self.create_payload(lesson_data)
 
@@ -126,16 +120,16 @@ class CreateLessonAI:
         print("=" * 50)
 
         try:
-            # Mostrar mensagem inicial
+            # Show initial message
             print(f"\n📤 Conectando com a IA...")
             print(f"🔗 Endpoint: {self.webhook_url}")
 
-            # Mostrar barra de progresso simulada (a IA realmente demora)
-            # self.show_progress("Gerando plano de aula com IA...", 60)  # REMOVIDO: evita atraso simulado
+            # Simulate progress bar (AI actually takes time)
+            # self.show_progress("Generating lesson plan with AI...", 60)  # REMOVED: avoids simulated delay
 
-            # Enviar requisição com timeout muito maior
+            # Send request with much larger timeout
             print(f"\n📡 Enviando dados para a IA...")
-            # print("⏳ Este processo pode levar vários minutos...")  # REMOVIDO: mensagem redundante
+            # print("⏳ This process may take several minutes...")  # REMOVED: redundant message
 
             response = requests.post(
                 self.webhook_url,
@@ -194,11 +188,11 @@ class CreateLessonAI:
             
     def save_lesson_to_file(self, lesson_data: Dict[str, Any], filename: Optional[str] = None):
         """
-        Salva o plano de aula em arquivo JSON
+        Saves the lesson plan to a JSON file
         
         Args:
-            lesson_data: Dados da aula gerada
-            filename: Nome do arquivo (opcional)
+            lesson_data: Generated lesson data
+            filename: File name (optional)
         """
         if filename is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -215,10 +209,10 @@ class CreateLessonAI:
     
     def print_lesson_summary(self, lesson_data: Dict[str, Any]):
         """
-        Imprime um resumo do plano de aula
+        Prints a summary of the lesson plan
         
         Args:
-            lesson_data: Dados da aula gerada
+            lesson_data: Generated lesson data
         """
         if not lesson_data.get("success", True):
             print("\n❌ Não foi possível gerar o resumo (aula não foi gerada com sucesso)")
@@ -238,7 +232,7 @@ class CreateLessonAI:
         print("📚 RESUMO DO PLANO DE AULA GERADO")
         print("="*70)
         
-        # Informações básicas
+        # Basic info
         print(f"\n📖 TÍTULO: {metadados.get('titulo', 'N/A')}")
         print(f"📚 DISCIPLINA: {metadados.get('disciplina', 'N/A')}")
         print(f"🎓 SÉRIE: {metadados.get('serie_ano', 'N/A')}")
@@ -246,7 +240,7 @@ class CreateLessonAI:
         print(f"⏱️  DURAÇÃO: {metadados.get('duracao_total', 'N/A')}")
         print(f"📊 DIFICULDADE: {metadados.get('nivel_dificuldade', 'N/A').upper()}")
         
-        # Objetivos
+        # Objectives
         objetivos = data.get("objetivos", [])
         if objetivos:
             print(f"\n🎯 OBJETIVOS DE APRENDIZADO:")
@@ -260,7 +254,7 @@ class CreateLessonAI:
             for hab in habilidades[:5]:
                 print(f"   • {hab}")
         
-        # Estrutura da aula
+        # Lesson Structure
         if estrutura:
             print(f"\n📋 ESTRUTURA DA AULA:")
             
@@ -290,7 +284,7 @@ class CreateLessonAI:
                 if conclusao.get('retomada'):
                     print(f"      {conclusao['retomada'][:80]}...")
         
-        # Materiais
+        # Materials
         if materiais:
             total_materiais = 0
             print(f"\n🛠️  MATERIAIS:")
@@ -298,7 +292,7 @@ class CreateLessonAI:
                 if itens and isinstance(itens, list):
                     print(f"   {categoria.upper()}: {len(itens)} item(ns)")
                     total_materiais += len(itens)
-                    for item in itens[:3]:  # Mostrar até 3 de cada
+                    for item in itens[:3]:  # Show up to 3 of each
                         print(f"      • {item}")
                     if len(itens) > 3:
                         print(f"      ... e mais {len(itens) - 3}")
@@ -310,16 +304,16 @@ class CreateLessonAI:
 
 
 def exemplo_uso():
-    """Exemplo de uso do sistema"""
+    """Usage example of the system"""
     
     print("\n" + "="*70)
     print("🎓 EXEMPLOS DE GERAÇÃO DE AULAS COM IA")
     print("="*70)
     
-    # Criar instância do gerador
+    # Create generator instance
     generator = CreateLessonAI()
     
-    # Exemplo 1: Aula de Matemática
+    # Example 1: Mathematics Lesson
     print("\n📌 EXEMPLO 1: Aula de Matemática - Frações")
     print("-" * 50)
     
@@ -350,10 +344,10 @@ Aplicar frações em situações do cotidiano""",
         print(f"\n❌ Erro ao gerar aula de Matemática: {str(e)}")
         print(f"🔧 Tipo do erro: {type(e).__name__}")
     
-    # Pausa entre exemplos
+    # Pause between examples
     time.sleep(2)
     
-    # Exemplo 2: Aula de Ciências
+    # Example 2: Science Lesson
     print("\n\n📌 EXEMPLO 2: Aula de Ciências - Fungos")
     print("-" * 50)
     
@@ -389,7 +383,7 @@ Diferenciar fungos de outros reinos""",
 
 
 def modo_interativo():
-    """Modo interativo para criar aulas"""
+    """Interactive mode to create lessons"""
     
     print("\n" + "="*70)
     print("🎓 GERADOR DE AULAS COM IA - MODO INTERATIVO")
@@ -397,7 +391,7 @@ def modo_interativo():
     print("⚠️  ATENÇÃO: A geração pode levar vários minutos")
     print("="*70)
     
-    # Coletar dados
+    # Collect data
     print("\n📝 PREENCHA OS DADOS DA AULA:\n")
     
     title = input("Título da aula: ").strip() or f"Aula {datetime.now().strftime('%d/%m')}"
@@ -441,7 +435,7 @@ def modo_interativo():
     
     custom_instructions = input("\n💡 Instruções personalizadas (opcional): ").strip() or None
     
-    # Confirmar
+    # Confirm
     print("\n" + "="*70)
     print("📋 CONFIRMAÇÃO DOS DADOS:")
     print("="*70)
@@ -464,7 +458,7 @@ def modo_interativo():
         print("❌ Geração cancelada pelo usuário")
         return 0
     
-    # Criar requisição
+    # Create request
     lesson = LessonRequest(
         title=title,
         subject=subject,
@@ -481,7 +475,7 @@ def modo_interativo():
         custom_instructions=custom_instructions
     )
     
-    # Gerar aula
+    # Generate lesson
     print("\n⏳ INICIANDO GERAÇÃO...")
     print("⚠️  Este processo pode levar VÁRIOS MINUTOS devido ao processamento da IA")
     print("💡 Por favor, aguarde pacientemente...\n")
@@ -497,7 +491,7 @@ def modo_interativo():
         
         generator.print_lesson_summary(result)
         
-        # Perguntar se quer salvar
+        # Ask if user wants to save
         save = input("\n💾 Deseja salvar a aula em arquivo? (s/n) [s]: ").strip().lower() != 'n'
         if save:
             filename = input("Nome do arquivo [auto]: ").strip() or None
@@ -525,7 +519,7 @@ def modo_interativo():
 
 
 def main():
-    """Função principal"""
+    """Main function"""
     
     print("\n" + "="*70)
     print("🎓 EDUAI - GERADOR DE PLANOS DE AULA COM IA")
@@ -536,7 +530,7 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--interactive":
         return modo_interativo()
     elif len(sys.argv) > 1 and sys.argv[1] == "--test":
-        # Modo teste rápido
+        # Fast test mode
         print("\n🧪 MODO TESTE RÁPIDO")
         generator = CreateLessonAI()
         lesson = LessonRequest(

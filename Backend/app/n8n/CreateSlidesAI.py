@@ -1,5 +1,5 @@
 """
-Módulo para geração de apresentações de slides usando IA via N8N
+Module for generating slide presentations using AI via N8N
 """
 
 import httpx
@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 
 @dataclass
 class SlidesRequest:
-    """Estrutura de dados para requisição de geração de slides"""
+    """Data structure for slide generation request"""
     title: str
     subject: str
     topic: str
@@ -28,16 +28,16 @@ class SlidesRequest:
 
 class CreateSlidesAI:
     """
-    Classe para gerar apresentações de slides usando workflow N8N
+    Class to generate slide presentations using N8N workflow
     """
     
     def __init__(self, webhook_url: Optional[str] = None, timeout: int = 120):
         """
-        Inicializa o gerador de slides
+        Initializes the slide generator
         
         Args:
-            webhook_url: URL do webhook N8N. Se None, usa variável de ambiente N8N_SLIDES_WEBHOOK_URL
-            timeout: Timeout em segundos para a requisição (padrão: 120s)
+            webhook_url: N8N webhook URL. If None, uses environment variable N8N_SLIDES_WEBHOOK_URL
+            timeout: Timeout in seconds for the request (default: 120s)
         """
         self.webhook_url = webhook_url or os.getenv(
             "N8N_SLIDES_WEBHOOK_URL",
@@ -47,18 +47,18 @@ class CreateSlidesAI:
     
     def generate_slides(self, request: SlidesRequest) -> dict:
         """
-        Gera uma apresentação de slides usando IA via N8N
+        Generates a slide presentation using AI via N8N
         
         Args:
-            request: Objeto SlidesRequest com os parâmetros da apresentação
+            request: SlidesRequest object with presentation parameters
             
         Returns:
-            dict: Resposta do N8N com a estrutura da apresentação
+            dict: N8N response with the presentation structure
             
         Raises:
-            TimeoutError: Se a requisição exceder o timeout
-            ConnectionError: Se houver erro de conexão
-            ValueError: Se a resposta do N8N for inválida
+            TimeoutError: If the request exceeds timeout
+            ConnectionError: If there is a connection error
+            ValueError: If the N8N response is invalid
         """
         payload = {
             "title": request.title,
@@ -87,17 +87,17 @@ class CreateSlidesAI:
                     }
                 )
                 
-                # Verifica status HTTP
+                # Verify HTTP status
                 response.raise_for_status()
                 
                 # Parse JSON
                 result = response.json()
                 
-                # Validação básica da resposta
+                # Basic response validation
                 if not isinstance(result, dict):
                     raise ValueError(f"Resposta inválida do N8N: esperado dict, recebido {type(result)}")
                 
-                # Log de sucesso (opcional)
+                # Success log (optional)
                 print(f"✅ Slides gerados com sucesso: {request.title}")
                 
                 return result
@@ -123,13 +123,13 @@ class CreateSlidesAI:
     
     async def generate_slides_async(self, request: SlidesRequest) -> dict:
         """
-        Versão assíncrona do generate_slides
+        Asynchronous version of generate_slides
         
         Args:
-            request: Objeto SlidesRequest com os parâmetros da apresentação
+            request: SlidesRequest object with presentation parameters
             
         Returns:
-            dict: Resposta do N8N com a estrutura da apresentação
+            dict: N8N response with the presentation structure
         """
         payload = {
             "title": request.title,
@@ -187,10 +187,10 @@ class CreateSlidesAI:
             raise ValueError(f"Erro ao processar resposta do N8N: {str(e)}") from e
 
 
-# ============== EXEMPLO DE USO ==============
+# ============== USAGE EXAMPLE ==============
 
 if __name__ == "__main__":
-    # Teste básico
+    # Basic test
     generator = CreateSlidesAI()
     
     request = SlidesRequest(

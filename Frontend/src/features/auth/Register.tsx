@@ -141,7 +141,7 @@ export default function RegisterPage({
         const success = await register(name, email, school, password);
 
         if (success) {
-          // Criar perfil da escola automaticamente
+          // Automatically create school profile
           try {
             await addProfile({
               name: school,
@@ -151,9 +151,9 @@ export default function RegisterPage({
             });
           } catch (schoolError) {
             console.error("Erro ao criar perfil da escola:", schoolError);
-            // Não falha o registro se a escola não for criada
+            // Do not fail registration if school is not created
           }
-          
+
           if (onRegisterSuccess) onRegisterSuccess();
         } else {
           setErrors({
@@ -213,98 +213,98 @@ export default function RegisterPage({
 
             {/* School Customization Fields */}
             <div className="w-full max-w-xs space-y-3 mb-8">
-                <div>
-                  <label
-                    htmlFor="institution"
-                    className="block text-xs font-medium mb-1.5"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    Nível de Ensino (Opcional)
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Building
-                        className="h-4 w-4"
-                        style={{ color: "var(--text-tertiary)" }}
-                      />
-                    </div>
-                    <input
-                      id="institution"
-                      type="text"
-                      value={institution}
-                      onChange={(e) => setInstitution(e.target.value)}
-                      disabled={isLoading}
-                      className="block w-full pl-9 pr-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition disabled:opacity-50 placeholder-(--text-tertiary)"
-                      style={{
-                        borderColor: "var(--border-color)",
-                        color: "var(--text-primary)",
-                        backgroundColor: "var(--input-bg)",
-                      }}
-                      placeholder="Ex: Ensino Médio"
+              <div>
+                <label
+                  htmlFor="institution"
+                  className="block text-xs font-medium mb-1.5"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Nível de Ensino (Opcional)
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <Building
+                      className="h-4 w-4"
+                      style={{ color: "var(--text-tertiary)" }}
                     />
                   </div>
+                  <input
+                    id="institution"
+                    type="text"
+                    value={institution}
+                    onChange={(e) => setInstitution(e.target.value)}
+                    disabled={isLoading}
+                    className="block w-full pl-9 pr-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition disabled:opacity-50 placeholder-(--text-tertiary)"
+                    style={{
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                      backgroundColor: "var(--input-bg)",
+                    }}
+                    placeholder="Ex: Ensino Médio"
+                  />
                 </div>
+              </div>
 
-                <div>
-                  <label
-                    htmlFor="city"
-                    className="block text-xs font-medium mb-1.5"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    Cidade (Opcional)
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <MapPin
-                        className="h-4 w-4"
-                        style={{ color: "var(--text-tertiary)" }}
-                      />
-                    </div>
-                    <input
-                      id="city"
-                      type="text"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      disabled={isLoading}
-                      className="block w-full pl-9 pr-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition disabled:opacity-50 placeholder-(--text-tertiary)"
-                      style={{
-                        borderColor: "var(--border-color)",
-                        color: "var(--text-primary)",
-                        backgroundColor: "var(--input-bg)",
-                      }}
-                      placeholder="Ex: São Paulo - SP"
+              <div>
+                <label
+                  htmlFor="city"
+                  className="block text-xs font-medium mb-1.5"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Cidade (Opcional)
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <MapPin
+                      className="h-4 w-4"
+                      style={{ color: "var(--text-tertiary)" }}
                     />
                   </div>
+                  <input
+                    id="city"
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    disabled={isLoading}
+                    className="block w-full pl-9 pr-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition disabled:opacity-50 placeholder-(--text-tertiary)"
+                    style={{
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                      backgroundColor: "var(--input-bg)",
+                    }}
+                    placeholder="Ex: São Paulo - SP"
+                  />
                 </div>
+              </div>
 
-                <div>
-                  <label
-                    className="block text-xs font-medium mb-1.5"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    Cor de Identificação
-                  </label>
-                  <div className="grid grid-cols-6 gap-2">
-                    {COLORS.map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setSchoolColor(color)}
-                        className={`h-6 w-6 rounded flex items-center justify-center transition-all ${
-                          schoolColor === color
-                            ? "ring-2 ring-offset-1 ring-(--primary-color) scale-110"
-                            : "hover:scale-105"
-                        }`}
-                        style={{ backgroundColor: color }}
-                        disabled={isLoading}
-                      >
-                        {schoolColor === color && (
-                          <CheckCircle2 className="w-3 h-3 text-white" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
+              <div>
+                <label
+                  className="block text-xs font-medium mb-1.5"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Cor de Identificação
+                </label>
+                <div className="grid grid-cols-6 gap-2">
+                  {COLORS.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => setSchoolColor(color)}
+                      className={`h-6 w-6 rounded flex items-center justify-center transition-all ${
+                        schoolColor === color
+                          ? "ring-2 ring-offset-1 ring-(--primary-color) scale-110"
+                          : "hover:scale-105"
+                      }`}
+                      style={{ backgroundColor: color }}
+                      disabled={isLoading}
+                    >
+                      {schoolColor === color && (
+                        <CheckCircle2 className="w-3 h-3 text-white" />
+                      )}
+                    </button>
+                  ))}
                 </div>
+              </div>
             </div>
             <h2
               className="text-xl font-bold mb-2"

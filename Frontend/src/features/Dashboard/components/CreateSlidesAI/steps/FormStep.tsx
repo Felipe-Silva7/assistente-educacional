@@ -56,7 +56,6 @@ export const FormStep: React.FC<FormStepProps> = ({
         />
       </div>
 
-      {/* Botão Gerar */}
       <div className="flex justify-end">
         <button
           onClick={onGenerate}

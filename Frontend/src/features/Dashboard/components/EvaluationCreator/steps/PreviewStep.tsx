@@ -4,7 +4,7 @@ import type {
   UserData,
   EvaluationType_Option,
 } from "../types";
-import { normalizeN8nResponse } from "../pdf/PDFGenerator";
+import { normalizeN8nResponse } from "../pdf/PDFRenderer";
 import { PreviewHeader } from "../preview/PreviewHeader";
 import { EvaluationHeader } from "../preview/EvaluationHeader";
 import { InstructionsSection } from "../preview/InstructionsSection";
@@ -25,7 +25,7 @@ export const PreviewStep: React.FC<PreviewStepProps> = ({
   userData,
   evaluationTypes,
 }) => {
-  // Normaliza resposta do N8N para formato esperado
+  // Normalize N8N response to expected format
   const normalized = normalizeN8nResponse(generatedContent);
 
   return (

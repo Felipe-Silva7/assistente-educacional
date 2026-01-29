@@ -1,5 +1,10 @@
-import { useState, useEffect } from "react";
-import { Lock, ArrowLeft, CheckCircle, Eye, EyeOff, Menu, X, ArrowRight } from "lucide-react";
+import { useState } from "react";
+import {
+  Lock,
+  CheckCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { resetPassword } from "../../lib/api/auth";
 import { useAuth } from "../../app/AuthContext";
 import { supabase } from "../../lib/supabase";
@@ -54,21 +59,26 @@ export default function ResetPasswordPage({
       try {
         console.log("Iniciando handleSubmit em ResetPassword...");
 
-        // Verificamos a sessão atual
-        let { data: { session } } = await supabase.auth.getSession();
+        // Check the current session
+        let {
+          data: { session },
+        } = await supabase.auth.getSession();
         console.log("Sessão atual detectada:", session ? "Sim" : "Não");
 
-        // Se não houver sessão, tentamos forçar do hash
+        // If no session exists, try to force it from the hash
         const hash = window.location.hash;
         if (!session && hash.includes("access_token=")) {
-          console.log("Sessão ausente, mas hash detectado. Tentando setSession...");
+          console.log(
+            "Sessão ausente, mas hash detectado. Tentando setSession...",
+          );
           const params = new URLSearchParams(hash.replace("#", "?"));
           const accessToken = params.get("access_token");
           if (accessToken) {
-            const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
-              access_token: accessToken,
-              refresh_token: params.get("refresh_token") || "",
-            });
+            const { data: sessionData, error: sessionError } =
+              await supabase.auth.setSession({
+                access_token: accessToken,
+                refresh_token: params.get("refresh_token") || "",
+              });
 
             if (sessionError) {
               console.error("Erro ao setar sessão via hash:", sessionError);
@@ -76,13 +86,20 @@ export default function ResetPasswordPage({
             }
 
             session = sessionData.session;
-            console.log("Sessão definida com sucesso via hash:", session ? "Sim" : "Não");
+            console.log(
+              "Sessão definida com sucesso via hash:",
+              session ? "Sim" : "Não",
+            );
           }
         }
 
         if (!session) {
-          console.error("Nenhuma sessão ativa encontrada após todas as tentativas.");
-          throw new Error("Sessão de autenticação ausente! Por favor, use o link enviado para o seu e-mail.");
+          console.error(
+            "Nenhuma sessão ativa encontrada após todas as tentativas.",
+          );
+          throw new Error(
+            "Sessão de autenticação ausente! Por favor, use o link enviado para o seu e-mail.",
+          );
         }
 
         console.log("Chamando supabase.auth.updateUser...");
@@ -99,7 +116,9 @@ export default function ResetPasswordPage({
         setIsSuccess(true);
       } catch (error: any) {
         console.error("Erro ao redefinir senha:", error);
-        const message = error.message || "Verifique se o link ainda é válido ou se já expirou.";
+        const message =
+          error.message ||
+          "Verifique se o link ainda é válido ou se já expirou.";
         setErrors({ password: `Erro ao redefinir senha: ${message}` });
       } finally {
         setIsLoading(false);
@@ -137,7 +156,7 @@ export default function ResetPasswordPage({
           </div>
         </nav>
 
-        <main className="flex-grow flex items-center justify-center p-4 pt-24 pb-12">
+        <main className="grow flex items-center justify-center p-4 pt-24 pb-12">
           <div className="w-full max-w-md lg:max-w-5xl">
             <div
               className="bg-(--card-bg) rounded-2xl shadow-lg border lg:flex lg:overflow-hidden"
@@ -192,7 +211,8 @@ export default function ResetPasswordPage({
                   className="text-base mb-8"
                   style={{ color: "var(--text-tertiary)" }}
                 >
-                  Sua senha foi atualizada. Agora você já pode acessar sua conta normalmente com a nova senha.
+                  Sua senha foi atualizada. Agora você já pode acessar sua conta
+                  normalmente com a nova senha.
                 </p>
 
                 <button
@@ -207,7 +227,6 @@ export default function ResetPasswordPage({
           </div>
         </main>
 
-        {/* Footer */}
         <footer
           className="text-white py-12 px-4"
           style={{ backgroundColor: "#202124" }}
@@ -219,7 +238,9 @@ export default function ResetPasswordPage({
                   <div>
                     <img src={LogoClean} alt="Logo" className="w-8 h-8 " />
                   </div>
-                  <span className="text-lg font-semibold">SIGA - Sistema Inteligente de Gestão Acadêmica</span>
+                  <span className="text-lg font-semibold">
+                    SIGA - Sistema Inteligente de Gestão Acadêmica
+                  </span>
                 </div>
                 <p className="text-sm" style={{ color: "#9aa0a6" }}>
                   Educação impulsionada por inteligência artificial
@@ -240,7 +261,6 @@ export default function ResetPasswordPage({
 
   return (
     <div className="min-h-screen bg-(--bg-primary) flex flex-col">
-      {/* Navigation */}
       <nav className="fixed top-0 w-full bg-(--header-bg) shadow-sm z-50 border-b border-(--border-color)">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
@@ -259,13 +279,12 @@ export default function ResetPasswordPage({
         </div>
       </nav>
 
-      <main className="flex-grow flex items-center justify-center p-4 pt-24 pb-12">
+      <main className="grow flex items-center justify-center p-4 pt-24 pb-12">
         <div className="w-full max-w-md lg:max-w-5xl">
           <div
             className="bg-(--card-bg) rounded-2xl shadow-lg border lg:flex lg:overflow-hidden"
             style={{ borderColor: "var(--border-color)" }}
           >
-            {/* Logo Section - Desktop */}
             <div
               className="hidden lg:flex lg:w-5/12 lg:flex-col lg:items-center lg:justify-center lg:p-12"
               style={{ backgroundColor: "var(--bg-secondary)" }}
@@ -292,7 +311,6 @@ export default function ResetPasswordPage({
               </p>
             </div>
 
-            {/* Form Section */}
             <div className="p-8 lg:w-7/12 lg:p-12">
               <div className="text-center mb-8 lg:text-left">
                 <h1
@@ -310,7 +328,6 @@ export default function ResetPasswordPage({
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
-                {/* New Password Input */}
                 <div>
                   <label
                     htmlFor="password"
@@ -359,7 +376,6 @@ export default function ResetPasswordPage({
                   )}
                 </div>
 
-                {/* Confirm Password Input */}
                 <div>
                   <label
                     htmlFor="confirmPassword"
@@ -417,7 +433,6 @@ export default function ResetPasswordPage({
         </div>
       </main>
 
-      {/* Footer */}
       <footer
         className="text-white py-12 px-4"
         style={{ backgroundColor: "#202124" }}

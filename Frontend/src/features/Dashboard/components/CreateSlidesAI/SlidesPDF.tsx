@@ -85,7 +85,6 @@ export const SlidesPDF: React.FC<SlidesPDFProps> = ({ data }) => {
       {data.slides.map((slide, index) => (
         <Page key={index} size="A4" orientation="landscape" style={[styles.page, { backgroundColor: index === 0 ? bgColor : "#FFFFFF" }]}>
           <View style={styles.slideContainer}>
-            {/* Decoration */}
             <View style={[styles.decoration, { backgroundColor: primaryColor, borderRadius: 50 }]} />
 
             {slide.type === "title" || index === 0 ? (
