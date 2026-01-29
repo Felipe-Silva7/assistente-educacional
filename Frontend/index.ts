@@ -4,7 +4,7 @@ import index from "./index.html";
 const BACKEND_URL = (process.env.BACKEND_URL || "http://localhost:8000").replace(/\/+$/, "");
 
 const server = serve({
-  hostname: "localhost",
+  hostname: "0.0.0.0",
   port: 3000,
   routes: {
     "/api/*": async (req) => {
