@@ -1,5 +1,19 @@
 import { useMemo, useState } from "react";
 import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  Cell,
+  PieChart,
+  Pie,
+} from "recharts";
+import {
   BarChart3,
   TrendingUp,
   Users,
@@ -17,20 +31,18 @@ import {
   Share2,
   Target,
   Download,
+  ChevronUp,
+  ChevronDown,
+  Minus,
 } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
 import { useSchoolProfile } from "../../../app/SchoolProfileContext";
 import { useClasses } from "../../../hooks/useClasses";
-import { useStudents } from "../../../hooks/useStudents";
-import { useActivities } from "../../../hooks/useActivities";
-import { useEnrollments } from "../../../hooks/useEnrollments";
-import { useGrades } from "../../../hooks/useGrades";
+import { useAnalytics } from "../../../hooks/useAnalytics";
 import type {
   ClassData,
-  ActivityData,
-  EnrollmentData,
-  ActivityGradeData,
-  StudentData,
+  AnalyticsReport,
+  StudentRanking,
 } from "../../../lib/api";
 
 interface ReportsManagerProps {
@@ -41,71 +53,6 @@ interface ReportsManagerProps {
 
 type TimeRange = "day" | "week" | "month" | "quarter" | "year";
 type ReportType = "performance" | "engagement" | "attendance" | "completion";
-
-interface PerformanceData {
-  overall: {
-    averageScore: number;
-    trend: string;
-    totalStudents: number;
-    completionRate: string;
-  };
-  bySubject: Array<{
-    subject: string;
-    score: number;
-    trend: string;
-    color: string;
-  }>;
-  trends: Array<{
-    week: string;
-    score: number;
-  }>;
-  insights: string[];
-  recommendations: string[];
-}
-
-interface EngagementData {
-  overall: {
-    participation: string;
-    assignments: string;
-    discussions: string;
-    trend: string;
-  };
-  topEngaged: Array<{
-    name: string;
-    participation: string;
-    activities: number;
-  }>;
-  lowEngaged: Array<{
-    name: string;
-    participation: string;
-    activities: number;
-  }>;
-}
-
-interface AttendanceData {
-  overall: {
-    attendanceRate: string;
-    absences: number;
-    late: number;
-    trend: string;
-  };
-  byDay: Array<{
-    day: string;
-    attendance: string;
-  }>;
-}
-
-function isPerformanceData(data: any): data is PerformanceData {
-  return data && data.overall && "averageScore" in data.overall;
-}
-
-function isEngagementData(data: any): data is EngagementData {
-  return data && data.overall && "participation" in data.overall;
-}
-
-function isAttendanceData(data: any): data is AttendanceData {
-  return data && data.overall && "attendanceRate" in data.overall;
-}
 
 export default function ReportsManager({
   onClose,
@@ -118,30 +65,33 @@ export default function ReportsManager({
   const [selectedClass, setSelectedClass] = useState<string>("all");
   const [timeRange, setTimeRange] = useState<TimeRange>("month");
   const [showFilters, setShowFilters] = useState(false);
+  
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
+  const [minScore, setMinScore] = useState<number | "">("");
+  const [filterStatus, setFilterStatus] = useState<string>("Todos");
 
-  // Use React Query hooks for optimized data fetching
   const { data: apiClasses = [], isLoading: loadingClasses } = useClasses(
     token,
-    activeProfile?.id,
+    activeProfile?.id
   );
-  const { data: students = [], isLoading: loadingStudents } = useStudents(
-    token,
-    activeProfile?.id,
-  );
-  const { data: activities = [], isLoading: loadingActivities } = useActivities(
-    token,
-    activeProfile?.id,
-  );
-  const { data: enrollments = [], isLoading: loadingEnrollments } =
-    useEnrollments(token, activeProfile?.id);
-  const { data: grades = [], isLoading: loadingGrades } = useGrades(token);
 
-  const loading =
-    loadingClasses ||
-    loadingStudents ||
-    loadingActivities ||
-    loadingEnrollments ||
-    loadingGrades;
+  const filters = useMemo(() => ({
+    startDate: startDate || undefined,
+    endDate: endDate || undefined,
+    minScore: typeof minScore === "number" ? minScore : undefined,
+    status: filterStatus !== "Todos" ? filterStatus : undefined,
+  }), [startDate, endDate, minScore, filterStatus]);
+
+  const { data: analytics, isLoading: loadingAnalytics, refetch: refetchAnalytics } = useAnalytics(
+    token,
+    activeProfile?.id,
+    selectedClass,
+    timeRange,
+    filters
+  );
+
+  const loading = loadingClasses || loadingAnalytics;
 
   const classes = useMemo(() => {
     const opts = [{ id: "all", name: "Todas as Turmas" }];
@@ -149,7 +99,7 @@ export default function ReportsManager({
       opts.push({
         id: c.id,
         name: c.subject ? `${c.name} - ${c.subject}` : c.name,
-      }),
+      })
     );
     return opts;
   }, [apiClasses]);
@@ -189,273 +139,10 @@ export default function ReportsManager({
     },
   ];
 
-  const scoped = useMemo(() => {
-    const classId = selectedClass !== "all" ? selectedClass : null;
-
-    // Filter by class if selected
-    const scopedActivities = classId
-      ? activities.filter((a) => a.class_id === classId)
-      : activities;
-
-    const scopedEnrollments = classId
-      ? enrollments.filter((e) => e.class_id === classId)
-      : enrollments;
-
-    // Map enrollments count by class ID for accurate completion rate calculation
-    const enrollmentsByClass = new Map<string, number>();
-    enrollments.forEach((e) => {
-      enrollmentsByClass.set(
-        e.class_id,
-        (enrollmentsByClass.get(e.class_id) || 0) + 1,
-      );
-    });
-
-    // Determine relevant students
-    const studentIds = new Set(scopedEnrollments.map((e) => e.student_id));
-
-    // Filter grades
-    const activityIds = new Set(scopedActivities.map((a) => a.id));
-    const scopedGrades = grades.filter(
-      (g) => activityIds.has(g.activity_id) && studentIds.has(g.student_id),
-    );
-
-    const submittedGrades = scopedGrades.filter(
-      (g) => g.status === "submitted" || g.status === "graded",
-    );
-
-    // Calculate expected submissions correctly:
-    // Sum of (students in class) for each activity in scope
-    let expectedSubmissions = 0;
-    if (classId) {
-      // If single class selected: activities count * students in that class
-      const studentsInClass = enrollmentsByClass.get(classId) || 0;
-      expectedSubmissions = scopedActivities.length * studentsInClass;
-    } else {
-      // If all classes: iterate activities and add students for each activity's class
-      scopedActivities.forEach((activity) => {
-        expectedSubmissions += enrollmentsByClass.get(activity.class_id) || 0;
-      });
-    }
-
-    const completionRate =
-      expectedSubmissions > 0
-        ? submittedGrades.length / expectedSubmissions
-        : 0;
-
-    const scored = scopedGrades.filter(
-      (g) => g.score !== undefined && g.score !== null,
-    );
-    const averageScore =
-      scored.length > 0
-        ? scored.reduce((acc, g) => acc + (g.score as number), 0) /
-          scored.length
-        : 0;
-
-    return {
-      classId,
-      scopedActivities,
-      scopedEnrollments,
-      scopedGrades,
-      submittedGrades,
-      expectedSubmissions,
-      completionRate,
-      averageScore,
-    };
-  }, [selectedClass, activities, enrollments, grades]);
-
-  const reportData = useMemo(() => {
-    const completionRateStr = `${Math.round(scoped.completionRate * 100)}%`;
-    const trend = "—";
-
-    const subjectPalette = [
-      "#1967d2",
-      "#d93025",
-      "#188038",
-      "#f9ab00",
-      "#9334e6",
-      "#ea580c",
-    ];
-    const activityById = new Map(activities.map((a) => [a.id, a]));
-    const classById = new Map(apiClasses.map((c) => [c.id, c]));
-
-    const scoresBySubject: Record<string, number[]> = {};
-    scoped.scopedGrades.forEach((g) => {
-      if (g.score === undefined || g.score === null) return;
-      const act = activityById.get(g.activity_id);
-      const subject =
-        act?.subject ||
-        (act ? classById.get(act.class_id)?.subject : undefined) ||
-        "Sem matéria";
-      (scoresBySubject[subject] ||= []).push(g.score as number);
-    });
-
-    const bySubject = Object.entries(scoresBySubject).map(
-      ([subject, scores], idx) => {
-        const avg = scores.reduce((a, b) => a + b, 0) / (scores.length || 1);
-        return {
-          subject,
-          score: avg,
-          trend: "—",
-          color: subjectPalette[idx % subjectPalette.length] || "#1967d2",
-        };
-      },
-    );
-
-    const trends = (() => {
-      const sortedActs = [...scoped.scopedActivities].sort((a, b) => {
-        const aTime = a.due_date ? new Date(a.due_date).getTime() : 0;
-        const bTime = b.due_date ? new Date(b.due_date).getTime() : 0;
-        return aTime - bTime;
-      });
-      const last = sortedActs.slice(-4);
-      return last.map((act, idx) => {
-        const actGrades = scoped.scopedGrades.filter(
-          (g) =>
-            g.activity_id === act.id &&
-            g.score !== undefined &&
-            g.score !== null,
-        );
-        const avg =
-          actGrades.length > 0
-            ? actGrades.reduce((a, g) => a + (g.score as number), 0) /
-              actGrades.length
-            : 0;
-        return { week: `Sem ${idx + 1}`, score: avg };
-      });
-    })();
-
-    const insights: string[] = [];
-    const recommendations: string[] = [];
-    if (bySubject.length > 0) {
-      const sorted = [...bySubject].sort((a, b) => a.score - b.score);
-      const weakest = sorted[0];
-      const strongest = sorted[sorted.length - 1];
-      if (weakest)
-        insights.push(
-          `Menor média em ${weakest.subject}: ${weakest.score.toFixed(1)}`,
-        );
-      if (strongest)
-        insights.push(
-          `Maior média em ${strongest.subject}: ${strongest.score.toFixed(1)}`,
-        );
-      if (weakest)
-        recommendations.push(
-          `Reforçar conteúdos de ${weakest.subject} com atividades extras`,
-        );
-    }
-    if (scoped.expectedSubmissions > 0) {
-      const missing =
-        scoped.expectedSubmissions - scoped.submittedGrades.length;
-      if (missing > 0)
-        insights.push(`${missing} entregas pendentes no período selecionado`);
-    }
-
-    // NOTE: Participation is intentionally approximated.
-    // We compute participation as submissions / total scoped activities.
-    // This does NOT account for per-class activity assignment or multi-class enrollments.
-    // A correct calculation would require matching each activity to each student's enrollment.
-
-    const studentParticipation = (() => {
-      const totalActivities = scoped.scopedActivities.length || 1;
-      const perStudent: Record<string, number> = {};
-      scoped.submittedGrades.forEach((g) => {
-        perStudent[g.student_id] = (perStudent[g.student_id] || 0) + 1;
-      });
-      const items = Object.entries(perStudent).map(([studentId, submitted]) => {
-        const st = students.find((s) => s.id === studentId);
-        const studentEnrollment = enrollments.find(
-          (e) => e.student_id === studentId,
-        );
-        const pct = Math.round((submitted / totalActivities) * 100);
-
-        return {
-          studentId,
-          name: st?.full_name || "Aluno",
-          participation: `${pct}%`,
-          activities: submitted,
-        };
-      });
-      const sorted = [...items].sort((a, b) => b.activities - a.activities);
-      return { top: sorted.slice(0, 3), low: sorted.slice(-3).reverse() };
-    })();
-
-    const performanceData: PerformanceData = {
-      overall: {
-        averageScore: scoped.averageScore,
-        trend,
-        totalStudents: scoped.scopedEnrollments.length,
-        completionRate: completionRateStr,
-      },
-      bySubject,
-      trends,
-      insights: insights.length
-        ? insights
-        : ["Sem dados suficientes para gerar insights."],
-      recommendations: recommendations.length
-        ? recommendations
-        : ["Crie mais atividades para alimentar relatórios automáticos."],
-    };
-
-    const engagementData: EngagementData = {
-      overall: {
-        participation: completionRateStr,
-        assignments: completionRateStr,
-        discussions: "—",
-        trend,
-      },
-      topEngaged: studentParticipation.top.map((s) => ({
-        name: s.name,
-        participation: s.participation,
-        activities: s.activities,
-      })),
-      lowEngaged: studentParticipation.low.map((s) => ({
-        name: s.name,
-        participation: s.participation,
-        activities: s.activities,
-      })),
-    };
-
-    const absences = Math.max(
-      scoped.expectedSubmissions - scoped.submittedGrades.length,
-      0,
-    );
-    const attendanceData: AttendanceData = {
-      overall: {
-        attendanceRate: completionRateStr,
-        absences,
-        late: 0,
-        trend,
-      },
-      byDay: ["Seg", "Ter", "Qua", "Qui", "Sex"].map((day) => ({
-        day,
-        attendance: completionRateStr,
-      })),
-    };
-
-    switch (reportType) {
-      case "performance":
-        return performanceData;
-      case "engagement":
-        return engagementData;
-      case "attendance":
-        return attendanceData;
-      default:
-        return performanceData;
-    }
-  }, [
-    activities,
-    grades,
-    reportType,
-    scoped,
-    students,
-    apiClasses,
-    enrollments,
-  ]);
-
   const handleExport = (format: string) => {
     console.log(`Exportando relatório em ${format}`);
     alert(`Relatório exportado em formato ${format}`);
-    onExport?.(reportData);
+    onExport?.(analytics);
   };
 
   const handlePrint = () => {
@@ -467,7 +154,7 @@ export default function ReportsManager({
   };
 
   const handleRefresh = () => {
-    alert("Dados atualizados!");
+    refetchAnalytics();
   };
 
   const StatCard = ({ title, value, icon: Icon, trend, color }: any) => (
@@ -478,9 +165,9 @@ export default function ReportsManager({
         </div>
         {trend && (
           <span
-            className={`text-xs font-medium px-2 py-1 rounded-full ${trend.startsWith("+") ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+            className={`text-xs font-medium px-2 py-1 rounded-full ${trend === "up" ? "bg-green-100 text-green-700" : trend === "down" ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-700"}`}
           >
-            {trend}
+            {trend === "up" ? "↑" : trend === "down" ? "↓" : "→"}
           </span>
         )}
       </div>
@@ -490,103 +177,188 @@ export default function ReportsManager({
   );
 
   const renderPerformanceReport = () => {
-    const data = reportData;
-
-    if (!isPerformanceData(data)) {
-      return <div>Dados de desempenho não disponíveis</div>;
-    }
+    if (!analytics) return null;
 
     return (
       <div className="space-y-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
             title="Nota Média"
-            value={data.overall.averageScore.toFixed(1)}
+            value={analytics.overall.average_score.toFixed(1)}
             icon={Award}
-            trend={data.overall.trend}
+            trend={analytics.overall.performance_trend_direction}
             color="text-(--primary-color)"
           />
           <StatCard
             title="Taxa de Conclusão"
-            value={data.overall.completionRate}
+            value={`${Math.round(analytics.overall.completion_rate * 100)}%`}
             icon={CheckCircle}
             color="text-(--success-color)"
           />
           <StatCard
             title="Total de Alunos"
-            value={data.overall.totalStudents}
+            value={analytics.overall.total_students}
             icon={Users}
             color="text-(--purple-color)"
           />
           <StatCard
-            title="Tendência"
-            value={data.overall.trend}
-            icon={TrendingUp}
+            title="Atividades"
+            value={analytics.overall.total_activities}
+            icon={BookOpen}
             color="text-(--warning-color)"
           />
         </div>
 
-        <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
-          <h4 className="font-bold mb-4 text-(--text-primary)">
-            Desempenho por Matéria
-          </h4>
-          <div className="space-y-3">
-            {data.bySubject.map((subject, index) => (
-              <div key={index} className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-3 h-3 rounded-full"
-                    style={{ backgroundColor: subject.color }}
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 text-(--text-primary)">
+              Desempenho por Matéria
+            </h4>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={analytics.subjects}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="subject" />
+                  <YAxis domain={[0, 10]} />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: 'var(--card-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
                   />
-                  <span className="text-(--text-primary)">
-                    {subject.subject}
-                  </span>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span className="font-bold text-(--text-primary)">
-                    {subject.score.toFixed(1)}
-                  </span>
-                  <span className="text-sm px-2 py-1 rounded-full bg-green-100 text-green-700">
-                    {subject.trend}
-                  </span>
-                </div>
-              </div>
-            ))}
+                  <Bar dataKey="score" fill="var(--primary-color)" radius={[4, 4, 0, 0]}>
+                    {analytics.subjects.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={index % 2 === 0 ? "var(--primary-color)" : "var(--secondary-color)"} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 text-(--text-primary)">
+              Tendência de Desempenho
+            </h4>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={analytics.performance_trends}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="label" />
+                  <YAxis domain={[0, 10]} />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: 'var(--card-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="score" 
+                    stroke="var(--primary-color)" 
+                    strokeWidth={3}
+                    dot={{ r: 4 }}
+                    activeDot={{ r: 6 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
-          <h4 className="font-bold mb-4 text-(--text-primary)">
-            Tendência de Desempenho
-          </h4>
-          <div className="h-48 flex items-end gap-2">
-            {data.trends.map((item, index) => (
-              <div key={index} className="flex-1 flex flex-col items-center">
-                <div
-                  className="w-8 rounded-t-lg bg-linear-to-t from-blue-500 to-blue-300 transition-all hover:opacity-80"
-                  style={{ height: `${(item.score / 10) * 100}%` }}
-                />
-                <span className="mt-2 text-xs text-(--text-tertiary)">
-                  {item.week}
-                </span>
-                <span className="text-xs font-bold text-(--text-primary)">
-                  {item.score.toFixed(1)}
-                </span>
+        <div className="grid md:grid-cols-3 gap-6">
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 flex items-center gap-2 text-(--text-primary)">
+              <Award className="w-5 h-5 text-yellow-500" />
+              Top Alunos
+            </h4>
+            <div className="space-y-3">
+              {analytics.rankings.top_students.map((student, index) => (
+                <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-(--background-alt)">
+                  <div className="flex items-center gap-3">
+                    <span className="font-bold text-yellow-600">#{index + 1}</span>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium text-(--text-primary)">{student.name}</span>
+                      <span className="text-[10px] text-(--text-tertiary)">{student.class_name}</span>
+                    </div>
+                  </div>
+                  <span className="text-sm font-bold text-(--primary-color)">{student.score.toFixed(1)}</span>
+                </div>
+              ))}
+              {analytics.rankings.top_students.length === 0 && (
+                <p className="text-sm text-(--text-tertiary) text-center py-4">Nenhum dado disponível</p>
+              )}
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 flex items-center gap-2 text-(--text-primary)">
+              <AlertCircle className="w-5 h-5 text-red-500" />
+              Alunos que Precisam de Atenção
+            </h4>
+            <div className="space-y-3">
+              {analytics.rankings.attention_needed.map((student, index) => (
+                <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-red-50">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium text-red-900">{student.name}</span>
+                    <span className="text-[10px] text-red-700">{student.class_name}</span>
+                  </div>
+                  <div className="flex flex-col items-end">
+                    <span className="text-sm font-bold text-red-700">{student.score.toFixed(1)}</span>
+                    <span className="text-[10px] text-red-500">{Math.round(student.participation * 100)}% participação</span>
+                  </div>
+                </div>
+              ))}
+              {analytics.rankings.attention_needed.length === 0 && (
+                <p className="text-sm text-(--text-tertiary) text-center py-4">Todos os alunos estão com bom desempenho!</p>
+              )}
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 flex items-center gap-2 text-(--text-primary)">
+              <Target className="w-5 h-5 text-purple-500" />
+              Distribuição de Notas
+            </h4>
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={[
+                      { name: "Aprovados", value: analytics.rankings.top_students.length },
+                      { name: "Atenção", value: analytics.rankings.attention_needed.length },
+                    ]}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={40}
+                    outerRadius={60}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    <Cell fill="var(--success-color)" />
+                    <Cell fill="var(--warning-color)" />
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex justify-center gap-4 mt-2">
+              <div className="flex items-center gap-1 text-[10px]">
+                <div className="w-2 h-2 rounded-full bg-(--success-color)" />
+                <span className="text-(--text-secondary)">Aprovados</span>
               </div>
-            ))}
+              <div className="flex items-center gap-1 text-[10px]">
+                <div className="w-2 h-2 rounded-full bg-(--warning-color)" />
+                <span className="text-(--text-secondary)">Atenção</span>
+              </div>
+            </div>
           </div>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
           <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
             <h4 className="font-bold mb-4 flex items-center gap-2 text-(--text-primary)">
-              <AlertCircle className="w-5 h-5 text-orange-500" />
-              Insights da IA
+              <TrendingUp className="w-5 h-5 text-blue-500" />
+              Insights
             </h4>
             <ul className="space-y-3">
-              {data.insights.map((insight, index) => (
+              {analytics.insights.map((insight, index) => (
                 <li key={index} className="flex items-start gap-2">
-                  <div className="w-2 h-2 rounded-full bg-orange-500 mt-2 shrink-0" />
+                  <div className="w-2 h-2 rounded-full bg-blue-500 mt-2 shrink-0" />
                   <span className="text-sm text-(--text-secondary)">
                     {insight}
                   </span>
@@ -601,7 +373,7 @@ export default function ReportsManager({
               Recomendações
             </h4>
             <ul className="space-y-3">
-              {data.recommendations.map((rec, index) => (
+              {analytics.recommendations.map((rec, index) => (
                 <li key={index} className="flex items-start gap-2">
                   <div className="w-2 h-2 rounded-full bg-green-500 mt-2 shrink-0" />
                   <span className="text-sm text-(--text-secondary)">{rec}</span>
@@ -615,63 +387,46 @@ export default function ReportsManager({
   };
 
   const renderEngagementReport = () => {
-    const data = reportData;
-
-    if (!isEngagementData(data)) {
-      return <div>Dados de engajamento não disponíveis</div>;
-    }
+    if (!analytics) return null;
 
     return (
       <div className="space-y-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
             title="Participação"
-            value={data.overall.participation}
+            value={`${Math.round(analytics.overall.completion_rate * 100)}%`}
             icon={Users}
-            trend={data.overall.trend}
+            trend={analytics.overall.performance_trend_direction}
             color="text-(--success-color)"
           />
           <StatCard
-            title="Atividades Entregues"
-            value={data.overall.assignments}
-            icon={CheckCircle}
+            title="Total Alunos"
+            value={analytics.overall.total_students}
+            icon={Users}
             color="text-(--primary-color)"
           />
           <StatCard
-            title="Discussões"
-            value={data.overall.discussions}
+            title="Atividades"
+            value={analytics.overall.total_activities}
             icon={BookOpen}
             color="text-(--purple-color)"
-          />
-          <StatCard
-            title="Tendência"
-            value={data.overall.trend}
-            icon={TrendingUp}
-            color="text-(--warning-color)"
           />
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
           <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
             <h4 className="font-bold mb-4 text-(--text-primary)">
-              Mais Engajados
+              Top Engajados
             </h4>
             <div className="space-y-3">
-              {data.topEngaged.map((student, index) => (
+              {analytics.rankings.top_students.map((student, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-2 hover:bg-(--bg-secondary) rounded"
+                  className="flex items-center justify-between p-3 rounded-lg bg-green-50 border border-green-100"
                 >
-                  <div>
-                    <p className="font-medium text-(--text-primary)">
-                      {student.name}
-                    </p>
-                    <p className="text-sm text-(--text-tertiary)">
-                      {student.activities} atividades
-                    </p>
-                  </div>
-                  <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
-                    {student.participation}
+                  <span className="font-medium text-green-900">{student.name}</span>
+                  <span className="text-sm font-bold text-green-700">
+                    {Math.round(student.participation * 100)}%
                   </span>
                 </div>
               ))}
@@ -680,24 +435,17 @@ export default function ReportsManager({
 
           <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
             <h4 className="font-bold mb-4 text-(--text-primary)">
-              Precisa de Atenção
+              Menos Engajados
             </h4>
             <div className="space-y-3">
-              {data.lowEngaged.map((student, index) => (
+              {analytics.rankings.attention_needed.map((student, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-2 hover:bg-(--bg-secondary) rounded"
+                  className="flex items-center justify-between p-3 rounded-lg bg-red-50 border border-red-100"
                 >
-                  <div>
-                    <p className="font-medium text-(--text-primary)">
-                      {student.name}
-                    </p>
-                    <p className="text-sm text-(--text-tertiary)">
-                      {student.activities} atividades
-                    </p>
-                  </div>
-                  <span className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">
-                    {student.participation}
+                  <span className="font-medium text-red-900">{student.name}</span>
+                  <span className="text-sm font-bold text-red-700">
+                    {Math.round(student.participation * 100)}%
                   </span>
                 </div>
               ))}
@@ -709,63 +457,140 @@ export default function ReportsManager({
   };
 
   const renderAttendanceReport = () => {
-    const data = reportData;
-
-    if (!isAttendanceData(data)) {
-      return <div>Dados de presença não disponíveis</div>;
-    }
+    if (!analytics) return null;
 
     return (
       <div className="space-y-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
             title="Taxa de Presença"
-            value={data.overall.attendanceRate}
+            value={`${Math.round(analytics.overall.completion_rate * 100)}%`}
             icon={Calendar}
-            trend={data.overall.trend}
+            trend={analytics.overall.performance_trend_direction}
             color="text-(--primary-color)"
           />
           <StatCard
-            title="Faltas"
-            value={data.overall.absences}
-            icon={AlertCircle}
-            color="text-red-600"
-          />
-          <StatCard
-            title="Atrasos"
-            value={data.overall.late}
-            icon={Clock}
-            color="text-(--warning-color)"
-          />
-          <StatCard
-            title="Tendência"
-            value={data.overall.trend}
-            icon={TrendingUp}
-            color="text-(--success-color)"
+            title="Total Alunos"
+            value={analytics.overall.total_students}
+            icon={Users}
+            color="text-(--purple-color)"
           />
         </div>
 
         <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
           <h4 className="font-bold mb-4 text-(--text-primary)">
-            Presença por Dia da Semana
+            Tendência de Engajamento
           </h4>
-          <div className="h-48 flex items-end gap-4">
-            {data.byDay.map((day, index) => (
-              <div key={index} className="flex-1 flex flex-col items-center">
-                <div className="relative w-12 h-40 bg-(--bg-accent) rounded-lg overflow-hidden">
-                  <div
-                    className="absolute bottom-0 w-full bg-linear-to-t from-blue-500 to-blue-300 transition-all"
-                    style={{ height: `${parseInt(day.attendance)}%` }}
-                  />
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={analytics.performance_trends.map(t => ({ ...t, participation: t.participation * 100 }))}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="label" />
+                <YAxis domain={[0, 100]} />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: 'var(--card-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="participation" 
+                  stroke="var(--success-color)" 
+                  strokeWidth={3}
+                  dot={{ r: 4 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderCompletionReport = () => {
+    if (!analytics) return null;
+
+    const completionData = [
+      { name: "Concluídas", value: analytics.overall.completion_rate * 100 },
+      { name: "Pendentes", value: (1 - analytics.overall.completion_rate) * 100 },
+    ];
+
+    const COLORS = ["var(--success-color)", "var(--border-color)"];
+
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <StatCard
+            title="Taxa de Conclusão"
+            value={`${Math.round(analytics.overall.completion_rate * 100)}%`}
+            icon={CheckCircle}
+            trend={analytics.overall.performance_trend_direction}
+            color="text-(--success-color)"
+          />
+          <StatCard
+            title="Total de Atividades"
+            value={analytics.overall.total_activities}
+            icon={BookOpen}
+            color="text-(--primary-color)"
+          />
+          <StatCard
+            title="Total de Alunos"
+            value={analytics.overall.total_students}
+            icon={Users}
+            color="text-(--purple-color)"
+          />
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 text-(--text-primary)">
+              Status de Conclusão Geral
+            </h4>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={completionData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {completionData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex justify-center gap-6 mt-4">
+              {completionData.map((entry, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[index] }} />
+                  <span className="text-sm text-(--text-secondary)">{entry.name}</span>
                 </div>
-                <span className="mt-2 font-medium text-(--text-primary)">
-                  {day.day}
-                </span>
-                <span className="text-sm text-(--text-tertiary)">
-                  {day.attendance}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl border border-(--border-color) bg-(--card-bg)">
+            <h4 className="font-bold mb-4 text-(--text-primary)">
+              Insights de Conclusão
+            </h4>
+            <div className="space-y-4">
+              {analytics.insights
+                .filter(i => i.toLowerCase().includes('conclusão') || i.toLowerCase().includes('participação'))
+                .map((insight, index) => (
+                  <div key={index} className="flex items-start gap-3 p-3 rounded-lg bg-blue-50">
+                    <AlertCircle className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+                    <p className="text-sm text-blue-900">{insight}</p>
+                  </div>
+                ))}
+              {analytics.insights.length === 0 && (
+                <p className="text-sm text-(--text-tertiary) text-center py-8">Nenhum insight disponível</p>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -773,6 +598,24 @@ export default function ReportsManager({
   };
 
   const renderReportContent = () => {
+    if (loadingAnalytics) {
+      return (
+        <div className="flex flex-col items-center justify-center py-20 space-y-4">
+          <RefreshCw className="w-10 h-10 text-(--primary-color) animate-spin" />
+          <p className="text-(--text-secondary) font-medium">Analisando dados com IA...</p>
+        </div>
+      );
+    }
+
+    if (!analytics) {
+      return (
+        <div className="flex flex-col items-center justify-center py-20 space-y-4">
+          <AlertCircle className="w-10 h-10 text-(--text-tertiary)" />
+          <p className="text-(--text-secondary) font-medium">Nenhum dado disponível para o período selecionado.</p>
+        </div>
+      );
+    }
+
     switch (reportType) {
       case "performance":
         return renderPerformanceReport();
@@ -780,6 +623,8 @@ export default function ReportsManager({
         return renderEngagementReport();
       case "attendance":
         return renderAttendanceReport();
+      case "completion":
+        return renderCompletionReport();
       default:
         return renderPerformanceReport();
     }
@@ -807,7 +652,7 @@ export default function ReportsManager({
             </div>
             <div>
               <h2 className="text-2xl font-bold text-(--text-primary)">
-                Relatórios com IA
+                Relatórios
               </h2>
               <p className="text-sm text-(--text-tertiary)">
                 Análise detalhada de desempenho
@@ -941,7 +786,9 @@ export default function ReportsManager({
                   </label>
                   <input
                     type="date"
-                    className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary)"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary) bg-(--card-bg)"
                   />
                 </div>
                 <div>
@@ -950,7 +797,9 @@ export default function ReportsManager({
                   </label>
                   <input
                     type="date"
-                    className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary)"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary) bg-(--card-bg)"
                   />
                 </div>
                 <div>
@@ -961,20 +810,40 @@ export default function ReportsManager({
                     type="number"
                     min="0"
                     max="10"
-                    className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary)"
+                    step="0.1"
+                    value={minScore}
+                    onChange={(e) => setMinScore(e.target.value === "" ? "" : Number(e.target.value))}
+                    className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary) bg-(--card-bg)"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1 text-(--text-primary)">
                     Status
                   </label>
-                  <select className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary)">
-                    <option>Todos</option>
-                    <option>Aprovados</option>
-                    <option>Em Recuperação</option>
-                    <option>Reprovados</option>
+                  <select
+                    value={filterStatus}
+                    onChange={(e) => setFilterStatus(e.target.value)}
+                    className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary) bg-(--card-bg)"
+                  >
+                    <option value="Todos">Todos</option>
+                    <option value="Aprovados">Aprovados (&gt;= 6.0)</option>
+                    <option value="Em Recuperação">Em Recuperação (4.0 - 5.9)</option>
+                    <option value="Reprovados">Reprovados (&lt; 4.0)</option>
                   </select>
                 </div>
+              </div>
+              <div className="flex justify-end mt-4">
+                <button
+                  onClick={() => {
+                    setStartDate("");
+                    setEndDate("");
+                    setMinScore("");
+                    setFilterStatus("Todos");
+                  }}
+                  className="text-sm text-red-600 hover:text-red-700 font-medium"
+                >
+                  Limpar Filtros
+                </button>
               </div>
             </div>
           )}

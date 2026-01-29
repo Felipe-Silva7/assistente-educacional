@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Mail, ArrowLeft, CheckCircle, Lock } from "lucide-react";
+import { recoverPassword } from "../../lib/api/auth";
 
 interface FormErrors {
   email?: string;
@@ -36,23 +37,29 @@ export default function ForgotPasswordPage({
 
     if (validateForm()) {
       setIsLoading(true);
-
-      setTimeout(() => {
-        console.log("Recuperação de senha para:", email);
-        setIsLoading(false);
+      try {
+        await recoverPassword(email);
         setEmailSent(true);
-      }, 2000);
+      } catch (error) {
+        console.error("Erro ao recuperar senha:", error);
+        setErrors({ email: "Ocorreu um erro ao enviar o email de recuperação. Tente novamente." });
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
-  const handleResend = () => {
+  const handleResend = async () => {
     setIsLoading(true);
-
-    setTimeout(() => {
-      console.log("Reenviando email para:", email);
-      setIsLoading(false);
+    try {
+      await recoverPassword(email);
       alert("Email reenviado com sucesso!");
-    }, 1500);
+    } catch (error) {
+      console.error("Erro ao reenviar email:", error);
+      alert("Erro ao reenviar email. Tente novamente.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleBackClick = () => {

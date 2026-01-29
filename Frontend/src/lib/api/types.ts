@@ -136,3 +136,44 @@ export type TokenResponse = {
   access_token: string;
   token_type: string;
 };
+
+export interface PerformanceTrend {
+  label: string;
+  score: number;
+  participation: number;
+}
+
+export interface SubjectPerformance {
+  subject: string;
+  score: number;
+  trend: string;
+  color: string;
+}
+
+export interface StudentRanking {
+  student_id: string;
+  name: string;
+  class_name: string;
+  score: number;
+  participation: number;
+  activities_completed: number;
+}
+
+export interface AnalyticsReport {
+  overall: {
+    average_score: number;
+    completion_rate: number;
+    total_students: number;
+    total_activities: number;
+    performance_trend_direction: "up" | "down" | "stable";
+  };
+  performance_trends: PerformanceTrend[];
+  subjects: SubjectPerformance[];
+  rankings: {
+    top_students: StudentRanking[];
+    attention_needed: StudentRanking[];
+  };
+  insights: string[];
+  recommendations: string[];
+}
+

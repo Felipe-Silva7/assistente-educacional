@@ -61,8 +61,11 @@ export default function UploadFileModal({
 
     setUploading(true);
 
-    setTimeout(() => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64Content = e.target?.result as string;
       const selectedClass = classes.find((c) => c.id === classId) || null;
+      
       const newFile = {
         name: selectedFile.name,
         type: getFileType(selectedFile.name),
@@ -73,6 +76,7 @@ export default function UploadFileModal({
         class_id: selectedClass?.id || null,
         color: "#1967d2", // Default color
         school_profile_id: activeProfile?.id,
+        base64: base64Content, // Adicionando o conteúdo base64
       };
 
       onUpload(newFile);
@@ -80,7 +84,14 @@ export default function UploadFileModal({
       setSelectedFile(null);
       setClassId("");
       onClose();
-    }, 1500);
+    };
+
+    reader.onerror = () => {
+      alert("Erro ao ler o arquivo.");
+      setUploading(false);
+    };
+
+    reader.readAsDataURL(selectedFile);
   };
 
   const getFileType = (fileName: string) => {

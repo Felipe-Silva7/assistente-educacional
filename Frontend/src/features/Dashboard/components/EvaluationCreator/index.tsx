@@ -21,6 +21,8 @@ import { ModalHeader } from "./layout/ModalHeader";
 import { FormStep } from "./steps/FormStep";
 import { PreviewStep } from "./steps/PreviewStep";
 
+import { createMaterial } from "@/lib/api";
+
 interface EvaluationCreatorProps {
   onClose: () => void;
 }
@@ -86,6 +88,27 @@ export default function EvaluationCreator({ onClose }: EvaluationCreatorProps) {
       const content = await generateProvaWithAI(formData);
       setGeneratedContent(content);
       setStep("preview");
+
+      // Salvamento automático no FilesManager
+      if (token && activeProfile) {
+        const payload = {
+          title: formData.title,
+          content: JSON.stringify({
+            kind: "ai_evaluation",
+            data: content,
+            formData: formData,
+            subject: formData.subject,
+          }),
+          type: "document",
+          school_profile_id: activeProfile.id,
+        };
+        createMaterial(payload, token)
+          .then(() => {
+            console.log("EvaluationCreator: Material criado com sucesso, disparando evento...");
+            window.dispatchEvent(new CustomEvent("materialCreated", { detail: { type: "evaluation" } }));
+          })
+          .catch(console.error);
+      }
     } catch (err: any) {
       setError(err.message || "Erro ao conectar com o servidor");
       console.error("Erro na geração:", err);
