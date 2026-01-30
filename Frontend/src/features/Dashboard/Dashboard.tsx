@@ -21,7 +21,7 @@ import ProfileMenu from "../../components/layout/ProfileMenu";
 import CreateLessonAI from "./components/CreateLessonAI";
 import CreateSlidesAI from "./components/CreateSlidesAI";
 import EvaluationActivityCreator from "./components/EvaluationCreator";
-import AIActivityCreator from "./components/AIActivityCreator";
+import SIGAAssistant from "./components/SIGAAssistant";
 import ReportsManager from "./components/ReportsManager";
 import SubjectsManager from "./components/SubjectsManager";
 import StudentPerformanceManager from "../reports/components/StudentPerformanceManager";
@@ -822,10 +822,10 @@ export default function Dashboard({
                   <Sparkles className="w-6 h-6" style={{ color: "#ea580c" }} />
                 </div>
                 <h4 className="font-semibold mb-1 text-(--text-primary)">
-                  Criar Atividades com IA
+                  SIGA Assistant
                 </h4>
                 <p className="text-sm text-(--text-tertiary)">
-                  Exercícios e tarefas personalizadas
+                  Assistente inteligente para suas aulas
                 </p>
               </button>
 
@@ -890,19 +890,14 @@ export default function Dashboard({
       )}
 
       {showAICreator && (
-        <AIActivityCreator
-          classes={allClasses.map((c) => c.name)}
-          subjects={subjects}
-          initialData={initialSuggestionData}
+        <SIGAAssistant
           onClose={() => {
             setShowAICreator(false);
             setInitialSuggestionData(null);
           }}
-          onSave={(activity: any) => {
-            console.log("Atividade com IA criada:", activity);
-            setShowAICreator(false);
-            setInitialSuggestionData(null);
-          }}
+          apiBaseUrl="http://localhost:8000"
+          apiToken={token}
+          geminiApiKey={process.env.BUN_PUBLIC_GEMINI_API_KEY || ""}
         />
       )}
 
