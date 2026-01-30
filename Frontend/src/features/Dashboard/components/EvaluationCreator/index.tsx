@@ -24,13 +24,38 @@ import { createMaterial } from "@/lib/api";
 
 interface EvaluationCreatorProps {
   onClose: () => void;
+  initialData?: {
+    title?: string;
+    subject?: string;
+    class?: string;
+    type?: string;
+    content?: string;
+    topic?: string;
+    difficulty?: "easy" | "medium" | "hard";
+  };
 }
 
-export default function EvaluationCreator({ onClose }: EvaluationCreatorProps) {
+export default function EvaluationCreator({
+  onClose,
+  initialData,
+}: EvaluationCreatorProps) {
   const { token, user } = useAuth();
   const { activeProfile } = useSchoolProfile();
 
-  const { formData, setFormData, updateField } = useEvaluationForm();
+  // Prepara dados iniciais para o formulário
+  const initialFormData = initialData
+    ? {
+        title: initialData.title || "",
+        subject: initialData.subject || "",
+        class: initialData.class || "",
+        type: (initialData.type as any) || "practical_activity",
+        customPrompt: initialData.content || "",
+        difficulty: initialData.difficulty || "medium",
+      }
+    : undefined;
+
+  const { formData, setFormData, updateField, updateAllFields } =
+    useEvaluationForm(initialFormData);
   const { userData, loading: loadingUser } = useUserData(token);
   const { classes, loading: loadingClasses } = useClassesData(
     token,

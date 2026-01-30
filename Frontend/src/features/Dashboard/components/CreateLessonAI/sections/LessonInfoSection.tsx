@@ -1,5 +1,4 @@
 import type { FormData } from "../types";
-
 interface LessonInfoSectionProps {
   formData: FormData;
   subjects: string[];

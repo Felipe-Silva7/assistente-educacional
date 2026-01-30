@@ -1,0 +1,257 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json;\n\nconst disciplina = body.disciplina || body.subject || '';\nconst serie = body.serie || body.grade || body.class || '';\nconst tema = body.tema || body.topic || body.title || '';\nconst tipoAvaliacao = body.tipo_avaliacao || 'Prova Bimestral';\nconst peso = parseFloat(body.peso) || 10.0;\nconst objetivo = body.objetivo || body.objectives || '';\nconst informacoesAdicionais = body.informacoes_adicionais || body.additional_info || '';\nconst conteudoPDF = body.conteudo_pdf || '';\n\n// VALORES DIRETOS DO USUÁRIO (do QuestionsDistributionSection)\nconst objetivasUsuario = body.objetivas ? parseInt(body.objetivas, 10) : null;\nconst dissertativasUsuario = body.dissertativas ? parseInt(body.dissertativas, 10) : null;\n\n// FUNÇÃO: Extrair número de questões das instruções\nfunction extrairQuantidadeQuestoes(texto) {\n  if (!texto) return null;\n  \n  const padroes = [\n    /(\\d+)\\s*(?:quest)/gi,  // \"9 questoes\" ou \"9 questões\" ou \"9 quest\"\n    /(\\d+)\\s*(?:pergunta)/gi,  // \"9 perguntas\"\n    /(\\d+)\\s*(?:item)/gi,  // \"9 itens\"\n    /(\\d+)\\s*(?:q\\.)/gi,  // \"9 q.\"\n    /quero\\s*(?:um total de\\s+)?(\\d+)\\s*/gi,  // \"quero 9\"\n    /(\\d+)\\s*m[cç]/gi  // \"15 mc\" ou \"15 mç\"\n  ];\n  \n  for (const padrao of padroes) {\n    const match = texto.match(padrao);\n    if (match && match[1]) {\n      return parseInt(match[1], 10);\n    }\n  }\n  \n  return null;\n}\n\n// FUNÇÃO: Detectar tipo de questões\nfunction detectarTipoQuestoes(texto) {\n  if (!texto) return 'mista';\n  \n  const textoLower = texto.toLowerCase();\n  \n  // Prioridade 1: Verifica \"nenhuma\"\n  if (textoLower.includes('nenhuma objetivo') || textoLower.includes('nenhuma objetiva')) {\n    return 'dissertativas';\n  }\n  if (textoLower.includes('nenhuma dissertativa')) {\n    return 'objetivas';\n  }\n  \n  // Prioridade 2: Conta menções de cada tipo\n  const objetivCount = (textoLower.match(/objetivo|marcar|multipla|m\\.c\\.|mc|alternativa/gi) || []).length;\n  const dissertativaCount = (textoLower.match(/dissertativa|aberta|discursiva|desenvolvimento/gi) || []).length;\n  \n  if (dissertativaCount > objetivCount) {\n    return 'dissertativas';\n  } else if (objetivCount > dissertativaCount) {\n    return 'objetivas';\n  }\n  \n  return 'mista';\n}\n\n// FUNÇÃO: Calcular distribuição automática\nfunction calcularDistribuicao(tipoAvaliacao, numQuestoes, tipoQuestoes, pesoTotal, objetivasDirectas, dissertativasDirectas) {\n  const configsPadrao = {\n    'Prova Mensal': { objetivo: 8, dissertativa: 2 },\n    'Prova Bimestral': { objetivo: 10, dissertativa: 3 },\n    'Simulado': { objetivo: 15, dissertativa: 5 },\n    'Trabalho Final': { objetivo: 0, dissertativa: 5 },\n    'Atividade Prática': { objetivo: 5, dissertativa: 2 },\n    'Quiz/Teste': { objetivo: 20, dissertativa: 0 }\n  };\n  \n  const config = configsPadrao[tipoAvaliacao] || configsPadrao['Prova Bimestral'];\n  \n  let numObjetivas, numDissertativas;\n  \n  // PRIORIDADE 1: Valores diretos do frontend (QuestionsDistributionSection)\n  if (objetivasDirectas !== null || dissertativasDirectas !== null) {\n    numObjetivas = objetivasDirectas || 0;\n    numDissertativas = dissertativasDirectas || 0;\n  } \n  // PRIORIDADE 2: Extraído das instruções textuais\n  else if (numQuestoes) {\n    if (tipoQuestoes === 'objetivas') {\n      numObjetivas = numQuestoes;\n      numDissertativas = 0;\n    } else if (tipoQuestoes === 'dissertativas') {\n      numObjetivas = 0;\n      numDissertativas = numQuestoes;\n    } else {\n      // Mista: proporção automática (70% objetivas, 30% dissertativas)\n      numObjetivas = Math.round(numQuestoes * 0.7);\n      numDissertativas = numQuestoes - numObjetivas;\n    }\n  } \n  // PRIORIDADE 3: Usar configuração padrão do tipo\n  else {\n    numObjetivas = config.objetivo;\n    numDissertativas = config.dissertativa;\n  }\n  \n  // Calcular pesos automaticamente\n  let pesoObjetivas, pesoDissertativas;\n  \n  if (numObjetivas > 0 && numDissertativas > 0) {\n    // Distribuição proporcional (40% objetivas, 60% dissertativas)\n    pesoObjetivas = (pesoTotal * 0.4).toFixed(2);\n    pesoDissertativas = (pesoTotal * 0.6).toFixed(2);\n  } else if (numObjetivas > 0) {\n    pesoObjetivas = pesoTotal.toFixed(2);\n    pesoDissertativas = '0';\n  } else {\n    pesoObjetivas = '0';\n    pesoDissertativas = pesoTotal.toFixed(2);\n  }\n  \n  // Valor por questão\n  const valorPorObjetiva = numObjetivas > 0 ? (parseFloat(pesoObjetivas) / numObjetivas).toFixed(3) : '0';\n  const valorPorDissertativa = numDissertativas > 0 ? (parseFloat(pesoDissertativas) / numDissertativas).toFixed(2) : '0';\n  \n  return {\n    numObjetivas,\n    numDissertativas,\n    pesoObjetivas,\n    pesoDissertativas,\n    valorPorObjetiva,\n    valorPorDissertativa,\n    tempoEstimado: calcularTempoEstimado(numObjetivas, numDissertativas)\n  };\n}\n\n// FUNÇÃO: Calcular tempo estimado\nfunction calcularTempoEstimado(obj, diss) {\n  const tempoObj = obj * 2; // 2 minutos por questão objetiva\n  const tempoDiss = diss * 10; // 10 minutos por dissertativa\n  const totalMinutos = tempoObj + tempoDiss;\n  \n  if (totalMinutos < 45) return '45 minutos';\n  if (totalMinutos > 120) return '120 minutos';\n  return `${totalMinutos} minutos`;\n}\n\n// Processar instruções do usuário (se não houver valores diretos)\nconst numQuestoesUsuario = extrairQuantidadeQuestoes(informacoesAdicionais);\nconst tipoQuestoesUsuario = detectarTipoQuestoes(informacoesAdicionais);\n\nconst distribuicao = calcularDistribuicao(\n  tipoAvaliacao,\n  numQuestoesUsuario,\n  tipoQuestoesUsuario,\n  peso,\n  objetivasUsuario,  // Valores do frontend\n  dissertativasUsuario  // Valores do frontend\n);\n\nif (!disciplina || !serie || !tema) {\n  throw new Error(`Dados incompletos: disciplina=${disciplina}, serie=${serie}, tema=${tema}`);\n}\n\nreturn [{\n  json: {\n    disciplina,\n    serie,\n    tema,\n    tipoAvaliacao,\n    peso: peso.toString(),\n    objetivo,\n    informacoesAdicionais,\n    conteudoPDF,\n    titulo: body.titulo || `${tipoAvaliacao} - ${tema}`,\n    origem: body.origem || 'evaluation_creator',\n    \n    // Valores do QuestionsDistributionSection\n    objetivas: objetivasUsuario,\n    dissertativas: dissertativasUsuario,\n    \n    // Configurações dinâmicas\n    configAvaliacao: distribuicao,\n    \n    // Informações extraídas\n    instrucoesExtraidas: {\n      quantidadeSolicitada: numQuestoesUsuario,\n      tipoSolicitado: tipoQuestoesUsuario,\n      instrucoesTexto: informacoesAdicionais,\n      valoresDirectos: {\n        objetivasEspecificadas: objetivasUsuario,\n        dissertativasEspecificadas: dissertativasUsuario\n      }\n    },\n    \n    metadata: {\n      timestamp: new Date().toISOString(),\n      origem: body.origem || 'api',\n      processado: true\n    }\n  }\n}];"
+      },
+      "id": "afe47ea6-fc73-4974-8b66-fc6008850aed",
+      "name": "Validate & Extract1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "CriadorDeAvaliaçao",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "fdb779d7-fdbb-4990-8bc0-d22ef2ce7958",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        352
+      ],
+      "webhookId": "8fae3cb1-6325-4e2e-93eb-e000e1af4bcc"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nreturn [{\n  json: {\n    success: true,\n    plano_aula: result.plano_aula,\n    avaliacao: result.avaliacao,\n    disciplina: result.disciplina,\n    serie: result.serie,\n    tema: result.tema,\n    tipoAvaliacao: result.tipoAvaliacao,\n    generated_at: result.generated_at,\n    metadata: {\n      generatedAt: result.generated_at,\n      engine: \"gemini\",\n      formato: \"json\",\n      tipo: \"avaliacao\"\n    }\n  }\n}];"
+      },
+      "id": "40a143df-d501-48b0-8af4-7c324e078681",
+      "name": "Final Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1632,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.response || $json.text || $json.output || $json;\n\nif (typeof raw !== 'string') {\n  // Se já for objeto, validar e retornar\n  const data = raw;\n  \n  // Garantir que as questões existem\n  if (!data.avaliacao?.questoes_objetivas?.questoes) {\n    data.avaliacao.questoes_objetivas.questoes = [];\n  }\n  if (!data.avaliacao?.questoes_dissertativas?.questoes) {\n    data.avaliacao.questoes_dissertativas.questoes = [];\n  }\n  \n  return [{ json: data }];\n}\n\n// Limpar JSON do markdown\nraw = raw\n  .replace(/```json/gi, '')\n  .replace(/```/g, '')\n  .trim();\n\n// Extrair JSON\nconst jsonMatch = raw.match(/\\{[\\s\\S]*\\}/);\nif (jsonMatch) {\n  raw = jsonMatch[0];\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  throw new Error(`JSON inválido: ${e.message}`);\n}\n\n// Adicionar contexto original\nparsed.disciplina = $input.first().json.disciplina;\nparsed.serie = $input.first().json.serie;\nparsed.tema = $input.first().json.tema;\nparsed.tipoAvaliacao = $input.first().json.tipoAvaliacao;\nparsed.generated_at = new Date().toISOString();\nparsed.success = true;\n\nreturn [{ json: parsed }];"
+      },
+      "id": "0fe5bda1-662a-4e53-aec4-69caa788c333",
+      "name": "Parse & Validate JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "prompt": "=Você é um especialista em pedagogia e criação de instrumentos avaliativos.\n\nGERE UMA AVALIAÇÃO COMPLETA com TODAS as questões preenchidas.\n\nDADOS:\n- Disciplina: {{ $json.disciplina }}\n- Série: {{ $json.serie }}\n- Tema: {{ $json.tema }}\n- Tipo: {{ $json.tipoAvaliacao }}\n- Total de Questões Objetivas: {{ $json.configAvaliacao.numObjetivas }}\n- Total de Questões Dissertativas: {{ $json.configAvaliacao.numDissertativas }}\n\nCONTEXTO BNCC:\n{{ $json.document.pageContent }}\n\nINSTRUÇÕES: {{ $json.informacoesAdicionais }}\n\nRETORNE ESTE JSON COM TODAS AS QUESTÕES PREENCHIDAS (não deixe arrays vazios):\n\n{\n  \"plano_aula\": {\n    \"identificacao\": {\n      \"disciplina\": \"{{ $json.disciplina }}\",\n      \"serie\": \"{{ $json.serie }}\",\n      \"tipo_avaliacao\": \"{{ $json.tipoAvaliacao }}\",\n      \"tema\": \"{{ $json.tema }}\",\n      \"peso_total\": \"{{ $json.peso }}\"\n    },\n    \"titulo\": \"Avaliação: {{ $json.tema }}\",\n    \"objetivo_geral\": \"{{ $json.objetivo }}\",\n    \"habilidades_bncc\": [\"EF05HI03\", \"EF05HI04\"],\n    \"orientacoes_professor\": [\n      \"Aplicar em ambiente tranquilo\",\n      \"Tempo máximo: {{ $json.configAvaliacao.tempoEstimado }}\",\n      \"Permitir lápis ou caneta\"\n    ]\n  },\n  \"avaliacao\": {\n    \"questoes_objetivas\": {\n      \"quantidade\": {{ $json.configAvaliacao.numObjetivas }},\n      \"valor_cada\": \"{{ $json.configAvaliacao.valorPorObjetiva }} pontos\",\n      \"valor_total\": \"{{ $json.configAvaliacao.pesoObjetivas }} pontos\",\n      \"questoes\": [\n        {\n          \"numero\": 1,\n          \"texto\": \"Questão 1 sobre {{ $json.tema }}?\",\n          \"opcoes\": {\"a\": \"Opção A\", \"b\": \"Opção B\", \"c\": \"Opção C\", \"d\": \"Opção D\"},\n          \"resposta_correta\": \"a\"\n        },\n        {\n          \"numero\": 2,\n          \"texto\": \"Questão 2 sobre {{ $json.tema }}?\",\n          \"opcoes\": {\"a\": \"Opção A\", \"b\": \"Opção B\", \"c\": \"Opção C\", \"d\": \"Opção D\"},\n          \"resposta_correta\": \"b\"\n        }\n      ]\n    },\n    \"questoes_dissertativas\": {\n      \"quantidade\": {{ $json.configAvaliacao.numDissertativas }},\n      \"valor_total\": \"{{ $json.configAvaliacao.pesoDissertativas }} pontos\",\n      \"questoes\": [\n        {\n          \"numero\": 1,\n          \"texto\": \"Explique: {{ $json.tema }}\",\n          \"valor\": \"{{ $json.configAvaliacao.valorPorDissertativa }} pontos\",\n          \"criterios_avaliacao\": [\"Clareza\", \"Conceitos apropriados\"]\n        }\n      ]\n    }\n  }\n}\n\nCRÍTICO: Gere TODAS as {{ $json.configAvaliacao.numObjetivas }} questões objetivas com textos diferentes e relevantes ao tema. NUNCA deixe vazio."
+      },
+      "id": "566586e5-2a95-4a61-8093-6cd9b7019371",
+      "name": "Generate BNCC-Aligned Plan",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "id"
+        },
+        "prompt": "=avaliação {{ $json.tipoAvaliacao }} sobre {{ $json.disciplina }} {{ $json.serie }} {{ $json.tema }} habilidades competências BNCC",
+        "topK": 15,
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "a076ec7d-229d-498c-82f9-24a114ce84c7",
+      "name": "Vector Search BNCC",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        480
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "6XPYDz22fr2kKexo",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+        "options": {}
+      },
+      "id": "eb4f55a1-1edd-44f6-a2db-e6f17f84ceb8",
+      "name": "Embeddings Model",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsHuggingFaceInference",
+      "typeVersion": 1,
+      "position": [
+        560,
+        704
+      ],
+      "credentials": {
+        "huggingFaceApi": {
+          "id": "B5v2r83bRMWMJJcc",
+          "name": "HuggingFaceApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "7efd3d5c-0a88-42d3-ae84-212f378847fe",
+      "name": "Merge Data Flow1",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        832,
+        352
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        576
+      ],
+      "id": "08e25175-5fa6-4553-8165-4e89c6e5b91d",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "m604ncMdWo34js19",
+          "name": "Google Gemini(PaLM) Api account 4"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Validate & Extract1": {
+      "main": [
+        [
+          {
+            "node": "Vector Search BNCC",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Data Flow1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate & Extract1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Validate JSON": {
+      "main": [
+        [
+          {
+            "node": "Final Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate BNCC-Aligned Plan": {
+      "main": [
+        [
+          {
+            "node": "Parse & Validate JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vector Search BNCC": {
+      "main": [
+        [
+          {
+            "node": "Merge Data Flow1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Embeddings Model": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Vector Search BNCC",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Data Flow1": {
+      "main": [
+        [
+          {
+            "node": "Generate BNCC-Aligned Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate BNCC-Aligned Plan",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "83b2f052c75256c07d190080a0c9b7d1f8049918e94f4ccd9cb9e78f45605091"
+  }
+}

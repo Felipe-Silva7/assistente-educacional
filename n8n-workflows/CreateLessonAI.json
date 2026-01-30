@@ -1,0 +1,257 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json;\n\n// Extrai dados com fallbacks\nconst disciplina = body.disciplina || body.subject || '';\nconst serie = body.serie || body.grade || '';\nconst tema = body.tema || body.topic || '';\nconst objetivo = body.objetivo || body.objectives || '';\n\n// Validação\nif (!disciplina || !serie || !tema) {\n  throw new Error(`Dados incompletos. Disciplina: \"${disciplina}\", Série: \"${serie}\", Tema: \"${tema}\"`);\n}\n\nreturn [{\n  json: {\n    disciplina: disciplina.trim(),\n    serie: serie.trim(),\n    tema: tema.trim(),\n    objetivo: objetivo.trim() || 'Objetivo não especificado',\n    titulo: body.titulo || `Plano de aula - ${tema}`,\n    duracao: body.duracao || '60 minutos',\n    tipo_aula: body.tipo_aula || 'teorica',\n    nivel_dificuldade: body.nivel_dificuldade || 'intermediaria',\n    quantidadeAlunos: parseInt(body.quantidade_alunos) || 30,\n    incluir_atividades: body.incluir_atividades !== false,\n    incluir_materiais: body.incluir_materiais !== false,\n    incluir_avaliacao: body.incluir_avaliacao !== false,\n    metadata: {\n      timestamp: new Date().toISOString(),\n      origem: body.origem || 'api',\n      data_solicitacao: body.data_solicitacao\n    }\n  }\n}];"
+      },
+      "id": "e8fe4c1d-dfb7-473e-a1c5-a7c31c699ff5",
+      "name": "Validate & Extract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "11d239d1-88ab-47d7-af7c-316f4e863405",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "d988632a-d33a-4075-8c90-fb3fba0eb4af",
+      "name": "Webhook Trigger3",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "8fae3cb1-6325-4e2e-93eb-e000e1af4bcc"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nreturn [{\n  json: {\n    success: true,\n    plano_aula: result.plano_aula,\n    disciplina: result.disciplina,\n    serie: result.serie,\n    tema: result.tema,\n    metadata: {\n      generatedAt: result.generated_at,\n      engine: \"gemini\",\n      formato: \"json\"\n    }\n  }\n}];\n"
+      },
+      "id": "ec342db7-71d6-48f7-a6a7-30abe5d4e802",
+      "name": "Final Response1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.response || $json.text || $json.output || $json;\n\n// Garante que é string\nif (typeof raw !== 'string') {\n  raw = JSON.stringify(raw);\n}\n\n// Remove markdown, backticks e lixo\nraw = raw\n  .replace(/```json/gi, '')\n  .replace(/```/g, '')\n  .replace(/^json\\s*/i, '')\n  .trim();\n\n// Se começar com algo antes do {, remove\nconst firstBrace = raw.indexOf('{');\nif (firstBrace > 0) {\n  raw = raw.substring(firstBrace);\n}\n\n// Se terminar com algo depois do }, remove\nconst lastBrace = raw.lastIndexOf('}');\nif (lastBrace < raw.length - 1) {\n  raw = raw.substring(0, lastBrace + 1);\n}\n\n// Tenta parsear o JSON\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  throw new Error(`JSON inválido retornado pela IA. Erro: ${e.message}. Conteúdo: ${raw.substring(0, 200)}`);\n}\n\n// Pega dados originais da requisição\nconst originalData = $input.first().json;\n\nreturn [{\n  json: {\n    plano_aula: parsed.plano_aula,\n    disciplina: originalData.disciplina,\n    serie: originalData.serie,\n    tema: originalData.tema,\n    objetivo: originalData.objetivo,\n    generated_at: new Date().toISOString(),\n    success: true\n  }\n}];"
+      },
+      "id": "d1160842-32db-476e-9654-a27ad21be3b8",
+      "name": "Parse & Validate JSON1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "prompt": "=Você é um especialista em pedagogia brasileira e BNCC. Gere um plano de aula COMPLETO e estruturado.\n\n**DADOS DA AULA:**\n- Disciplina: {{ $('Merge Data Flow').item.json.disciplina }}\n- Série/Ano: {{ $('Merge Data Flow').item.json.serie }}\n- Tema: {{ $('Merge Data Flow').item.json.tema }}\n- Objetivo: {{ $('Merge Data Flow').item.json.objetivo }}\n- Duração: {{ $('Merge Data Flow').item.json.duracao }}\n- Tipo de aula: {{ $('Merge Data Flow').item.json.tipo_aula }}\n- Nível: {{ $('Merge Data Flow').item.json.nivel_dificuldade }}\n- Alunos: {{ $('Merge Data Flow').item.json.quantidadeAlunos }}\n\n**CONTEXTO BNCC (dos documentos encontrados):**\n{{ $('Merge Data Flow').item.json.document?.pageContent || 'Nenhum documento BNCC específico encontrado. Use conhecimento geral da BNCC.' }}\n\n---\n\n**IMPORTANTE:** Retorne APENAS um JSON válido, sem texto adicional, sem markdown, sem explicações.\n\n**ESTRUTURA EXATA DO JSON:**\n\n{\n  \"plano_aula\": {\n    \"identificacao\": {\n      \"disciplina\": \"{{ $('Merge Data Flow').item.json.disciplina }}\",\n      \"etapa_ensino\": \"Ensino Fundamental II\",\n      \"serie\": \"{{ $('Merge Data Flow').item.json.serie }}\",\n      \"professor\": \"__________________________\",\n      \"carga_horaria\": \"{{ $('Merge Data Flow').item.json.duracao }}\",\n      \"tema\": \"{{ $('Merge Data Flow').item.json.tema }}\",\n      \"modalidade\": \"Presencial\",\n      \"data\": \"____ / ____ / ______\"\n    },\n    \"tema\": \"Descrição clara do tema em 1-2 frases\",\n    \"justificativa\": \"Justificativa pedagógica completa (3-4 parágrafos) explicando a importância do tema, relação com BNCC e contexto brasileiro\",\n    \"objetivo_geral\": \"Objetivo geral mensurável e alcançável\",\n    \"objetivos_especificos\": [\n      \"Objetivo específico 1\",\n      \"Objetivo específico 2\",\n      \"Objetivo específico 3\"\n    ],\n    \"habilidades_bncc\": [\n      {\n        \"codigo\": \"CÓDIGO_BNCC\",\n        \"descricao\": \"Descrição da habilidade\"\n      }\n    ],\n    \"conteudos_programaticos\": [\n      \"Conteúdo 1\",\n      \"Conteúdo 2\",\n      \"Conteúdo 3\"\n    ],\n    \"metodologia\": \"Descrição detalhada da metodologia de ensino (metodologias ativas, aprendizagem colaborativa, etc)\",\n    \"recursos_didaticos\": [\n      \"Recurso 1\",\n      \"Recurso 2\",\n      \"Recurso 3\"\n    ],\n    \"desenvolvimento_aula\": {\n      \"momento_1\": {\n        \"tempo\": \"15 minutos\",\n        \"titulo\": \"Introdução e motivação\",\n        \"descricao\": \"Descrição detalhada do que será feito\"\n      },\n      \"momento_2\": {\n        \"tempo\": \"25 minutos\",\n        \"titulo\": \"Desenvolvimento\",\n        \"descricao\": \"Descrição detalhada das atividades principais\"\n      },\n      \"momento_3\": {\n        \"tempo\": \"15 minutos\",\n        \"titulo\": \"Prática/Aplicação\",\n        \"descricao\": \"Atividades práticas e exercícios\"\n      },\n      \"momento_4\": {\n        \"tempo\": \"5 minutos\",\n        \"titulo\": \"Encerramento\",\n        \"descricao\": \"Síntese e próximos passos\"\n      }\n    },\n    \"avaliacao\": {\n      \"formativa\": [\n        \"Método de avaliação formativa 1\",\n        \"Método de avaliação formativa 2\"\n      ],\n      \"somativa\": [\n        \"Critério de avaliação somativa 1\",\n        \"Critério de avaliação somativa 2\"\n      ]\n    },\n    \"atividade_proposta\": \"Descrição completa da atividade principal com critérios de avaliação\",\n    \"recuperacao_aprendizagem\": [\n      \"Estratégia de recuperação 1\",\n      \"Estratégia de recuperação 2\"\n    ],\n    \"referencias\": [\n      \"BRASIL. Base Nacional Comum Curricular. Brasília: MEC, 2018.\",\n      \"Referência adicional relacionada ao tema\"\n    ]\n  }\n}\n\n**REGRAS OBRIGATÓRIAS:**\n1. Use metodologias ativas adequadas ao nível de ensino\n2. Inclua avaliação formativa e somativa\n3. Adapte ao contexto de escolas públicas brasileiras\n4. Use linguagem profissional e pedagógica\n5. Retorne SOMENTE o JSON, sem ```json, sem explicações, sem texto adicional\n6. Garanta que o JSON seja 100% válido\n7. Preencha TODOS os campos obrigatórios"
+      },
+      "id": "487dad0c-7e5c-44b6-9837-a2b810ff495a",
+      "name": "Generate BNCC-Aligned Plan1",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+        "options": {}
+      },
+      "id": "93482483-26bb-4b2e-9de8-cbd3a2beb29e",
+      "name": "Embeddings Model1",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsHuggingFaceInference",
+      "typeVersion": 1,
+      "position": [
+        560,
+        272
+      ],
+      "credentials": {
+        "huggingFaceApi": {
+          "id": "B5v2r83bRMWMJJcc",
+          "name": "HuggingFaceApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "7087e4ef-4007-40f4-82c0-71e05d9361ff",
+      "name": "Merge Data Flow",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        944,
+        0
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        240
+      ],
+      "id": "948fef55-a33d-45be-9876-e5338075fc92",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "m604ncMdWo34js19",
+          "name": "Google Gemini(PaLM) Api account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "documents"
+        },
+        "prompt": "=procure sobre {{ $json.disciplina }} {{ $json.serie }} {{ $json.tema }}",
+        "topK": 15,
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        528,
+        64
+      ],
+      "id": "96ddaced-c2fb-447f-963a-0130e605f5f1",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "6XPYDz22fr2kKexo",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Validate & Extract": {
+      "main": [
+        [
+          {
+            "node": "Merge Data Flow",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Trigger3": {
+      "main": [
+        [
+          {
+            "node": "Validate & Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Validate JSON1": {
+      "main": [
+        [
+          {
+            "node": "Final Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate BNCC-Aligned Plan1": {
+      "main": [
+        [
+          {
+            "node": "Parse & Validate JSON1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Model1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Data Flow": {
+      "main": [
+        [
+          {
+            "node": "Generate BNCC-Aligned Plan1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate BNCC-Aligned Plan1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Merge Data Flow",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "83b2f052c75256c07d190080a0c9b7d1f8049918e94f4ccd9cb9e78f45605091"
+  }
+}

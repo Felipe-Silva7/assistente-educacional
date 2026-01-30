@@ -142,6 +142,7 @@ const result = await Bun.build({
     "process.env.BUN_PUBLIC_SUPABASE_URL": JSON.stringify(process.env.BUN_PUBLIC_SUPABASE_URL || ""),
     "process.env.BUN_PUBLIC_SUPABASE_ANON_KEY": JSON.stringify(process.env.BUN_PUBLIC_SUPABASE_ANON_KEY || ""),
     "process.env.BUN_PUBLIC_API_URL": JSON.stringify(process.env.BUN_PUBLIC_API_URL || ""),
+    "process.env.BUN_PUBLIC_GEMINI_API_KEY": JSON.stringify(process.env.BUN_PUBLIC_GEMINI_API_KEY || ""),
     "process.env.VITE_API_URL": JSON.stringify(process.env.BUN_PUBLIC_API_URL || ""),
     "process.env": "{}",
     "process": "{}",

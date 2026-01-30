@@ -178,7 +178,7 @@ export function SchoolProfileProvider({
     activeProfile?.id,
     token,
     undefined, // No custom callback needed, hook handles invalidation
-    { debug: process.env.NODE_ENV !== 'production' }
+    { debug: typeof process !== 'undefined' && process.env.NODE_ENV !== 'production' }
   );
 
   // Use lastEventTime from realtime hook directly
