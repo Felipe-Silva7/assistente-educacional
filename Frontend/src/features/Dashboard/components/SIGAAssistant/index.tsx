@@ -1,5 +1,3 @@
-// ===== COMPONENTE PRINCIPAL: SIGA ASSISTANT =====
-
 import React, { useEffect } from "react";
 import { useAuth } from "../../../../app/AuthContext";
 import { SIGAAssistantProps } from "./types";
@@ -16,22 +14,18 @@ export default function SIGAAssistant({
   apiToken,
   geminiApiKey,
 }: SIGAAssistantProps) {
-  // ===== HOOKS DE AUTENTICAÇÃO =====
   const authContext = useAuth();
   const user = authContext?.user;
   const token = authContext?.token;
 
-  // Usar token passado como prop ou do contexto
   const finalToken = apiToken || token;
   const finalUserId = user?.id || "";
 
-  // ===== DADOS DO DASHBOARD =====
   const { dashboardData, alunosRiscoData, turmasData } = useDashboardData(
     apiBaseUrl,
     finalToken,
   );
 
-  // ===== LÓGICA DO CHAT =====
   const {
     messages,
     loading,
@@ -47,7 +41,6 @@ export default function SIGAAssistant({
     turmasData,
   );
 
-  // ===== INICIALIZAR GEMINI (para compatibilidade) =====
   const geminiServiceRef = React.useRef<GeminiService | null>(null);
 
   useEffect(() => {
@@ -56,7 +49,6 @@ export default function SIGAAssistant({
     }
   }, [geminiApiKey]);
 
-  // ===== HANDLERS =====
   const [input, setInput] = React.useState("");
 
   const handleSend = () => {
@@ -65,23 +57,19 @@ export default function SIGAAssistant({
     setInput("");
   };
 
-  // ===== RENDER =====
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-0 sm:p-4 z-50 backdrop-blur-sm">
       <div
-        className="rounded-2xl shadow-2xl w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden border"
+        className="w-full max-w-5xl h-full sm:h-[85vh] flex flex-col overflow-hidden border-0 sm:border sm:rounded-2xl shadow-2xl"
         style={{
           backgroundColor: "var(--card-bg)",
           borderColor: "var(--border-color)",
         }}
       >
-        {/* HEADER */}
         <ChatHeader onClose={onClose} />
 
-        {/* MESSAGES */}
         <ChatContainer messages={messages} loading={loading} />
 
-        {/* INPUT */}
         <ChatInput
           input={input}
           onInputChange={setInput}

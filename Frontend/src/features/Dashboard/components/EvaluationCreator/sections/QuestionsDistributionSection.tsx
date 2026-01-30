@@ -122,7 +122,7 @@ export const QuestionsDistributionSection: React.FC<
           {objetivas + dissertativas}
         </div>
         <p className="text-sm font-bold text-(--text-secondary)">
-          Total de questões planejadas para a prova
+          Total de questões planejadas
         </p>
       </div>
     </div>

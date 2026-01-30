@@ -16,7 +16,7 @@ export const EvaluationTypeSection: React.FC<EvaluationTypeSectionProps> = ({
   return (
     <div className="col-span-full bg-(--card-bg) border border-(--border-color) rounded-2xl p-6 shadow-sm mb-2">
       <label className="block text-xs font-bold uppercase tracking-wider mb-4 text-(--text-tertiary)">
-        Tipo de Avaliação
+        Tipo de Atividade
       </label>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         {evaluationTypes.map((type) => (

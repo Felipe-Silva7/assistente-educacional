@@ -1,5 +1,3 @@
-// ===== COMPONENTE: INPUT DO CHAT =====
-
 import React, { useRef } from "react";
 import { Send, Upload, FileText, X } from "lucide-react";
 
@@ -26,7 +24,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   return (
     <div
-      className="px-6 py-4 border-t"
+      className="px-4 py-3 sm:px-6 sm:py-4 border-t"
       style={{
         borderColor: "var(--border-color)",
         backgroundColor: "var(--card-bg)",
@@ -42,7 +40,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
               className="w-4 h-4"
               style={{ color: "var(--primary-color)" }}
             />
-            <span className="text-sm" style={{ color: "var(--primary-color)" }}>
+            <span
+              className="text-xs sm:text-sm"
+              style={{ color: "var(--primary-color)" }}
+            >
               {uploadedFile.name}
             </span>
           </div>
@@ -69,7 +70,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         />
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="p-3 rounded-xl border-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-80"
+          className="p-2.5 sm:p-3 rounded-xl border-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-80 shrink-0"
           title="Enviar PDF"
           disabled={loading}
           style={{ borderColor: "var(--border-color)" }}
@@ -85,8 +86,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
           onKeyPress={(e) => e.key === "Enter" && !loading && onSend()}
-          placeholder="Digite sua pergunta ou anexe um PDF para analisar..."
-          className="flex-1 px-4 py-3 rounded-xl border-2 focus:outline-none disabled:opacity-50 transition-colors"
+          placeholder="Pergunte ao SIGA..."
+          className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl border-2 focus:outline-none disabled:opacity-50 transition-colors text-sm sm:text-base"
           style={{
             borderColor: "var(--border-color)",
             backgroundColor: "var(--input-bg)",
@@ -104,12 +105,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         <button
           onClick={onSend}
           disabled={(!input.trim() && !uploadedFile) || loading}
-          className="px-6 py-3 text-white rounded-xl font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg hover:opacity-90"
+          className="px-4 sm:px-6 py-2.5 sm:py-3 text-white rounded-xl font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg hover:opacity-90 shrink-0"
           style={{ backgroundColor: "var(--primary-color)" }}
           title="Enviar mensagem"
         >
           <Send className="w-5 h-5" />
-          Enviar
+          <span className="hidden sm:inline">Enviar</span>
         </button>
       </div>
     </div>

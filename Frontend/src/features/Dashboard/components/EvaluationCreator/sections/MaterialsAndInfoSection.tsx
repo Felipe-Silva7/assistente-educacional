@@ -49,7 +49,7 @@ export const MaterialsAndInfoSection: React.FC<
         <div className="flex items-center gap-2 mt-3 text-(--text-tertiary)">
           <AlertCircle className="w-3.5 h-3.5" />
           <p className="text-[11px] font-medium">
-            Use para orientar a IA sobre o tom e foco da prova.
+            Use para orientar a IA sobre o tom e foco da atividade.
           </p>
         </div>
       </div>

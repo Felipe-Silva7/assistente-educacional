@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { Loader2, Bot } from "lucide-react";
-import { Message } from "../types";
+import type { Message } from "../types";
 import { MessageBubble } from "./MessageBubble";
 
 interface ChatContainerProps {
@@ -22,7 +22,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
 
   return (
     <div
-      className="flex-1 overflow-y-auto p-6 space-y-4"
+      className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4"
       style={{ backgroundColor: "var(--bg-primary)" }}
     >
       {messages.map((msg) => (
