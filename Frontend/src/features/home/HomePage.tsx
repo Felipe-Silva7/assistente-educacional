@@ -279,13 +279,6 @@ export default function HomePage({ onLoginClick }: HomePageProps) {
                   )}
 
                   <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-
-                  <div className="absolute bottom-6 left-6 right-6 p-4 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-white/20 flex items-center justify-between lg:hidden">
-                    <span className="font-semibold text-gray-900">
-                      {features[activeStep]?.title}
-                    </span>
-                    <ArrowRight className="w-5 h-5 text-blue-600" />
-                  </div>
                 </div>
               </div>
             </div>

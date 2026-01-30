@@ -65,7 +65,7 @@ export default function ReportsManager({
   const [selectedClass, setSelectedClass] = useState<string>("all");
   const [timeRange, setTimeRange] = useState<TimeRange>("month");
   const [showFilters, setShowFilters] = useState(false);
-  
+
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [minScore, setMinScore] = useState<number | "">("");
@@ -73,23 +73,24 @@ export default function ReportsManager({
 
   const { data: apiClasses = [], isLoading: loadingClasses } = useClasses(
     token,
-    activeProfile?.id
-  );
-
-  const filters = useMemo(() => ({
-    startDate: startDate || undefined,
-    endDate: endDate || undefined,
-    minScore: typeof minScore === "number" ? minScore : undefined,
-    status: filterStatus !== "Todos" ? filterStatus : undefined,
-  }), [startDate, endDate, minScore, filterStatus]);
-
-  const { data: analytics, isLoading: loadingAnalytics, refetch: refetchAnalytics } = useAnalytics(
-    token,
     activeProfile?.id,
-    selectedClass,
-    timeRange,
-    filters
   );
+
+  const filters = useMemo(
+    () => ({
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+      minScore: typeof minScore === "number" ? minScore : undefined,
+      status: filterStatus !== "Todos" ? filterStatus : undefined,
+    }),
+    [startDate, endDate, minScore, filterStatus],
+  );
+
+  const {
+    data: analytics,
+    isLoading: loadingAnalytics,
+    refetch: refetchAnalytics,
+  } = useAnalytics(token, activeProfile?.id, selectedClass, timeRange, filters);
 
   const loading = loadingClasses || loadingAnalytics;
 
@@ -99,7 +100,7 @@ export default function ReportsManager({
       opts.push({
         id: c.id,
         name: c.subject ? `${c.name} - ${c.subject}` : c.name,
-      })
+      }),
     );
     return opts;
   }, [apiClasses]);
@@ -140,9 +141,65 @@ export default function ReportsManager({
   ];
 
   const handleExport = (format: string) => {
+    if (!analytics) return;
+
     console.log(`Exportando relatório em ${format}`);
-    alert(`Relatório exportado em formato ${format}`);
-    onExport?.(analytics);
+    const fileName = `Relatorio_${reportType}_${new Date().toISOString().split("T")[0]}`;
+
+    if (format === "CSV" || format === "Excel") {
+      // Conteúdo CSV
+      let csvContent = "\uFEFF"; // BOM para Excel reconhecer UTF-8
+
+      csvContent += "RELATÓRIO DE " + reportType.toUpperCase() + "\n";
+      csvContent += `Gerado em: ${new Date().toLocaleString()}\n\n`;
+
+      csvContent += "VISÃO GERAL\n";
+      csvContent += `Métrica;Valor\n`;
+      csvContent += `Nota Média;${analytics.overall.average_score.toFixed(2)}\n`;
+      csvContent += `Taxa de Conclusão;${(analytics.overall.completion_rate * 100).toFixed(1)}%\n`;
+      csvContent += `Total de Alunos;${analytics.overall.total_students}\n`;
+      csvContent += `Total de Atividades;${analytics.overall.total_activities}\n\n`;
+
+      csvContent += "DESEMPENHO POR DISCIPLINA\n";
+      csvContent += "Disciplina;Nota Média\n";
+      analytics.subjects.forEach((s) => {
+        csvContent += `${s.subject};${s.score.toFixed(2)}\n`;
+      });
+      csvContent += "\n";
+
+      csvContent += "TOP ALUNOS\n";
+      csvContent += "Nome;Turma;Nota\n";
+      analytics.rankings.top_students.forEach((s) => {
+        csvContent += `${s.name};${s.class_name};${s.score.toFixed(2)}\n`;
+      });
+      csvContent += "\n";
+
+      csvContent += "ALUNOS QUE PRECISAM DE ATENÇÃO\n";
+      csvContent += "Nome;Turma;Nota;Participação\n";
+      analytics.rankings.attention_needed.forEach((s) => {
+        csvContent += `${s.name};${s.class_name};${s.score.toFixed(2)};${(s.participation * 100).toFixed(1)}%\n`;
+      });
+      csvContent += "\n";
+
+      csvContent += "INSIGHTS DA IA\n";
+      analytics.insights.forEach((insight) => {
+        csvContent += `${insight}\n`;
+      });
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", `${fileName}.csv`);
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      onExport?.(analytics);
+    } else if (format === "PDF") {
+      window.print();
+    }
   };
 
   const handlePrint = () => {
@@ -150,6 +207,7 @@ export default function ReportsManager({
   };
 
   const handleShare = () => {
+    navigator.clipboard.writeText(window.location.href);
     alert("Link do relatório copiado para área de transferência!");
   };
 
@@ -220,12 +278,27 @@ export default function ReportsManager({
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="subject" />
                   <YAxis domain={[0, 10]} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: 'var(--card-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "var(--card-bg)",
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                    }}
                   />
-                  <Bar dataKey="score" fill="var(--primary-color)" radius={[4, 4, 0, 0]}>
+                  <Bar
+                    dataKey="score"
+                    fill="var(--primary-color)"
+                    radius={[4, 4, 0, 0]}
+                  >
                     {analytics.subjects.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={index % 2 === 0 ? "var(--primary-color)" : "var(--secondary-color)"} />
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={
+                          index % 2 === 0
+                            ? "var(--primary-color)"
+                            : "var(--secondary-color)"
+                        }
+                      />
                     ))}
                   </Bar>
                 </BarChart>
@@ -243,13 +316,17 @@ export default function ReportsManager({
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="label" />
                   <YAxis domain={[0, 10]} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: 'var(--card-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "var(--card-bg)",
+                      borderColor: "var(--border-color)",
+                      color: "var(--text-primary)",
+                    }}
                   />
-                  <Line 
-                    type="monotone" 
-                    dataKey="score" 
-                    stroke="var(--primary-color)" 
+                  <Line
+                    type="monotone"
+                    dataKey="score"
+                    stroke="var(--primary-color)"
                     strokeWidth={3}
                     dot={{ r: 4 }}
                     activeDot={{ r: 6 }}
@@ -268,19 +345,32 @@ export default function ReportsManager({
             </h4>
             <div className="space-y-3">
               {analytics.rankings.top_students.map((student, index) => (
-                <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-(--background-alt)">
+                <div
+                  key={index}
+                  className="flex items-center justify-between p-2 rounded-lg bg-(--background-alt)"
+                >
                   <div className="flex items-center gap-3">
-                    <span className="font-bold text-yellow-600">#{index + 1}</span>
+                    <span className="font-bold text-yellow-600">
+                      #{index + 1}
+                    </span>
                     <div className="flex flex-col">
-                      <span className="text-sm font-medium text-(--text-primary)">{student.name}</span>
-                      <span className="text-[10px] text-(--text-tertiary)">{student.class_name}</span>
+                      <span className="text-sm font-medium text-(--text-primary)">
+                        {student.name}
+                      </span>
+                      <span className="text-[10px] text-(--text-tertiary)">
+                        {student.class_name}
+                      </span>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-(--primary-color)">{student.score.toFixed(1)}</span>
+                  <span className="text-sm font-bold text-(--primary-color)">
+                    {student.score.toFixed(1)}
+                  </span>
                 </div>
               ))}
               {analytics.rankings.top_students.length === 0 && (
-                <p className="text-sm text-(--text-tertiary) text-center py-4">Nenhum dado disponível</p>
+                <p className="text-sm text-(--text-tertiary) text-center py-4">
+                  Nenhum dado disponível
+                </p>
               )}
             </div>
           </div>
@@ -292,19 +382,32 @@ export default function ReportsManager({
             </h4>
             <div className="space-y-3">
               {analytics.rankings.attention_needed.map((student, index) => (
-                <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-red-50">
+                <div
+                  key={index}
+                  className="flex items-center justify-between p-2 rounded-lg bg-red-50"
+                >
                   <div className="flex flex-col">
-                    <span className="text-sm font-medium text-red-900">{student.name}</span>
-                    <span className="text-[10px] text-red-700">{student.class_name}</span>
+                    <span className="text-sm font-medium text-red-900">
+                      {student.name}
+                    </span>
+                    <span className="text-[10px] text-red-700">
+                      {student.class_name}
+                    </span>
                   </div>
                   <div className="flex flex-col items-end">
-                    <span className="text-sm font-bold text-red-700">{student.score.toFixed(1)}</span>
-                    <span className="text-[10px] text-red-500">{Math.round(student.participation * 100)}% participação</span>
+                    <span className="text-sm font-bold text-red-700">
+                      {student.score.toFixed(1)}
+                    </span>
+                    <span className="text-[10px] text-red-500">
+                      {Math.round(student.participation * 100)}% participação
+                    </span>
                   </div>
                 </div>
               ))}
               {analytics.rankings.attention_needed.length === 0 && (
-                <p className="text-sm text-(--text-tertiary) text-center py-4">Todos os alunos estão com bom desempenho!</p>
+                <p className="text-sm text-(--text-tertiary) text-center py-4">
+                  Todos os alunos estão com bom desempenho!
+                </p>
               )}
             </div>
           </div>
@@ -319,8 +422,14 @@ export default function ReportsManager({
                 <PieChart>
                   <Pie
                     data={[
-                      { name: "Aprovados", value: analytics.rankings.top_students.length },
-                      { name: "Atenção", value: analytics.rankings.attention_needed.length },
+                      {
+                        name: "Aprovados",
+                        value: analytics.rankings.top_students.length,
+                      },
+                      {
+                        name: "Atenção",
+                        value: analytics.rankings.attention_needed.length,
+                      },
                     ]}
                     cx="50%"
                     cy="50%"
@@ -424,7 +533,9 @@ export default function ReportsManager({
                   key={index}
                   className="flex items-center justify-between p-3 rounded-lg bg-green-50 border border-green-100"
                 >
-                  <span className="font-medium text-green-900">{student.name}</span>
+                  <span className="font-medium text-green-900">
+                    {student.name}
+                  </span>
                   <span className="text-sm font-bold text-green-700">
                     {Math.round(student.participation * 100)}%
                   </span>
@@ -443,7 +554,9 @@ export default function ReportsManager({
                   key={index}
                   className="flex items-center justify-between p-3 rounded-lg bg-red-50 border border-red-100"
                 >
-                  <span className="font-medium text-red-900">{student.name}</span>
+                  <span className="font-medium text-red-900">
+                    {student.name}
+                  </span>
                   <span className="text-sm font-bold text-red-700">
                     {Math.round(student.participation * 100)}%
                   </span>
@@ -483,17 +596,26 @@ export default function ReportsManager({
           </h4>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={analytics.performance_trends.map(t => ({ ...t, participation: t.participation * 100 }))}>
+              <LineChart
+                data={analytics.performance_trends.map((t) => ({
+                  ...t,
+                  participation: t.participation * 100,
+                }))}
+              >
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="label" />
                 <YAxis domain={[0, 100]} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: 'var(--card-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--card-bg)",
+                    borderColor: "var(--border-color)",
+                    color: "var(--text-primary)",
+                  }}
                 />
-                <Line 
-                  type="monotone" 
-                  dataKey="participation" 
-                  stroke="var(--success-color)" 
+                <Line
+                  type="monotone"
+                  dataKey="participation"
+                  stroke="var(--success-color)"
                   strokeWidth={3}
                   dot={{ r: 4 }}
                 />
@@ -510,7 +632,10 @@ export default function ReportsManager({
 
     const completionData = [
       { name: "Concluídas", value: analytics.overall.completion_rate * 100 },
-      { name: "Pendentes", value: (1 - analytics.overall.completion_rate) * 100 },
+      {
+        name: "Pendentes",
+        value: (1 - analytics.overall.completion_rate) * 100,
+      },
     ];
 
     const COLORS = ["var(--success-color)", "var(--border-color)"];
@@ -557,7 +682,10 @@ export default function ReportsManager({
                     dataKey="value"
                   >
                     {completionData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={COLORS[index % COLORS.length]}
+                      />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -567,8 +695,13 @@ export default function ReportsManager({
             <div className="flex justify-center gap-6 mt-4">
               {completionData.map((entry, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[index] }} />
-                  <span className="text-sm text-(--text-secondary)">{entry.name}</span>
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: COLORS[index] }}
+                  />
+                  <span className="text-sm text-(--text-secondary)">
+                    {entry.name}
+                  </span>
                 </div>
               ))}
             </div>
@@ -580,15 +713,24 @@ export default function ReportsManager({
             </h4>
             <div className="space-y-4">
               {analytics.insights
-                .filter(i => i.toLowerCase().includes('conclusão') || i.toLowerCase().includes('participação'))
+                .filter(
+                  (i) =>
+                    i.toLowerCase().includes("conclusão") ||
+                    i.toLowerCase().includes("participação"),
+                )
                 .map((insight, index) => (
-                  <div key={index} className="flex items-start gap-3 p-3 rounded-lg bg-blue-50">
+                  <div
+                    key={index}
+                    className="flex items-start gap-3 p-3 rounded-lg bg-blue-50"
+                  >
                     <AlertCircle className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
                     <p className="text-sm text-blue-900">{insight}</p>
                   </div>
                 ))}
               {analytics.insights.length === 0 && (
-                <p className="text-sm text-(--text-tertiary) text-center py-8">Nenhum insight disponível</p>
+                <p className="text-sm text-(--text-tertiary) text-center py-8">
+                  Nenhum insight disponível
+                </p>
               )}
             </div>
           </div>
@@ -602,7 +744,9 @@ export default function ReportsManager({
       return (
         <div className="flex flex-col items-center justify-center py-20 space-y-4">
           <RefreshCw className="w-10 h-10 text-(--primary-color) animate-spin" />
-          <p className="text-(--text-secondary) font-medium">Analisando dados com IA...</p>
+          <p className="text-(--text-secondary) font-medium">
+            Analisando dados com IA...
+          </p>
         </div>
       );
     }
@@ -611,7 +755,9 @@ export default function ReportsManager({
       return (
         <div className="flex flex-col items-center justify-center py-20 space-y-4">
           <AlertCircle className="w-10 h-10 text-(--text-tertiary)" />
-          <p className="text-(--text-secondary) font-medium">Nenhum dado disponível para o período selecionado.</p>
+          <p className="text-(--text-secondary) font-medium">
+            Nenhum dado disponível para o período selecionado.
+          </p>
         </div>
       );
     }
@@ -728,49 +874,31 @@ export default function ReportsManager({
 
             <div className="flex items-center gap-2">
               <button
-                onClick={handleRefresh}
-                className="p-2 hover:bg-(--bg-accent) rounded-lg transition text-(--text-tertiary)"
-                title="Atualizar"
-              >
-                <RefreshCw className="w-5 h-5" />
-              </button>
-              <button
-                onClick={handlePrint}
-                className="p-2 hover:bg-(--bg-accent) rounded-lg transition text-(--text-tertiary)"
-                title="Imprimir"
-              >
-                <Printer className="w-5 h-5" />
-              </button>
-              <button
                 onClick={handleShare}
                 className="p-2 hover:bg-(--bg-accent) rounded-lg transition text-(--text-tertiary)"
                 title="Compartilhar"
               >
                 <Share2 className="w-5 h-5" />
               </button>
-              <div className="relative">
+              <div className="relative group">
                 <button className="flex items-center gap-2 px-4 py-2 rounded-lg bg-(--primary-color) text-white hover:bg-blue-700 transition">
                   <Download className="w-4 h-4" />
                   Exportar
                 </button>
-                <div className="absolute top-full right-0 mt-1 w-40 bg-(--card-bg) border border-(--border-color) rounded-lg shadow-lg opacity-0 invisible hover:opacity-100 hover:visible transition-all z-10">
+                <div className="absolute top-full right-0 mt-1 w-48 bg-(--card-bg) border border-(--border-color) rounded-xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 overflow-hidden">
                   <button
                     onClick={() => handleExport("PDF")}
-                    className="w-full px-4 py-2 text-sm hover:bg-(--bg-secondary) text-left text-(--text-primary)"
+                    className="w-full px-4 py-3 text-sm hover:bg-(--bg-accent) text-left text-(--text-primary) flex items-center gap-2 border-b border-(--border-color)"
                   >
-                    PDF
-                  </button>
-                  <button
-                    onClick={() => handleExport("Excel")}
-                    className="w-full px-4 py-2 text-sm hover:bg-(--bg-secondary) text-left text-(--text-primary)"
-                  >
-                    Excel
+                    <Download className="w-4 h-4 text-red-500" />
+                    Exportar PDF
                   </button>
                   <button
                     onClick={() => handleExport("CSV")}
-                    className="w-full px-4 py-2 text-sm hover:bg-(--bg-secondary) text-left text-(--text-primary)"
+                    className="w-full px-4 py-3 text-sm hover:bg-(--bg-accent) text-left text-(--text-primary) flex items-center gap-2"
                   >
-                    CSV
+                    <Download className="w-4 h-4 text-green-600" />
+                    Exportar Excel / CSV
                   </button>
                 </div>
               </div>
@@ -812,7 +940,11 @@ export default function ReportsManager({
                     max="10"
                     step="0.1"
                     value={minScore}
-                    onChange={(e) => setMinScore(e.target.value === "" ? "" : Number(e.target.value))}
+                    onChange={(e) =>
+                      setMinScore(
+                        e.target.value === "" ? "" : Number(e.target.value),
+                      )
+                    }
                     className="w-full p-2 border border-(--border-color) rounded-lg text-(--text-primary) bg-(--card-bg)"
                   />
                 </div>
@@ -827,7 +959,9 @@ export default function ReportsManager({
                   >
                     <option value="Todos">Todos</option>
                     <option value="Aprovados">Aprovados (&gt;= 6.0)</option>
-                    <option value="Em Recuperação">Em Recuperação (4.0 - 5.9)</option>
+                    <option value="Em Recuperação">
+                      Em Recuperação (4.0 - 5.9)
+                    </option>
                     <option value="Reprovados">Reprovados (&lt; 4.0)</option>
                   </select>
                 </div>

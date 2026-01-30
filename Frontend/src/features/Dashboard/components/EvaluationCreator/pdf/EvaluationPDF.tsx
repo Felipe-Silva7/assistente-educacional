@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  Document,
-  Page,
-  Text,
-  View,
-  StyleSheet,
-} from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import type { FormData, GeneratedContent } from "../types";
 import { formatDate } from "../utils";
 
@@ -260,7 +254,7 @@ export const EvaluationPDF: React.FC<EvaluationPDFProps> = ({
                 { fontWeight: "bold", marginBottom: 4 },
               ]}
             >
-              Instruções para a avaliação:
+              Instruções:
             </Text>
             {content.orientacoes_professor.slice(0, 4).map((inst, i) => (
               <Text key={i} style={styles.instructionText}>
@@ -331,7 +325,7 @@ export const EvaluationPDF: React.FC<EvaluationPDFProps> = ({
 
         <View style={styles.footer} fixed>
           <Text style={styles.footerText}>
-            Boa avaliação! Mantenha o foco e a calma. 📚
+            Bom trabalho! Mantenha o foco e a calma. 📚
           </Text>
           <Text style={styles.footerText}>
             Gerado por SIGA - Sistema Inteligente de Gestão Acadêmica

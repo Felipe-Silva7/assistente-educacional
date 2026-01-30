@@ -804,10 +804,10 @@ export default function Dashboard({
                   />
                 </div>
                 <h4 className="font-semibold mb-1 text-(--text-primary)">
-                  Criar Atividades Avaliativas
+                  Criar Atividades e Avaliações
                 </h4>
                 <p className="text-sm text-(--text-tertiary)">
-                  Gerar provas e avaliações completas
+                  Gerar provas e exercícios completos
                 </p>
               </button>
 
@@ -897,7 +897,11 @@ export default function Dashboard({
           }}
           apiBaseUrl="http://localhost:8000"
           apiToken={token}
-          geminiApiKey={(typeof process !== "undefined" ? process.env.BUN_PUBLIC_GEMINI_API_KEY : "") || ""}
+          geminiApiKey={
+            (typeof process !== "undefined"
+              ? process.env.BUN_PUBLIC_GEMINI_API_KEY
+              : "") || ""
+          }
         />
       )}
 

@@ -23,7 +23,7 @@ export const EvaluationInfoSection: React.FC<EvaluationInfoSectionProps> = ({
         <div className="space-y-8">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider mb-2 text-(--text-tertiary)">
-              Título ou Tema da Avaliação
+              Título ou Tema da Atividade
             </label>
             <input
               type="text"

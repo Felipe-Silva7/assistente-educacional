@@ -42,8 +42,8 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
             style={{ color: "var(--text-primary)" }}
           >
             {isPreview
-              ? "Prévisualização da Prova"
-              : "Gerador de Provas com IA"}
+              ? "Prévisualização da Atividade"
+              : "Gerador de Atividades com IA"}
           </h2>
           <p
             className="text-[12px] sm:text-sm truncate"
@@ -51,7 +51,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
           >
             {isPreview
               ? "Confira o conteúdo gerado"
-              : "Crie avaliações inteligentes alinhadas à BNCC"}
+              : "Crie atividades e avaliações inteligentes alinhadas à BNCC"}
           </p>
         </div>
         <button
