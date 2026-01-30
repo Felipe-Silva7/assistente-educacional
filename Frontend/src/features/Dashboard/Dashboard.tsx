@@ -226,9 +226,9 @@ export default function Dashboard({
       icon: BookMarked,
     },
     {
-      title: "Gerar exercícios de revisão",
-      description: "Para os tópicos com menor aproveitamento",
-      icon: PenTool,
+      title: "SIGA Assistant",
+      description: "Assistente inteligente para suas aulas",
+      icon: Sparkles,
     },
     {
       title: "Análise de desempenho",
@@ -268,7 +268,9 @@ export default function Dashboard({
     } else if (
       title.includes("exercícios") ||
       title.includes("atividade") ||
-      title.includes("análise")
+      title.includes("análise") ||
+      title.includes("assistente") ||
+      title.includes("assistant")
     ) {
       if (suggestion.action) {
         suggestion.action();
