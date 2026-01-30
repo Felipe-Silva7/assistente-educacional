@@ -1,4 +1,3 @@
-
 <h1 align="center">
   <img src="./Frontend/src/assets/images/logo-clean-removebg.png" width="60" align="center" />
   <span>SIGA - Sistema Inteligente de Gestão Acadêmica</span>
@@ -29,6 +28,7 @@
 :small_blue_diamond: [Funcionalidades e Requisitos](#funcionalidades-e-requisitos-heavy_check_mark)  
 :small_blue_diamond: [Tecnologias Utilizadas](#tecnologias-utilizadas-books)  
 :small_blue_diamond: [Como Rodar a Aplicação](#como-rodar-a-aplicação-arrow_forward)  
+:small_blue_diamond: [Boas Práticas de Desenvolvimento](#boas-práticas-de-desenvolvimento-pushpin)  
 :small_blue_diamond: [Equipe](#desenvolvedores-octocat)
 
 ---
@@ -263,7 +263,23 @@ Para testar a aplicação em dispositivos móveis ou redes externas utilizando o
 4. **Acesse a URL HTTPS** gerada pelo Ngrok no seu celular ou dispositivo externo.
 
 O sistema detectará automaticamente o ambiente e ajustará as rotas da API para funcionar perfeitamente através do túnel.
-
+ 
+---
+ 
+## Boas Práticas de Desenvolvimento :pushpin:
+ 
+Para garantir a organização e a qualidade do código durante o desenvolvimento do projeto, seguimos um fluxo de trabalho baseado em **GitFlow Simplificado**:
+ 
+- **Branch `main`**: Reservada exclusivamente para o código em produção. É a versão estável e final entregue aos usuários.
+- **Branch `develop`**: Branch principal de desenvolvimento. Todas as novas funcionalidades e correções são integradas aqui antes de irem para a `main`.
+- **Fluxo de Trabalho**:
+  - Não criamos branches adicionais a partir da `develop`. O desenvolvimento é feito diretamente ou integrado nela para manter a agilidade necessária.
+- **Commits**:
+  - Mensagens de commit claras e objetivas em **Português**.
+  - Exemplos: `feat: adicionei suporte a geração de slides`, `fix: corrigi erro de login no mobile`.
+ 
+---
+ 
 ## Layout da Aplicação
 
 ### Homepage

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Bot, User } from "lucide-react";
-import { Message } from "../types";
+import type { Message } from "../types";
 
 interface MessageBubbleProps {
   message: Message;
@@ -11,12 +11,12 @@ interface MessageBubbleProps {
 export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
   return (
     <div
-      className={`flex gap-3 ${
+      className={`flex gap-2 sm:gap-3 ${
         message.role === "user" ? "flex-row-reverse" : ""
       }`}
     >
       <div
-        className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
+        className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0"
         style={{
           backgroundColor:
             message.role === "user"
@@ -25,14 +25,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
         }}
       >
         {message.role === "user" ? (
-          <User className="w-5 h-5 text-white" />
+          <User className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
         ) : (
-          <Bot className="w-5 h-5 text-white" />
+          <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
         )}
       </div>
       <div className={`flex-1 ${message.role === "user" ? "text-right" : ""}`}>
         <div
-          className="inline-block max-w-[80%] rounded-2xl px-4 py-3 shadow-md border"
+          className="inline-block max-w-[85%] sm:max-w-[80%] rounded-2xl px-3 py-2 sm:px-4 sm:py-3 shadow-md border"
           style={{
             backgroundColor:
               message.role === "user"

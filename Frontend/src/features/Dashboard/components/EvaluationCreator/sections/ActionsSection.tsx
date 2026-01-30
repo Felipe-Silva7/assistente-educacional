@@ -26,12 +26,12 @@ export const ActionsSection: React.FC<ActionsSectionProps> = ({
         {isGenerating ? (
           <>
             <Loader2 className="w-6 h-6 animate-spin" />
-            Gerando prova com IA...
+            Gerando atividade com IA...
           </>
         ) : (
           <>
             <Sparkles className="w-6 h-6" />
-            Gerar Prova Completa com IA
+            Gerar Atividade Completa com IA
           </>
         )}
       </button>
