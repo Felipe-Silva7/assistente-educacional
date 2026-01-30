@@ -897,7 +897,7 @@ export default function Dashboard({
           }}
           apiBaseUrl="http://localhost:8000"
           apiToken={token}
-          geminiApiKey={process.env.BUN_PUBLIC_GEMINI_API_KEY || ""}
+          geminiApiKey={(typeof process !== "undefined" ? process.env.BUN_PUBLIC_GEMINI_API_KEY : "") || ""}
         />
       )}
 

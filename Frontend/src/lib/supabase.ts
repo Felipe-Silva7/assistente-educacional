@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.BUN_PUBLIC_SUPABASE_URL || "https://zihqlfxonflidjspkabb.supabase.co";
-const supabaseAnonKey = process.env.BUN_PUBLIC_SUPABASE_ANON_KEY || "";
+const supabaseUrl = ((typeof process !== "undefined" ? process.env.BUN_PUBLIC_SUPABASE_URL : "") || "https://zihqlfxonflidjspkabb.supabase.co") as string;
+const supabaseAnonKey = ((typeof process !== "undefined" ? process.env.BUN_PUBLIC_SUPABASE_ANON_KEY : "") || "") as string;
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     auth: {

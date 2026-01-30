@@ -99,34 +99,42 @@ graph LR
 
 6. **Entrega**: O material validado é retornado ao frontend e apresentado ao professor, que pode editar, salvar ou exportar.
 
-### Assistente Inteligente Multi-Função
+### Assistente de Documentos Inteligente
 
-Além da geração de materiais, o SIGA conta com um **assistente de IA conversacional** integrado ao dashboard, que atua como parceiro pedagógico completo:
+Além da geração de materiais, o SIGA conta com um **assistente de IA conversacional** especializado na análise de documentos enviados (PDFs e materiais didáticos), que atua como um suporte direto ao professor:
 
 #### Funcionalidades do Assistente:
 
-- **Análise de Desempenho de Alunos**: 
-  - *Exemplo*: "Analise o desempenho de João do 2º Ano B"
-  - *Resposta*: Identifica notas baixas em álgebra e sugere plano de recuperação personalizado.
+- **Análise de Documentos PDF**: 
+  - *Exemplo*: "Resuma os pontos principais deste PDF sobre BNCC"
+  - *Resposta*: Extrai e resume as competências e habilidades principais do documento.
 
-- **Revisão de Planos de Aula**:
-  - *Exemplo*: "Meu plano de frações para o 9º Ano A está faltando algo?"
-  - *Resposta*: "Adicione um quiz interativo, vídeo de 3 minutos e 2 exercícios práticos para aumentar a taxa de conclusão de 25%."
+- **Consulta a Materiais Enviados**:
+  - *Exemplo*: "Com base no material que enviei, crie 3 perguntas de múltipla escolha"
+  - *Resposta*: Gera questões contextualizadas diretamente do conteúdo do seu arquivo.
 
-- **Sugestões Proativas**:
-  - *Exemplo*: "5 alunos precisam de atenção especial → priorize revisão de equações no dia 30."
-  - *Exemplo*: "Turma 1º Ano A com 0% de engajamento → enviar exercícios via WhatsApp automaticamente?"
+- **Extração de Informações**:
+  - *Exemplo*: "Quais são as metas de aprendizagem citadas no plano de ensino anexo?"
+  - *Resposta*: Identifica e lista as metas específicas encontradas no documento.
 
-- **Geração Rápida de Recursos**:
-  - *Exemplo*: "Crie slides de álgebra para o 2º Ano B em 30 segundos"
-  - *Resposta*: Gera apresentação completa com exemplos visuais e exercícios.
+- **Suporte Pedagógico sobre Arquivos**:
+  - Esclarecimento de dúvidas sobre conteúdos de PDFs.
+  - Sugestões de atividades baseadas nos materiais enviados.
+  - Adaptação de textos complexos para diferentes níveis de ensino.
 
-- **Suporte Geral ao Professor**:
-  - Esclarecimento de dúvidas sobre BNCC
-  - Sugestões de metodologias ativas
-  - Ideias para engajamento de turmas específicas
+O assistente utiliza um pipeline RAG especializado para processar os arquivos enviados pelo professor, garantindo que as respostas sejam baseadas estritamente nos documentos fornecidos.
 
-O assistente utiliza o mesmo pipeline RAG descrito acima, mas com prompts otimizados para conversação e análise contextual dos dados do professor (turmas, alunos, histórico de atividades).
+---
+
+## Automação com n8n :link:
+
+O **n8n** é a plataforma de automação que orquestra a inteligência do sistema, atuando como o intermediário entre o Frontend e os modelos de IA (Gemini).
+
+- **Orquestração de Workflows**: Gerencia fluxos complexos, desde a validação de entrada até a entrega de conteúdo estruturado.
+- **Integração BNCC**: Realiza a busca vetorial no Supabase para garantir que todo conteúdo gerado esteja alinhado às habilidades da BNCC.
+- **Processamento de Respostas**: Limpa e valida os dados retornados pela IA, garantindo que o frontend receba informações prontas para uso.
+
+Para mais detalhes sobre a configuração e funcionamento dos fluxos, veja a [documentação dedicada ao n8n](n8n-workflows/n8n.md).
 
 ---
 
