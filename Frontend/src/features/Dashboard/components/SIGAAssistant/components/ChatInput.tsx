@@ -85,7 +85,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
           onKeyPress={(e) => e.key === "Enter" && !loading && onSend()}
-          placeholder="Digite sua pergunta... (Ex: Quais alunos estão com dificuldade?)"
+          placeholder="Digite sua pergunta ou anexe um PDF para analisar..."
           className="flex-1 px-4 py-3 rounded-xl border-2 focus:outline-none disabled:opacity-50 transition-colors"
           style={{
             borderColor: "var(--border-color)",

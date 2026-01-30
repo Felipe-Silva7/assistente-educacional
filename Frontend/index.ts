@@ -1,6 +1,18 @@
 import { serve } from "bun";
 import index from "./index.html";
 
+// Create environment config file for the frontend
+const envConfig = `window.process = { 
+  env: { 
+    BUN_PUBLIC_SUPABASE_URL: "${process.env.BUN_PUBLIC_SUPABASE_URL || ''}",
+    BUN_PUBLIC_SUPABASE_ANON_KEY: "${process.env.BUN_PUBLIC_SUPABASE_ANON_KEY || ''}",
+    BUN_PUBLIC_GEMINI_API_KEY: "${process.env.BUN_PUBLIC_GEMINI_API_KEY || ''}",
+    BUN_PUBLIC_API_URL: "${process.env.BUN_PUBLIC_API_URL || ''}",
+    NODE_ENV: "${process.env.NODE_ENV || 'development'}"
+  } 
+};`;
+await Bun.write("./src/env-config.js", envConfig);
+
 const BACKEND_URL = (process.env.BACKEND_URL || "http://localhost:8000").replace(/\/+$/, "");
 
 const server = serve({

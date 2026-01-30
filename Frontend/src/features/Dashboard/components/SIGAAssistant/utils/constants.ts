@@ -10,14 +10,10 @@ export const INITIAL_MESSAGE = {
   id: "1",
   role: "assistant" as const,
   content:
-    "👋 Olá! Sou o **Assistente SIGA** com IA Gemini!\n\n" +
-    "Posso ajudar você a:\n" +
-    "• 📊 Analisar desempenho de alunos e turmas\n" +
-    "• 📝 Criar planos de aula personalizados\n" +
-    "• 🎯 Gerar atividades e exercícios\n" +
-    "• 📄 Analisar PDFs (provas, planos, etc.)\n" +
-    "• 💡 Dar sugestões pedagógicas baseadas em dados reais\n\n" +
-    "**Como posso ajudar hoje?**",
+    "Olá! Sou um assistente especializado em análise de materiais didáticos. Posso te ajudar a:\n\n" +
+    "* **Analisar PDFs de provas e avaliações:** Identificar o tema, a estrutura, a adequação ao nível da turma, sugerir melhorias e relacionar com a BNCC.\n\n" +
+    "* **Analisar conteúdos didáticos:** Extrair conceitos principais, identificar dificuldades dos alunos, sugerir atividades complementares e propor abordagens pedagógicas variadas.\n\n" +
+    "É só me enviar o material que você quer que eu analise! 😊",
   timestamp: new Date(),
 };
 
