@@ -21,7 +21,7 @@
 
 ---
 
-### 📋 Tópicos
+### Tópicos
 
 :small_blue_diamond: [Descrição do Projeto](#descrição-do-projeto)  
 :small_blue_diamond: [O Papel da IA](#o-papel-da-ia-no-projeto-robot)  
